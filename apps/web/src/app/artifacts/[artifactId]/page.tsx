@@ -6,7 +6,9 @@ import {
   listReviewThreads,
 } from '@docscn/db';
 import { findGalleryArtifact } from '../../../lib/gallery-artifacts.server';
+import { getVerifiedEmail } from '../../../lib/email-verification';
 import { getServerSession } from '../../../lib/session';
+import { EmailVerificationNotice } from '../../../components/email-verification-notice';
 import { ArtifactWorkspace } from '../../../components/artifact-workspace';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +24,7 @@ export default async function ArtifactPage({
     (await findArtifact(artifactId, {
       includeUnlisted: true,
       viewerUserId: session?.user.id,
-      viewerEmail: session?.user.email,
+      viewerEmail: getVerifiedEmail(session?.user),
     })) ?? (await findGalleryArtifact(artifactId));
   const threads = artifact ? await listReviewThreads(artifact.id) : [];
   const isGalleryArtifact = artifact?.id.startsWith('gallery-') ?? false;
@@ -30,7 +32,7 @@ export default async function ArtifactPage({
   const accessOptions = {
     includeUnlisted: true,
     viewerUserId: session?.user.id,
-    viewerEmail: session?.user.email,
+    viewerEmail: getVerifiedEmail(session?.user),
   };
   const [accessRole, shares] =
     artifact && !isGalleryArtifact
@@ -56,6 +58,7 @@ export default async function ArtifactPage({
 
   return (
     <main className="app-page">
+      {artifact ? null : <EmailVerificationNotice user={session?.user} />}
       <ArtifactWorkspace
         artifact={artifact}
         artifactId={artifactId}

@@ -122,7 +122,7 @@ export async function POST(
   const artifact = await findArtifact(artifactId, {
     includeUnlisted: true,
     viewerUserId: principal.userId,
-    viewerEmail: principal.email,
+    viewerEmail: principal.verifiedEmail,
   });
 
   if (!artifact) {
@@ -133,7 +133,7 @@ export async function POST(
     !(await canCommentOnArtifact(artifact, {
       includeUnlisted: true,
       viewerUserId: principal.userId,
-      viewerEmail: principal.email,
+      viewerEmail: principal.verifiedEmail,
     }))
   ) {
     return NextResponse.json(

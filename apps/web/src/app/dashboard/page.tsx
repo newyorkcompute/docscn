@@ -1,7 +1,9 @@
 import { listArtifacts } from '@docscn/db';
 import { exampleArtifacts } from '../../lib/example-artifacts';
+import { getVerifiedEmail } from '../../lib/email-verification';
 import { getServerSession } from '../../lib/session';
 import { getRequestOrigin } from '../../lib/request-origin';
+import { EmailVerificationNotice } from '../../components/email-verification-notice';
 import { DashboardClient } from '../../components/dashboard-client';
 import { SiteHeader } from '../../components/site-header';
 
@@ -15,10 +17,11 @@ export default async function DashboardPage() {
     <>
       <SiteHeader />
       <main className="app-page">
+        <EmailVerificationNotice user={session?.user} />
         <DashboardClient
           artifacts={await listArtifacts({
             viewerUserId: session?.user.id,
-            viewerEmail: session?.user.email,
+            viewerEmail: getVerifiedEmail(session?.user),
           })}
           examples={exampleArtifacts}
           isAuthenticated={Boolean(session)}

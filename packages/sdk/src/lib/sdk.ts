@@ -213,6 +213,7 @@ export interface ApiKeyPrincipal {
   userId: string;
   name: string;
   email?: string;
+  emailVerified?: boolean;
 }
 
 export interface CliLoginRequest {

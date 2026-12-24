@@ -33,6 +33,7 @@ const {
   getCliHelp,
   getTemplateFromCli,
   listTemplatesFromCli,
+  loginFromCli,
   publishArtifactFromCli,
   runDocscnCli,
   shareArtifactFromCli,
@@ -406,6 +407,61 @@ try {
   assert.equal(JSON.parse(revisionLogs.join('\n')).ok, true);
 } finally {
   await new Promise((resolve) => cliAuthenticatedServer.close(resolve));
+}
+
+// Login survives a rate-limited poll and a machine without a browser opener.
+let loginPolls = 0;
+const cliLoginServer = createServer((request, response) => {
+  response.setHeader('content-type', 'application/json');
+
+  if (request.url === '/api/cli/auth/start') {
+    response.end(
+      JSON.stringify({
+        deviceCode: 'docscn_dc_unit',
+        userCode: 'UNITCODE',
+        verificationUrl: 'http://127.0.0.1/cli/login?code=UNITCODE',
+        expiresAt: new Date(Date.now() + 10_000).toISOString(),
+        intervalSeconds: 0.05,
+      }),
+    );
+    return;
+  }
+
+  loginPolls += 1;
+
+  if (loginPolls === 1) {
+    response.statusCode = 429;
+    response.end(JSON.stringify({ error: 'Slow down.' }));
+    return;
+  }
+
+  response.end(
+    JSON.stringify({ status: 'approved', token: 'docscn_sk_login' }),
+  );
+});
+await new Promise((resolve) => cliLoginServer.listen(0, '127.0.0.1', resolve));
+const cliLoginHost = `http://127.0.0.1:${cliLoginServer.address().port}`;
+const loginConfigDir = await mkdtemp(join(tmpdir(), 'docscn-cli-login-'));
+const originalPath = process.env.PATH;
+const originalConfigDir = process.env.DOCSCN_CONFIG_DIR;
+
+try {
+  process.env.PATH = loginConfigDir;
+  process.env.DOCSCN_CONFIG_DIR = loginConfigDir;
+  const loginLogs = await captureLogs(() =>
+    loginFromCli(['--host', cliLoginHost]),
+  );
+  assert.equal(loginPolls, 2);
+  assert.match(loginLogs.join('\n'), /Could not open a browser/);
+  assert.match(loginLogs.join('\n'), /Saved docscn credentials/);
+} finally {
+  process.env.PATH = originalPath;
+  if (originalConfigDir === undefined) {
+    delete process.env.DOCSCN_CONFIG_DIR;
+  } else {
+    process.env.DOCSCN_CONFIG_DIR = originalConfigDir;
+  }
+  await new Promise((resolve) => cliLoginServer.close(resolve));
 }
 
 await assertRejectsWith(

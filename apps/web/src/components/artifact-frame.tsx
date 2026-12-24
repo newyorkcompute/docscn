@@ -3,6 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReviewAnchor } from '@docscn/sdk';
 import { cn } from '@docscn/ui';
+import {
+  artifactFrameHtmlMessage,
+  artifactFramePath,
+  artifactFrameReadyMessage,
+} from '../lib/artifact-frame-document';
 
 export type ArtifactAnnotationMode = 'idle' | 'point' | 'text' | 'element';
 type ArtifactTheme = 'light' | 'dark';
@@ -40,13 +45,12 @@ export interface ArtifactFocusAnchor {
 
 function buildAnnotationBridgeScript(
   bridgeId: string,
-  initialMode: ArtifactAnnotationMode,
   initialTheme: ArtifactTheme,
 ) {
   return `
 (() => {
   const bridgeId = ${JSON.stringify(bridgeId)};
-  let mode = ${JSON.stringify(initialMode)};
+  let mode = 'idle';
   const initialTheme = ${JSON.stringify(initialTheme)};
   let highlightedElement;
 
@@ -525,7 +529,6 @@ function buildTemplateAppSurfaceStyle() {
 function injectAnnotationBridge(
   html: string,
   bridgeId: string | undefined,
-  annotationMode: ArtifactAnnotationMode,
   initialTheme: ArtifactTheme,
 ) {
   if (!bridgeId) {
@@ -537,7 +540,6 @@ function injectAnnotationBridge(
   ).replace(/<\/script/gi, '<\\/script')}</script>`;
   const script = `<script>${buildAnnotationBridgeScript(
     bridgeId,
-    annotationMode,
     initialTheme,
   ).replace(/<\/script/gi, '<\\/script')}</script>`;
   const templateSurfaceStyle = /data-docscn-template-theme/i.test(html)
@@ -610,17 +612,12 @@ export function ArtifactFrame({
   const [initialArtifactTheme, setInitialArtifactTheme] = useState<
     ArtifactTheme | undefined
   >();
-  const srcDoc = useMemo(
+  const frameHtml = useMemo(
     () =>
       initialArtifactTheme
-        ? injectAnnotationBridge(
-            html,
-            annotationBridgeId,
-            annotationMode,
-            initialArtifactTheme,
-          )
+        ? injectAnnotationBridge(html, annotationBridgeId, initialArtifactTheme)
         : '',
-    [annotationBridgeId, annotationMode, html, initialArtifactTheme],
+    [annotationBridgeId, html, initialArtifactTheme],
   );
 
   function postAnnotationMode() {
@@ -684,6 +681,28 @@ export function ArtifactFrame({
   useEffect(() => {
     setInitialArtifactTheme(getResolvedArtifactTheme());
   }, []);
+
+  // The frame document asks for its content each time it loads.
+  useEffect(() => {
+    function onMessage(event: MessageEvent) {
+      const frame = iframeRef.current?.contentWindow;
+
+      if (
+        frame &&
+        event.source === frame &&
+        event.data?.type === artifactFrameReadyMessage
+      ) {
+        frame.postMessage(
+          { type: artifactFrameHtmlMessage, html: frameHtml },
+          '*',
+        );
+      }
+    }
+
+    window.addEventListener('message', onMessage);
+
+    return () => window.removeEventListener('message', onMessage);
+  }, [frameHtml]);
 
   useEffect(() => {
     if (!annotationBridgeId) {
@@ -853,7 +872,8 @@ export function ArtifactFrame({
           className={cn('h-[680px] w-full', iframeClassName)}
           ref={iframeRef}
           sandbox="allow-scripts allow-forms"
-          srcDoc={srcDoc}
+          key={annotationBridgeId}
+          src={artifactFramePath}
           style={{ background: 'var(--app-field)' }}
           title={title}
           onLoad={() => {

@@ -513,7 +513,7 @@ export async function verifyApiKey(
     .where(eq(apiKeys.id, row.id));
 
   const [owner] = await getDb()
-    .select({ email: user.email })
+    .select({ email: user.email, emailVerified: user.emailVerified })
     .from(user)
     .where(eq(user.id, row.userId))
     .limit(1);
@@ -523,6 +523,7 @@ export async function verifyApiKey(
     userId: row.userId,
     name: row.name,
     email: owner?.email,
+    emailVerified: owner?.emailVerified ?? false,
   };
 }
 
@@ -1460,7 +1461,10 @@ export async function createArtifactRevision(
     artifact.currentRevisionId = revision.id;
 
     for (const thread of runtimeThreads) {
-      if (input.resolvedThreadIds?.includes(thread.id)) {
+      if (
+        thread.artifactId === artifact.id &&
+        input.resolvedThreadIds?.includes(thread.id)
+      ) {
         thread.status = 'resolved';
       }
     }
@@ -1503,7 +1507,12 @@ export async function createArtifactRevision(
       await db
         .update(reviewThreads)
         .set({ status: 'resolved' })
-        .where(eq(reviewThreads.id, threadId));
+        .where(
+          and(
+            eq(reviewThreads.id, threadId),
+            eq(reviewThreads.artifactId, artifact.id),
+          ),
+        );
     }
   }
 

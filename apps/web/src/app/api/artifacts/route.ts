@@ -85,7 +85,7 @@ export async function GET(request: Request) {
   return NextResponse.json({
     artifacts: await listArtifacts({
       viewerUserId: principal?.userId,
-      viewerEmail: principal?.email,
+      viewerEmail: principal?.verifiedEmail,
     }),
   });
 }

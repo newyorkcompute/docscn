@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createCliLoginRequest, isDatabaseConfigured } from '@docscn/db';
+import { getRequestOrigin } from '../../../../../lib/request-origin';
 
-export async function POST(request: Request) {
+export async function POST() {
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       {
@@ -13,7 +14,7 @@ export async function POST(request: Request) {
   }
 
   const loginRequest = await createCliLoginRequest();
-  const verificationUrl = new URL('/cli/login', request.url);
+  const verificationUrl = new URL('/cli/login', await getRequestOrigin());
   verificationUrl.searchParams.set('code', loginRequest.userCode);
 
   return NextResponse.json({

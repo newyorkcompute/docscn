@@ -18,7 +18,7 @@ The app also expects a public HTTPS URL for browser auth and CLI device login.
 
 ## Prerequisites
 
-- Node.js 20+
+- Node.js 22.12+
 - A Postgres 14+ database
 - An S3-compatible bucket for artifact HTML
 - A domain or stable public URL (for example `https://docscn.example.com`)
@@ -43,6 +43,11 @@ Copy `.env.example` to your deployment environment and set every value below.
 | `S3_BUCKET`            | yes\*    | Bucket for artifact HTML                                                                           |
 | `S3_ACCESS_KEY_ID`     | yes\*    | Object storage access key                                                                          |
 | `S3_SECRET_ACCESS_KEY` | yes\*    | Object storage secret key                                                                          |
+
+| `SMTP_URL` | no† | SMTP connection URL, for example `smtps://user:password@smtp.example.com:465` |
+| `EMAIL_FROM` | no† | Sender address, for example `docscn <noreply@example.com>` |
+
+† Needed for private sharing. See [Email](#email).
 
 \* All five `S3_*` variables must be set together. If any are missing, revision
 HTML is stored inline in Postgres instead of object storage.
@@ -107,6 +112,26 @@ include:
 
 For MinIO on your own infrastructure, the repo's `docker-compose.yml` is a
 reasonable starting point. Create the bucket before publishing artifacts.
+
+## Email
+
+Private artifacts are shared with an email address, so docscn only opens them
+for accounts that have verified that address. Verification emails go through
+SMTP, which every major provider supports (Resend, Postmark, SES, SendGrid,
+Mailgun, or your own server):
+
+```bash
+SMTP_URL=smtps://user:password@smtp.example.com:465
+EMAIL_FROM="docscn <noreply@example.com>"
+```
+
+URL-encode special characters in the username and password. Accounts created
+before email was set up can request a link from **Settings**.
+
+On a closed instance where you trust everyone who can sign up, you can skip
+verification with `DOCSCN_REQUIRE_EMAIL_VERIFICATION=false`. Do not use this
+where sign-up is public: anyone could register an invited address and open the
+artifacts shared with it.
 
 ## Build and run
 

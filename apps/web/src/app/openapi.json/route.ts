@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
 import { openApiSpec } from '@docscn/sdk';
+import { getRequestOrigin } from '../../lib/request-origin';
 
 type OpenApiDocument = {
   servers?: Array<{ url: string; description?: string }>;
   [key: string]: unknown;
 };
 
-export async function GET(request: Request) {
-  const origin = new URL(request.url).origin;
+export async function GET() {
+  const origin = await getRequestOrigin();
   const baseSpec = openApiSpec as OpenApiDocument;
   const spec = {
     ...baseSpec,

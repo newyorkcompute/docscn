@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ClaimArtifactsResult } from '@docscn/sdk';
 import { Card } from '@docscn/ui';
 import {
@@ -14,9 +14,11 @@ export function AnonymousClaimSync({
   isAuthenticated: boolean;
 }) {
   const [message, setMessage] = useState<string>();
+  const hasStarted = useRef(false);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    // A second request finds the receipts already claimed and hides the result.
+    if (!isAuthenticated || hasStarted.current) {
       return;
     }
 
@@ -25,7 +27,7 @@ export function AnonymousClaimSync({
       return;
     }
 
-    let cancelled = false;
+    hasStarted.current = true;
 
     async function claimReceipts() {
       try {
@@ -46,32 +48,30 @@ export function AnonymousClaimSync({
         ];
         removeAnonymousClaimReceipts(completedIds);
 
-        if (!cancelled) {
-          const expiredCount = result.skipped.filter(
-            (artifact) => artifact.reason === 'expired-token',
-          ).length;
+        const expiredCount = result.skipped.filter(
+          (artifact) => artifact.reason === 'expired-token',
+        ).length;
 
-          const messages: string[] = [];
+        const messages: string[] = [];
 
-          if (result.claimed.length) {
-            messages.push(
-              `Recovered ${result.claimed.length} anonymous artifact${
-                result.claimed.length === 1 ? '' : 's'
-              }.`,
-            );
-          }
+        if (result.claimed.length) {
+          messages.push(
+            `Recovered ${result.claimed.length} anonymous artifact${
+              result.claimed.length === 1 ? '' : 's'
+            }.`,
+          );
+        }
 
-          if (expiredCount) {
-            messages.push(
-              `${expiredCount} anonymous artifact recovery receipt${
-                expiredCount === 1 ? ' has' : 's have'
-              } expired. The unlisted link still works, but ownership can no longer be recovered.`,
-            );
-          }
+        if (expiredCount) {
+          messages.push(
+            `${expiredCount} anonymous artifact recovery receipt${
+              expiredCount === 1 ? ' has' : 's have'
+            } expired. The unlisted link still works, but ownership can no longer be recovered.`,
+          );
+        }
 
-          if (messages.length) {
-            setMessage(messages.join(' '));
-          }
+        if (messages.length) {
+          setMessage(messages.join(' '));
         }
       } catch {
         // Recovery is opportunistic; keep receipts for the next signed-in visit.
@@ -79,10 +79,6 @@ export function AnonymousClaimSync({
     }
 
     void claimReceipts();
-
-    return () => {
-      cancelled = true;
-    };
   }, [isAuthenticated]);
 
   if (!message) {

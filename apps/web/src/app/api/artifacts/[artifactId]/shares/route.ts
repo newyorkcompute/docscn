@@ -41,7 +41,7 @@ async function getOwnedArtifact(request: Request, artifactId: string) {
   const artifact = await findArtifact(artifactId, {
     includeUnlisted: true,
     viewerUserId: principal.userId,
-    viewerEmail: principal.email,
+    viewerEmail: principal.verifiedEmail,
   });
 
   if (!artifact) {

@@ -526,6 +526,10 @@ function openBrowser(url: string) {
     stdio: 'ignore',
   });
 
+  // A missing opener (common on servers) is reported asynchronously.
+  child.on('error', () => {
+    console.log('Could not open a browser. Open the link above to continue.');
+  });
   child.unref();
 }
 
@@ -840,13 +844,9 @@ export async function loginFromCli(args: string[]) {
   console.log(`Opening ${login.verificationUrl}`);
   console.log(`Code: ${login.userCode}`);
 
-  try {
-    openBrowser(login.verificationUrl);
-  } catch {
-    console.log('Could not open a browser automatically.');
-  }
+  openBrowser(login.verificationUrl);
 
-  const intervalMs = (login.intervalSeconds ?? 2) * 1000;
+  let intervalMs = (login.intervalSeconds ?? 2) * 1000;
 
   while (Date.now() < Date.parse(login.expiresAt)) {
     await sleep(intervalMs);
@@ -859,6 +859,11 @@ export async function loginFromCli(args: string[]) {
     const poll = await readJsonResponse<CliLoginPollResponse>(pollResponse);
 
     if (poll?.status === 'pending') {
+      continue;
+    }
+
+    if (pollResponse.status === 429) {
+      intervalMs = Math.min(intervalMs * 2, 30_000);
       continue;
     }
 
