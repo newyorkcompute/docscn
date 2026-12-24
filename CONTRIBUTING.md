@@ -40,7 +40,7 @@ npm run dev:persistent
 npm run doctor
 ```
 
-`npm run setup:local` creates `.env.local`, starts Postgres and MinIO through
+`npm run setup:local` creates `.env.local`, starts Postgres and S3 storage through
 Docker Compose, and applies Drizzle migrations.
 
 ### Hacking on the CLI
@@ -167,7 +167,7 @@ npm run smoke:agent
 ```
 
 `test:backend`, `test:mcp:integration`, and `smoke:agent` expect the app at
-`http://localhost:3000` with Postgres and MinIO available.
+`http://localhost:3000` with Postgres and S3 storage available.
 
 ## Pull requests
 
@@ -182,7 +182,7 @@ Open a PR against `main` and fill out
 
 CI runs three jobs on pull requests: static checks (affected lint/build,
 formatting, OpenAPI sync) and affected unit tests in parallel, then integration
-and Playwright E2E in a single job (Postgres, MinIO, dev server, API/MCP tests,
+and Playwright E2E in a single job (Postgres, S3 storage, dev server, API/MCP tests,
 then browser tests).
 
 Caching in [`.github/workflows/ci.yml`](.github/workflows/ci.yml):

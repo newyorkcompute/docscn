@@ -25,7 +25,7 @@ The app also expects a public HTTPS URL for browser auth and CLI device login.
 
 Optional but recommended:
 
-- Docker Compose for co-located Postgres and MinIO
+- Docker Compose for co-located Postgres and S3-compatible storage
 - A reverse proxy or managed platform that terminates TLS
 
 ## Environment variables
@@ -107,11 +107,12 @@ include:
 
 - Cloudflare R2
 - AWS S3
-- MinIO
+- VersityGW
 - Tigris
 
-For MinIO on your own infrastructure, the repo's `docker-compose.yml` is a
-reasonable starting point. Create the bucket before publishing artifacts.
+For storage on your own infrastructure, the repo's `docker-compose.yml` is a
+reasonable starting point. With other providers, create the
+bucket before publishing artifacts.
 
 ## Email
 
@@ -193,7 +194,7 @@ Make sure the platform exposes the same public URL you set in
 
 A common self-hosted layout:
 
-1. Run Postgres and MinIO with `docker compose up -d postgres minio minio-init`
+1. Run Postgres and storage with `docker compose up -d postgres storage`
 2. Run migrations with production `DATABASE_URL`
 3. Build and start the Next.js app with the same env vars
 4. Put Caddy, nginx, or another reverse proxy in front of the app

@@ -1,5 +1,4 @@
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
 import postgres from 'postgres';
 import { expect, type APIRequestContext, type Browser } from '@playwright/test';
 import { testBaseURL } from './test-env';
@@ -68,7 +67,7 @@ async function getDatabaseUrl() {
   }
 
   const envLocal = await readFile(
-    resolve(__dirname, '../../../.env.local'),
+    new URL('../../../.env.local', import.meta.url),
     'utf8',
   );
 

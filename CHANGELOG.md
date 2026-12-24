@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instead of the public host
 - CLI login hit a rate limit after about two minutes, and crashed on machines
   without a browser opener
+- Local setup failed because MinIO images left Docker Hub. Docker Compose now
+  runs VersityGW; artifacts in an existing local MinIO volume are not migrated
 - CLI release binaries built since 0.3.0 crashed on start
 
 ## [0.1.0] - 2026-05-23

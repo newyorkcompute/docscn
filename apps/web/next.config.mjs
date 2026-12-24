@@ -32,6 +32,7 @@ const nextConfig = {
   nx: {},
   // Stops `next dev` from writing AGENTS.md into the working tree.
   agentRules: false,
+  experimental: { agentUpgrade: false },
   async headers() {
     return [
       {
