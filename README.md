@@ -168,8 +168,8 @@ The core stack is intentionally OSS-friendly and provider-portable:
 
 - **App/runtime:** Next.js, React, Tailwind CSS, Nx, and shadcn-inspired local UI
   primitives.
-- **Auth:** Better Auth with local Postgres tables. OAuth providers can be added
-  later without changing artifact ownership.
+- **Auth:** Better Auth with local Postgres tables. GitHub and Google
+  sign-in turn on when their credentials are set.
 - **Database:** Postgres via Drizzle ORM. Local Docker Postgres works the same
   way as Neon, Supabase, RDS, or another Postgres-compatible host.
 - **Object storage:** S3-compatible adapter. Local VersityGW can be swapped for
@@ -192,7 +192,7 @@ Copy `.env.example` to `.env.local` when wiring real services.
 - Public template library (Thariq Shihipar HTML-effectiveness collection) with
   CLI `template list` / `template get` and a `/templates` browser.
 - Dashboard with AI-native artifact examples and a getting-started empty state.
-- Better Auth email/password foundation with owner-aware artifact publishing.
+- Email/password sign-in, optional GitHub and Google sign-in, and owner-aware artifact publishing.
 - Anonymous unlisted publishing with automatic recovery for 90 days after
   sign-in, plus hashed API keys for owned agent and CLI publishing through
   `Authorization: Bearer`.

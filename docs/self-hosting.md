@@ -46,6 +46,8 @@ Copy `.env.example` to your deployment environment and set every value below.
 
 | `SMTP_URL` | no† | SMTP connection URL, for example `smtps://user:password@smtp.example.com:465` |
 | `EMAIL_FROM` | no† | Sender address, for example `docscn <noreply@example.com>` |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | no | Turns on GitHub sign-in. See [GitHub and Google sign-in](#github-and-google-sign-in) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Turns on Google sign-in |
 
 † Needed for private sharing. See [Email](#email).
 
@@ -133,6 +135,41 @@ On a closed instance where you trust everyone who can sign up, you can skip
 verification with `DOCSCN_REQUIRE_EMAIL_VERIFICATION=false`. Do not use this
 where sign-up is public: anyone could register an invited address and open the
 artifacts shared with it.
+
+## GitHub and Google sign-in
+
+Both are optional. Email and password sign-in always works, and each provider's
+button appears once its client ID and secret are both set. Restart or redeploy
+after changing them.
+
+**GitHub:** create an OAuth app under
+[Developer settings](https://github.com/settings/applications/new).
+
+- Homepage URL: `https://docscn.example.com`
+- Authorization callback URL: `https://docscn.example.com/api/auth/callback/github`
+
+Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
+
+**Google:** configure the consent screen in the
+[Google Cloud console](https://console.cloud.google.com/auth/clients), then
+create an OAuth client of type **Web application**.
+
+- Authorized redirect URI: `https://docscn.example.com/api/auth/callback/google`
+- Publishing status: move the app from **Testing** to **In production**, or only
+  the test users you list can sign in
+
+Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+The callback host must match `BETTER_AUTH_URL`. For local development, use
+`http://localhost:3000` in its place, with a separate GitHub app, since a GitHub
+OAuth app has one callback URL.
+
+docscn only accepts a provider account with a verified email, and treats that
+email as verified for private sharing. If a password account with the same email
+exists and is verified, the provider is connected to it. If it is not verified,
+sign-in is refused, because someone else may have registered the address. Its
+holder can sign in with the password and connect the provider in **Settings**,
+which also verifies the email without SMTP.
 
 ## Build and run
 
