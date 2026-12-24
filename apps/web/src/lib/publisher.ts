@@ -1,10 +1,13 @@
 import { verifyApiKey } from '@docscn/db';
+import { getVerifiedEmail } from './email-verification';
 import { getRequestSession } from './session';
 
 export interface RequestPrincipal {
   userId: string;
   name?: string;
   email?: string;
+  /** Set only when the email may be used to match artifact shares. */
+  verifiedEmail?: string;
   apiKeyId?: string;
   kind: 'session' | 'api-key';
 }
@@ -34,6 +37,7 @@ export async function getRequestPrincipal(
           userId: principal.userId,
           name: principal.name,
           email: principal.email,
+          verifiedEmail: getVerifiedEmail(principal),
           apiKeyId: principal.apiKeyId,
           kind: 'api-key',
         }
@@ -47,6 +51,7 @@ export async function getRequestPrincipal(
         userId: session.user.id,
         name: session.user.name,
         email: session.user.email,
+        verifiedEmail: getVerifiedEmail(session.user),
         kind: 'session',
       }
     : undefined;

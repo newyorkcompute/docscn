@@ -50,6 +50,26 @@ async function getDatabaseUrl() {
   return match?.[1]?.replace(/^['"]|['"]$/g, '');
 }
 
+async function markEmailVerified(emailAddress) {
+  const databaseUrl = await getDatabaseUrl();
+
+  assert.ok(databaseUrl, 'DATABASE_URL is required to verify test emails.');
+
+  const sql = postgres(databaseUrl, { max: 1 });
+
+  try {
+    const rows = await sql`
+      UPDATE "user" SET email_verified = true
+      WHERE email = ${emailAddress}
+      RETURNING id
+    `;
+
+    assert.equal(rows.length, 1);
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
 async function expireArtifactClaim(artifactId) {
   const databaseUrl = await getDatabaseUrl();
 
@@ -461,6 +481,17 @@ const viewerShare = await jsonFetch(`/api/artifacts/${artifactSlug}/shares`, {
 assert.equal(viewerShare.payload.share.email, invitedEmail);
 assert.equal(viewerShare.payload.share.role, 'viewer');
 
+const unverifiedAccess = await fetch(`${base}/api/artifacts/${artifactSlug}`, {
+  headers: { authorization: `Bearer ${invitedApiKey}` },
+});
+assert.equal(unverifiedAccess.status, 404);
+const unverifiedSessionAccess = await fetch(
+  `${base}/api/artifacts/${artifactSlug}`,
+  { headers: { cookie: invitedCookie } },
+);
+assert.equal(unverifiedSessionAccess.status, 404);
+await markEmailVerified(invitedEmail);
+
 const shares = await jsonFetch(`/api/artifacts/${artifactSlug}/shares`, {
   headers: { authorization: `Bearer ${apiKey}` },
 });
@@ -611,6 +642,43 @@ assert.ok(
   ),
 );
 
+const outsiderArtifact = await jsonFetch('/api/artifacts', {
+  method: 'POST',
+  headers: authHeaders(invitedApiKey),
+  body: JSON.stringify({
+    title: 'Outsider artifact',
+    description: 'Owned by another user.',
+    html: '<!doctype html><html><body></body></html>',
+    visibility: 'private',
+    authorName: 'Outsider',
+    source: 'automation',
+    kind: 'custom-html',
+  }),
+});
+await jsonFetch(
+  `/api/artifacts/${outsiderArtifact.payload.result.slug}/revisions`,
+  {
+    method: 'POST',
+    headers: authHeaders(invitedApiKey),
+    body: JSON.stringify({
+      html: '<!doctype html><html><body></body></html>',
+      summary: 'Tries to resolve a thread on another artifact.',
+      authorName: 'Outsider',
+      source: 'automation',
+      resolvedThreadIds: [thread.payload.thread.id],
+    }),
+  },
+);
+const afterOutsider = await jsonFetch(`/api/artifacts/${artifactSlug}`, {
+  headers: { authorization: `Bearer ${apiKey}` },
+});
+assert.equal(
+  afterOutsider.payload.threads.find(
+    (candidate) => candidate.id === thread.payload.thread.id,
+  ).status,
+  'needs-revision',
+);
+
 const revision = await jsonFetch(`/api/artifacts/${artifactSlug}/revisions`, {
   method: 'POST',
   headers: authHeaders(apiKey),
@@ -638,5 +706,36 @@ const openApi = await jsonFetch('/openapi.json');
 assert.equal(openApi.payload.openapi, '3.1.0');
 assert.ok(openApi.payload.paths['/api/artifacts/{artifactIdOrSlug}/feedback']);
 assert.equal(openApi.payload.servers[0].url, base);
+
+const forwardedStart = await jsonFetch('/api/cli/auth/start', {
+  method: 'POST',
+  headers: {
+    'x-forwarded-host': 'docs.example.com',
+    'x-forwarded-proto': 'https',
+  },
+});
+assert.ok(
+  forwardedStart.payload.verificationUrl.startsWith(
+    'https://docs.example.com/cli/login?code=',
+  ),
+);
+
+// One login polls about 300 times before its code expires.
+for (let index = 0; index < 300; index += 1) {
+  const poll = await jsonFetch('/api/cli/auth/poll', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ deviceCode: forwardedStart.payload.deviceCode }),
+  });
+  assert.equal(poll.payload.status, 'pending');
+}
+
+const appCsp = (await fetch(`${base}/`)).headers.get('content-security-policy');
+assert.match(appCsp, /default-src 'self'/);
+const frameCsp = (await fetch(`${base}/artifact-frame`)).headers.get(
+  'content-security-policy',
+);
+assert.match(frameCsp, /^sandbox allow-scripts allow-forms;/);
+assert.doesNotMatch(frameCsp, /allow-same-origin|default-src 'self'/);
 
 console.log('backend api ok');

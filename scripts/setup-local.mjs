@@ -206,15 +206,8 @@ async function main() {
     );
   }
 
-  console.log('Starting local Postgres and MinIO...');
-  await run('docker', [
-    'compose',
-    'up',
-    '-d',
-    'postgres',
-    'minio',
-    'minio-init',
-  ]);
+  console.log('Starting local Postgres and S3 storage...');
+  await run('docker', ['compose', 'up', '-d', 'postgres', 'storage']);
 
   await waitForPostgresReady();
 

@@ -10,6 +10,7 @@ import {
   verification,
 } from '@docscn/db';
 import { getAppOrigin } from './app-origin';
+import { sendVerificationEmail } from './mailer';
 
 const localDevSecret =
   'docscn-local-development-secret-change-before-production';
@@ -62,6 +63,11 @@ export const auth = betterAuth({
     : undefined,
   emailAndPassword: {
     enabled: true,
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendVerificationEmail: ({ user: recipient, token }) =>
+      sendVerificationEmail({ to: recipient.email, token }),
   },
   plugins: [nextCookies()],
 });

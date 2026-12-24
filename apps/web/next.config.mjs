@@ -30,16 +30,14 @@ if (isProduction) {
 const nextConfig = {
   output: 'standalone',
   nx: {},
+  // Stops `next dev` from writing AGENTS.md into the working tree.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   async headers() {
     return [
       {
-        source: '/artifacts/:path*',
-        headers: securityHeaders.filter(
-          (h) => h.key !== 'Content-Security-Policy',
-        ),
-      },
-      {
-        source: '/(.*)',
+        // /artifact-frame renders published HTML and sets its own CSP.
+        source: '/((?!artifact-frame$).*)',
         headers: securityHeaders,
       },
     ];

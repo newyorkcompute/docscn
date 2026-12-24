@@ -139,15 +139,15 @@ async function main() {
     postgresReady ? 'localhost:5433' : 'run npm run db:up',
   );
 
-  const minioReady = await waitForTcp({
+  const storageReady = await waitForTcp({
     host: '127.0.0.1',
     port: 9000,
     timeoutMs: 2_000,
   });
   record(
-    'MinIO',
-    minioReady,
-    minioReady ? 'localhost:9000' : 'run npm run db:up',
+    'S3 storage',
+    storageReady,
+    storageReady ? 'localhost:9000' : 'run npm run db:up',
   );
 
   const appReady = await checkHttp('http://localhost:3000');

@@ -138,8 +138,7 @@ expired claim row, not the artifact.
 Docker Compose provides:
 
 - Postgres on `localhost:5433`
-- MinIO on `localhost:9000`
-- Bucket bootstrap through `minio-init`
+- S3-compatible storage (VersityGW) on `localhost:9000`
 
 Use:
 

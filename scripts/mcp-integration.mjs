@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import postgres from 'postgres';
 
 const base = process.env.DOCSCN_TEST_URL ?? 'http://localhost:3000';
 const email = `mcp-integration-${Date.now()}@docscn.local`;
@@ -44,6 +45,27 @@ async function createSignedInCookie({
     [signUp.response.headers.get('set-cookie')].filter(Boolean);
 
   return setCookie.map((value) => value.split(';')[0]).join('; ');
+}
+
+async function markEmailVerified(emailAddress) {
+  const envLocal = await readFile('.env.local', 'utf8').catch(() => '');
+  const databaseUrl =
+    process.env.DATABASE_URL ??
+    envLocal
+      .match(/^\s*DATABASE_URL\s*=\s*(.+)\s*$/m)?.[1]
+      ?.replace(/^['"]|['"]$/g, '');
+
+  assert.ok(databaseUrl, 'DATABASE_URL is required to verify test emails.');
+
+  const sql = postgres(databaseUrl, { max: 1 });
+
+  try {
+    await sql`
+      UPDATE "user" SET email_verified = true WHERE email = ${emailAddress}
+    `;
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
 }
 
 async function createApiKeyViaCliAuth(cookie) {
@@ -128,6 +150,7 @@ const invitedCookie = await createSignedInCookie({
   emailAddress: invitedEmail,
   name: 'MCP Invited User',
 });
+await markEmailVerified(invitedEmail);
 const invitedApiKey = await createApiKeyViaCliAuth(invitedCookie);
 const invitedClient = createDocscnApiClient({
   baseUrl: base,

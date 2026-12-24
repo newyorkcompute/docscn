@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import postgres from 'postgres';
 import { expect, type APIRequestContext, type Browser } from '@playwright/test';
 import { testBaseURL } from './test-env';
 
@@ -59,12 +61,45 @@ export async function signUp(
   await expect(response).toBeOK();
 }
 
+async function getDatabaseUrl() {
+  if (process.env.DATABASE_URL) {
+    return process.env.DATABASE_URL;
+  }
+
+  const envLocal = await readFile(
+    new URL('../../../.env.local', import.meta.url),
+    'utf8',
+  );
+
+  return envLocal
+    .match(/^\s*DATABASE_URL\s*=\s*(.+)\s*$/m)?.[1]
+    ?.replace(/^['"]|['"]$/g, '');
+}
+
+export async function markEmailVerified(email: string) {
+  const databaseUrl = await getDatabaseUrl();
+
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL is required to verify test emails.');
+  }
+
+  const sql = postgres(databaseUrl, { max: 1 });
+
+  try {
+    await sql`UPDATE "user" SET email_verified = true WHERE email = ${email}`;
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
 export async function publishArtifact(
   request: APIRequestContext,
   {
+    html,
     title,
     visibility = 'unlisted',
   }: {
+    html?: string;
     title: string;
     visibility?: 'public' | 'unlisted' | 'private';
   },
@@ -73,7 +108,9 @@ export async function publishArtifact(
     data: {
       title,
       description: `${title} description`,
-      html: `<!doctype html><html><body><main><h1>${title}</h1><p>Playwright artifact body.</p></main></body></html>`,
+      html:
+        html ??
+        `<!doctype html><html><body><main><h1>${title}</h1><p>Playwright artifact body.</p></main></body></html>`,
       visibility,
       authorName: 'Playwright',
       source: 'automation',

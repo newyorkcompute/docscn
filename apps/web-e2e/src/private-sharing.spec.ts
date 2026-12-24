@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  markEmailVerified,
   newContext,
   publishArtifact,
   removeArtifactShare,
@@ -53,6 +54,13 @@ test('enforces private sharing roles through the workspace UI', async ({
 
   const invitedPage = await invitedContext.newPage();
   await invitedPage.goto(artifactPath);
+  await expect(
+    invitedPage.getByRole('heading', { name: 'No artifact found' }),
+  ).toBeVisible();
+  await expect(invitedPage.getByText(`Verify ${invitedEmail}`)).toBeVisible();
+
+  await markEmailVerified(invitedEmail);
+  await invitedPage.reload();
 
   await expect(
     invitedPage.frameLocator('iframe').getByRole('heading', { name: title }),

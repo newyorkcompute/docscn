@@ -12,6 +12,9 @@ export const runtimeEnvKeys = [
   'S3_BUCKET',
   'S3_ACCESS_KEY_ID',
   'S3_SECRET_ACCESS_KEY',
+  'SMTP_URL',
+  'EMAIL_FROM',
+  'DOCSCN_REQUIRE_EMAIL_VERIFICATION',
   'REDIS_URL',
 ] as const;
 

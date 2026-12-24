@@ -4,9 +4,10 @@ import { fileURLToPath } from 'node:url';
 
 declare const DOCSCN_CLI_VERSION: string | undefined;
 
-const require = createRequire(import.meta.url);
-
 function readVersionFromPackage(): string {
+  // Created here because release bundles are CommonJS, without import.meta.url.
+  const require = createRequire(import.meta.url);
+
   return require(
     join(dirname(fileURLToPath(import.meta.url)), '../../package.json'),
   ).version as string;

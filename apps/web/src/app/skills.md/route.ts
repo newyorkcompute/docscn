@@ -1,3 +1,5 @@
+import { getRequestOrigin } from '../../lib/request-origin';
+
 function buildSkillsMarkdown(origin: string) {
   return `# docscn agent skill
 
@@ -117,8 +119,8 @@ Run: \`npm run mcp\` from a repo checkout. Configure \`DOCSCN_URL\` + \`DOCSCN_A
 `;
 }
 
-export function GET(request: Request) {
-  return new Response(buildSkillsMarkdown(new URL(request.url).origin), {
+export async function GET() {
+  return new Response(buildSkillsMarkdown(await getRequestOrigin()), {
     headers: {
       'cache-control': 'no-store',
       'content-type': 'text/markdown; charset=utf-8',

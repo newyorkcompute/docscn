@@ -111,7 +111,7 @@ npm run format
 
 ## Self-hosted quick start
 
-For local development with Docker Postgres and MinIO:
+For local development with Docker Postgres and S3-compatible storage:
 
 ```bash
 npm install
@@ -120,21 +120,21 @@ npm run dev:persistent
 ```
 
 `npm run setup:local` creates `.env.local` when needed, fills in the local
-Postgres/MinIO settings, starts Docker Compose services, and applies Drizzle
+Postgres/storage settings, starts Docker Compose services, and applies Drizzle
 migrations.
 
 The Docker Compose database is exposed at
 `postgres://docscn:docscn@localhost:5433/docscn` to avoid conflicts with an
 existing local Postgres on port `5432`.
 
-MinIO is exposed at `http://localhost:9000`, with its console at
-`http://localhost:9001`. The `minio-init` service creates the
-`docscn-artifacts` bucket used by the S3 adapter.
+S3-compatible storage ([VersityGW](https://github.com/versity/versitygw)) is
+exposed at `http://localhost:9000`, with the `docscn-artifacts` bucket already
+created.
 
 Local service commands:
 
 ```bash
-npm run db:up          # start local Docker Postgres + MinIO
+npm run db:up          # start local Docker Postgres + S3 storage
 npm run db:down        # stop local Docker services
 npm run db:generate    # create migrations from packages/db/src/lib/schema.ts
 npm run db:migrate     # apply migrations using .env.local
@@ -145,7 +145,7 @@ npm run dev:persistent # run Next.js with .env.local loaded explicitly
 For production deployment, see [docs/self-hosting.md](./docs/self-hosting.md).
 
 docscn is designed to run locally with replaceable open-source infrastructure:
-Postgres for metadata, MinIO/S3-compatible storage for artifact HTML, and Better
+Postgres for metadata, S3-compatible storage for artifact HTML, and Better
 Auth for sessions. The app is safe to run without configured services: if
 `DATABASE_URL` is missing, it falls back to in-process published artifacts plus
 the AI-native seed examples.
@@ -172,7 +172,7 @@ The core stack is intentionally OSS-friendly and provider-portable:
   later without changing artifact ownership.
 - **Database:** Postgres via Drizzle ORM. Local Docker Postgres works the same
   way as Neon, Supabase, RDS, or another Postgres-compatible host.
-- **Object storage:** S3-compatible adapter. Local MinIO can be swapped for
+- **Object storage:** S3-compatible adapter. Local VersityGW can be swapped for
   Cloudflare R2, AWS S3, Tigris, or another compatible provider through env vars.
 - **Publishing credentials:** first publish can be anonymous and unlisted with a
   local recovery receipt that can claim ownership for 90 days; hashed API keys
@@ -329,8 +329,8 @@ npm run smoke:agent    # full local agent flow through the built CLI
 ```
 
 `npm run test:backend`, `npm run test:e2e`, and `npm run smoke:agent` expect the
-local web app to be running at `http://localhost:3000` with Postgres and MinIO
-available. The Playwright suite exercises anonymous publish recovery after
+local web app to be running at `http://localhost:3000` with Postgres and S3
+storage available. The Playwright suite exercises anonymous publish recovery after
 sign-up and private sharing access for viewer/commenter/revoked users. The smoke
 script signs up a test user, completes CLI device auth, verifies saved config,
 publishes an artifact, verifies the published URL is viewable, reads feedback,

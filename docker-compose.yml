@@ -1,4 +1,4 @@
-# Local development only. Do not expose Postgres or MinIO ports on untrusted networks.
+# Local development only. Do not expose Postgres or storage ports on untrusted networks.
 version: '3.8'
 
 services:
@@ -20,31 +20,22 @@ services:
       timeout: 5s
       retries: 10
 
-  minio:
-    image: minio/minio:RELEASE.2025-04-08T15-41-24Z
-    container_name: docscn-minio
+  # Any S3-compatible server works. VersityGW maps each bucket to a directory.
+  storage:
+    image: versity/versitygw:v1.12.0
+    container_name: docscn-storage
     restart: unless-stopped
-    command: server /data --console-address ':9001'
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - mkdir -p /data/docscn-artifacts && exec versitygw --port :9000 posix /data
     environment:
-      MINIO_ROOT_USER: docscn
-      MINIO_ROOT_PASSWORD: docscn-local-secret
+      ROOT_ACCESS_KEY: docscn
+      ROOT_SECRET_KEY: docscn-local-secret
     ports:
       - '9000:9000'
-      - '9001:9001'
     volumes:
-      - docscn_minio_data:/data
-
-  minio-init:
-    image: minio/mc:RELEASE.2025-04-08T15-39-49Z
-    container_name: docscn-minio-init
-    depends_on:
-      - minio
-    entrypoint: >
-      /bin/sh -c "
-      until mc alias set local http://minio:9000 docscn docscn-local-secret; do sleep 1; done &&
-      mc mb --ignore-existing local/docscn-artifacts
-      "
+      - docscn_storage_data:/data
 
 volumes:
   docscn_postgres_data:
-  docscn_minio_data:
+  docscn_storage_data:

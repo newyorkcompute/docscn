@@ -9,7 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Nothing yet.
+- Email verification through any SMTP provider (`SMTP_URL`, `EMAIL_FROM`)
+
+### Changed
+
+- **Action needed:** private artifacts shared by email now open only for
+  accounts with a verified email. Configure SMTP, or set
+  `DOCSCN_REQUIRE_EMAIL_VERIFICATION=false` on a closed instance
+- Updated Next.js to 16.5, Better Auth to 1.7, and Nx to 22.7.12.
+  Building and running docscn now needs Node.js 22.12 or newer
+
+### Fixed
+
+- Submitting a revision could resolve review threads on other artifacts
+- Artifacts could not load `data:` images, CDN scripts, or web fonts
+- Using the text or element comment tools reloaded the artifact
+- `npm run start` served no CSS or JavaScript
+- CLI login links, `/skills.md`, and `/openapi.json` used the bind address
+  instead of the public host
+- CLI login hit a rate limit after about two minutes, and crashed on machines
+  without a browser opener
+- Local setup failed because MinIO images left Docker Hub. Docker Compose now
+  runs VersityGW; artifacts in an existing local MinIO volume are not migrated
+- CLI release binaries built since 0.3.0 crashed on start
 
 ## [0.1.0] - 2026-05-23
 

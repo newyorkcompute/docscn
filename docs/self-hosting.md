@@ -18,14 +18,14 @@ The app also expects a public HTTPS URL for browser auth and CLI device login.
 
 ## Prerequisites
 
-- Node.js 20+
+- Node.js 22.12+
 - A Postgres 14+ database
 - An S3-compatible bucket for artifact HTML
 - A domain or stable public URL (for example `https://docscn.example.com`)
 
 Optional but recommended:
 
-- Docker Compose for co-located Postgres and MinIO
+- Docker Compose for co-located Postgres and S3-compatible storage
 - A reverse proxy or managed platform that terminates TLS
 
 ## Environment variables
@@ -43,6 +43,11 @@ Copy `.env.example` to your deployment environment and set every value below.
 | `S3_BUCKET`            | yes\*    | Bucket for artifact HTML                                                                           |
 | `S3_ACCESS_KEY_ID`     | yes\*    | Object storage access key                                                                          |
 | `S3_SECRET_ACCESS_KEY` | yes\*    | Object storage secret key                                                                          |
+
+| `SMTP_URL` | no† | SMTP connection URL, for example `smtps://user:password@smtp.example.com:465` |
+| `EMAIL_FROM` | no† | Sender address, for example `docscn <noreply@example.com>` |
+
+† Needed for private sharing. See [Email](#email).
 
 \* All five `S3_*` variables must be set together. If any are missing, revision
 HTML is stored inline in Postgres instead of object storage.
@@ -102,11 +107,32 @@ include:
 
 - Cloudflare R2
 - AWS S3
-- MinIO
+- VersityGW
 - Tigris
 
-For MinIO on your own infrastructure, the repo's `docker-compose.yml` is a
-reasonable starting point. Create the bucket before publishing artifacts.
+For storage on your own infrastructure, the repo's `docker-compose.yml` is a
+reasonable starting point. With other providers, create the
+bucket before publishing artifacts.
+
+## Email
+
+Private artifacts are shared with an email address, so docscn only opens them
+for accounts that have verified that address. Verification emails go through
+SMTP, which every major provider supports (Resend, Postmark, SES, SendGrid,
+Mailgun, or your own server):
+
+```bash
+SMTP_URL=smtps://user:password@smtp.example.com:465
+EMAIL_FROM="docscn <noreply@example.com>"
+```
+
+URL-encode special characters in the username and password. Accounts created
+before email was set up can request a link from **Settings**.
+
+On a closed instance where you trust everyone who can sign up, you can skip
+verification with `DOCSCN_REQUIRE_EMAIL_VERIFICATION=false`. Do not use this
+where sign-up is public: anyone could register an invited address and open the
+artifacts shared with it.
 
 ## Build and run
 
@@ -168,7 +194,7 @@ Make sure the platform exposes the same public URL you set in
 
 A common self-hosted layout:
 
-1. Run Postgres and MinIO with `docker compose up -d postgres minio minio-init`
+1. Run Postgres and storage with `docker compose up -d postgres storage`
 2. Run migrations with production `DATABASE_URL`
 3. Build and start the Next.js app with the same env vars
 4. Put Caddy, nginx, or another reverse proxy in front of the app

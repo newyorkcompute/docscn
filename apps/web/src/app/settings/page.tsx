@@ -3,6 +3,7 @@ import { listApiKeys } from '@docscn/db';
 import { Button, Card, Shell } from '@docscn/ui';
 import { getServerSession } from '../../lib/session';
 import { ApiKeysClient } from '../../components/api-keys-client';
+import { EmailVerificationNotice } from '../../components/email-verification-notice';
 import { AppPageHeader } from '../../components/app-page-header';
 import { SiteHeader } from '../../components/site-header';
 
@@ -15,6 +16,7 @@ export default async function SettingsPage() {
     <>
       <SiteHeader />
       <main className="app-page">
+        <EmailVerificationNotice user={session?.user} />
         {session ? (
           <Shell className="grid gap-8 py-10">
             <AppPageHeader
