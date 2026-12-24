@@ -135,7 +135,8 @@ jobs:
 
   integration-and-e2e:
     name: Integration and E2E
-    runs-on: ubuntu-latest
+    # Playwright 1.60 has no Chromium build for Ubuntu 26.04, which ubuntu-latest now uses.
+    runs-on: ubuntu-24.04
     needs: [static-checks, unit-tests]
 
     steps:
