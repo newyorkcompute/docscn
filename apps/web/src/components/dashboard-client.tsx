@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import type { Artifact } from '@docscn/sdk';
+import type { ArtifactSummary } from '@docscn/sdk';
 import type { ExampleArtifactDefinition } from '../lib/example-artifacts';
 import { Badge, Button, Card, Shell } from '@docscn/ui';
 import { AnonymousClaimSync } from './anonymous-claim-sync';
@@ -23,7 +23,7 @@ export function DashboardClient({
   isAuthenticated,
   origin,
 }: {
-  artifacts: Artifact[];
+  artifacts: ArtifactSummary[];
   examples: ExampleArtifactDefinition[];
   isAuthenticated: boolean;
   origin: string;
@@ -47,9 +47,9 @@ export function DashboardClient({
 
   const description = isEmpty
     ? 'Install the CLI and publish your first HTML artifact in under a minute.'
-    : `${artifacts.length} visible artifact${
+    : `${artifacts.length} artifact${
         artifacts.length === 1 ? '' : 's'
-      } in this workspace.`;
+      } you published or were invited to.`;
 
   return (
     <Shell className="space-y-6 py-10">
@@ -134,7 +134,10 @@ export function DashboardClient({
                 <div className="mt-6 flex flex-wrap items-center gap-2">
                   <Badge>{artifact.metadata.visibility}</Badge>
                   <Badge tone="outline">{artifact.metadata.source}</Badge>
-                  <Badge tone="outline">v{artifact.revisions.length}</Badge>
+                  <Badge tone="outline">v{artifact.revisionCount}</Badge>
+                  {artifact.isOwner ? null : (
+                    <Badge tone="outline">Shared with you</Badge>
+                  )}
                 </div>
                 <div className="mt-6 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">
                   <span>{artifact.metadata.author.name}</span>

@@ -107,11 +107,13 @@ CLI login uses a device-code flow:
 
 ## Artifact visibility
 
-| Visibility | List on dashboard | Direct URL         | Owner access |
-| ---------- | ----------------- | ------------------ | ------------ |
-| `public`   | yes               | yes                | yes          |
-| `unlisted` | no                | yes                | yes          |
-| `private`  | no                | owner/API key only | yes          |
+| Visibility | Listed by the API | Direct URL              |
+| ---------- | ----------------- | ----------------------- |
+| `public`   | to everyone       | yes                     |
+| `unlisted` | to the owner      | yes                     |
+| `private`  | to owner/invitees | owner and invitees only |
+
+The dashboard lists only artifacts the signed-in user owns or was invited to.
 
 Anonymous publishes are always `unlisted` and view-only at first. Browser and
 CLI publishes save local claim receipts, so signing in within 90 days can

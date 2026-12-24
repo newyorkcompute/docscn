@@ -140,14 +140,28 @@ assert.equal(
   'Checkout latency incident timeline',
 );
 assert.equal(feedbackContext.revision.version, 2);
-assert.equal(feedbackContext.openThreads.length, 1);
+assert.deepEqual(
+  feedbackContext.openThreads.map((thread) => thread.id),
+  ['thread-impact', 'thread-other-revision'],
+  'open threads from earlier revisions stay in the feedback',
+);
+assert.deepEqual(
+  buildAgentFeedbackContext(
+    fixtureArtifact,
+    'rev-incident-1',
+    fixtureThreads,
+  ).openThreads.map((thread) => thread.id),
+  ['thread-other-revision'],
+  'an earlier revision does not include later feedback',
+);
 assert.equal(feedbackContext.openThreads[0].id, 'thread-impact');
 assert.equal(feedbackContext.openThreads[0].comments.length, 2);
 
 const prompt = formatAgentFeedbackPrompt(feedbackContext);
 assert.match(prompt, /Checkout latency incident timeline/);
 assert.match(prompt, /revision v2/);
-assert.match(prompt, /Add clearer user-facing impact/);
+assert.match(prompt, /Add clearer user-facing impact \(needs-revision\)/);
+assert.match(prompt, /Old revision thread \(open, left on v1\)/);
 assert.match(prompt, /Maya \(human\): Add customer impact to the first screen/);
 assert.match(prompt, /Return only a complete self-contained HTML document/);
 

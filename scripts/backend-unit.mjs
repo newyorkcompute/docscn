@@ -143,13 +143,21 @@ async function createApiKeyViaCliAuth(cookie) {
   });
   assert.equal(approval.payload.status, 'approved');
 
-  const approved = await jsonFetch('/api/cli/auth/poll', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ deviceCode: start.payload.deviceCode }),
-  });
-  assert.equal(approved.payload.status, 'approved');
-  assert.ok(approved.payload.token);
+  // Simultaneous polls must not each get a key.
+  const polls = await Promise.all(
+    Array.from({ length: 5 }, async () => {
+      const response = await fetch(`${base}/api/cli/auth/poll`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ deviceCode: start.payload.deviceCode }),
+      });
+      return response.json();
+    }),
+  );
+  const approvedPolls = polls.filter((poll) => poll.status === 'approved');
+  assert.equal(approvedPolls.length, 1);
+  const [approved] = approvedPolls;
+  assert.ok(approved.token);
 
   const consumed = await fetch(`${base}/api/cli/auth/poll`, {
     method: 'POST',
@@ -159,7 +167,7 @@ async function createApiKeyViaCliAuth(cookie) {
   assert.equal(consumed.status, 400);
   assert.equal((await consumed.json()).status, 'already-consumed');
 
-  return approved.payload.token;
+  return approved.token;
 }
 
 function authHeaders(apiKey) {
@@ -691,6 +699,86 @@ const revision = await jsonFetch(`/api/artifacts/${artifactSlug}/revisions`, {
   }),
 });
 assert.equal(revision.payload.revision.version, 2);
+
+const revisedFeedback = await jsonFetch(
+  `/api/artifacts/${artifactSlug}/feedback`,
+  { headers: { authorization: `Bearer ${apiKey}` } },
+);
+assert.deepEqual(
+  revisedFeedback.payload.bundle.openThreads.map((candidate) => candidate.id),
+  [invitedThread.payload.thread.id],
+);
+assert.match(revisedFeedback.payload.prompt, /left on v1/);
+
+const unknownRevisionThread = await fetch(
+  `${base}/api/artifacts/${artifactSlug}/threads`,
+  {
+    method: 'POST',
+    headers: authHeaders(apiKey),
+    body: JSON.stringify({
+      title: 'Unknown revision',
+      body: 'Should be rejected.',
+      authorName: 'Backend API agent',
+      revisionId: 'revision-does-not-exist',
+    }),
+  },
+);
+assert.equal(unknownRevisionThread.status, 404);
+
+const simultaneousRevisions = await Promise.all(
+  Array.from({ length: 5 }, (_, index) =>
+    jsonFetch(`/api/artifacts/${artifactSlug}/revisions`, {
+      method: 'POST',
+      headers: authHeaders(apiKey),
+      body: JSON.stringify({
+        html: `<!doctype html><html><body>dashboard-html-marker ${index}</body></html>`,
+        summary: `Simultaneous revision ${index}`,
+        authorName: 'Backend API agent',
+        source: 'automation',
+      }),
+    }),
+  ),
+);
+assert.deepEqual(
+  simultaneousRevisions.map(({ payload }) => payload.revision.version).sort(),
+  [3, 4, 5, 6, 7],
+);
+
+const publicTitle = `Public artifact ${Date.now()}`;
+await jsonFetch('/api/artifacts', {
+  method: 'POST',
+  headers: authHeaders(apiKey),
+  body: JSON.stringify({
+    title: publicTitle,
+    description: 'Only its owner should see this on a dashboard.',
+    html: '<!doctype html><html><body>dashboard-html-marker</body></html>',
+    visibility: 'public',
+    authorName: 'Backend API agent',
+    source: 'automation',
+    kind: 'custom-html',
+  }),
+});
+await jsonFetch(`/api/artifacts/${artifactSlug}/shares`, {
+  method: 'POST',
+  headers: authHeaders(apiKey),
+  body: JSON.stringify({ email: invitedEmail, role: 'viewer' }),
+});
+const [ownerDashboard, invitedDashboard, signedOutDashboard] =
+  await Promise.all(
+    [cookie, invitedCookie, ''].map(async (sessionCookie) => {
+      const response = await fetch(`${base}/dashboard`, {
+        headers: { cookie: sessionCookie },
+      });
+      assert.equal(response.status, 200);
+      return response.text();
+    }),
+  );
+assert.ok(ownerDashboard.includes(publicTitle));
+assert.ok(!ownerDashboard.includes('dashboard-html-marker'));
+assert.ok(!invitedDashboard.includes(publicTitle));
+assert.ok(invitedDashboard.includes(artifactSlug));
+assert.ok(invitedDashboard.includes('Shared with you'));
+assert.ok(!signedOutDashboard.includes(publicTitle));
 
 const reopened = await jsonFetch(
   `/api/review-threads/${thread.payload.thread.id}`,

@@ -1,4 +1,4 @@
-import { listArtifacts } from '@docscn/db';
+import { listWorkspaceArtifacts } from '@docscn/db';
 import { exampleArtifacts } from '../../lib/example-artifacts';
 import { getVerifiedEmail } from '../../lib/email-verification';
 import { getServerSession } from '../../lib/session';
@@ -19,10 +19,14 @@ export default async function DashboardPage() {
       <main className="app-page">
         <EmailVerificationNotice user={session?.user} />
         <DashboardClient
-          artifacts={await listArtifacts({
-            viewerUserId: session?.user.id,
-            viewerEmail: getVerifiedEmail(session?.user),
-          })}
+          artifacts={
+            session
+              ? await listWorkspaceArtifacts({
+                  userId: session.user.id,
+                  email: getVerifiedEmail(session.user),
+                })
+              : []
+          }
           examples={exampleArtifacts}
           isAuthenticated={Boolean(session)}
           origin={origin}
