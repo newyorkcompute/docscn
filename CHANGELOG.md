@@ -32,6 +32,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Local setup failed because MinIO images left Docker Hub. Docker Compose now
   runs VersityGW; artifacts in an existing local MinIO volume are not migrated
 - CLI release binaries built since 0.3.0 crashed on start
+- Agents lost open feedback after a revision. Feedback now includes open threads
+  from earlier versions, marked with the version they were left on
+- The dashboard listed everyone's public artifacts and sent the HTML of every
+  revision. It now lists artifacts you own or were invited to
+- Simultaneous revisions could get the same version number
+- Simultaneous CLI login polls could each create an API key
+- Commenting on a revision that doesn't exist returned a server error
 
 ## [0.1.0] - 2026-05-23
 

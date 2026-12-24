@@ -159,11 +159,17 @@ export async function POST(
     );
   }
 
+  const revisionId = isString(body.revisionId)
+    ? body.revisionId
+    : artifact.currentRevisionId;
+
+  if (!artifact.revisions.some((revision) => revision.id === revisionId)) {
+    return NextResponse.json({ error: 'Revision not found.' }, { status: 404 });
+  }
+
   const input: CreateReviewThreadInput = {
     artifactId: artifact.id,
-    revisionId: isString(body.revisionId)
-      ? body.revisionId
-      : artifact.currentRevisionId,
+    revisionId,
     title: body.title,
     body: body.body,
     authorName:

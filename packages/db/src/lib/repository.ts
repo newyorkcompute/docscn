@@ -1,8 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { and, eq, inArray, or } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, max, or } from 'drizzle-orm';
 import type {
   Actor,
-  AgentFeedbackBundle,
   ApiKey,
   ApiKeyPrincipal,
   Artifact,
@@ -10,6 +9,7 @@ import type {
   ArtifactRevision,
   ArtifactShare,
   ArtifactShareRole,
+  ArtifactSummary,
   ArtifactVisibility,
   ClaimArtifactsInput,
   ClaimArtifactsResult,
@@ -42,7 +42,6 @@ import {
   user,
 } from './schema';
 import {
-  getAgentFeedbackBundle as getMockAgentFeedbackBundle,
   getArtifactById as getMockArtifactById,
   getArtifacts as getMockArtifacts,
   getReviewThreads as getMockReviewThreads,
@@ -355,6 +354,21 @@ function createPublishedArtifact(input: CreateArtifactInput): Artifact {
   };
 }
 
+function mapArtifactMetadata(
+  artifact: typeof artifacts.$inferSelect,
+): Artifact['metadata'] {
+  return {
+    title: artifact.title,
+    description: artifact.description,
+    author: artifact.author,
+    createdAt: artifact.createdAt,
+    visibility: artifact.visibility,
+    kind: artifact.kind,
+    tags: artifact.tags,
+    source: artifact.source,
+  };
+}
+
 async function mapArtifactRows(
   artifactRows: (typeof artifacts.$inferSelect)[],
   revisionRows: (typeof artifactRevisions.$inferSelect)[],
@@ -365,16 +379,7 @@ async function mapArtifactRows(
       slug: artifact.slug,
       ownerUserId: artifact.ownerUserId ?? undefined,
       currentRevisionId: artifact.currentRevisionId,
-      metadata: {
-        title: artifact.title,
-        description: artifact.description,
-        author: artifact.author,
-        createdAt: artifact.createdAt,
-        visibility: artifact.visibility,
-        kind: artifact.kind,
-        tags: artifact.tags,
-        source: artifact.source,
-      },
+      metadata: mapArtifactMetadata(artifact),
       revisions: await Promise.all(
         revisionRows
           .filter((revision) => revision.artifactId === artifact.id)
@@ -673,10 +678,21 @@ export async function pollCliLoginRequest(
     return { status: 'pending' };
   }
 
-  await getDb()
+  // Only the poll that consumes the login may create a key.
+  const consumedRows = await getDb()
     .update(cliDeviceLogins)
     .set({ consumedAt: new Date().toISOString() })
-    .where(eq(cliDeviceLogins.id, pendingLogin.id));
+    .where(
+      and(
+        eq(cliDeviceLogins.id, pendingLogin.id),
+        isNull(cliDeviceLogins.consumedAt),
+      ),
+    )
+    .returning({ id: cliDeviceLogins.id });
+
+  if (!consumedRows.length) {
+    return { status: 'already-consumed' };
+  }
 
   const { apiKey, token } = await createApiKey({
     userId: pendingLogin.approvedUserId,
@@ -750,6 +766,51 @@ export async function listArtifacts(
     );
 
   return mapArtifactRows(visibleArtifactRows, revisionRows);
+}
+
+/** Artifacts the user owns or was invited to, newest first, without HTML. */
+export async function listWorkspaceArtifacts(viewer: {
+  userId: string;
+  email?: string | null;
+}): Promise<ArtifactSummary[]> {
+  const sharedArtifactIds = await getSharedArtifactIds(viewer.email);
+
+  if (!isDatabaseConfigured()) {
+    return runtimeArtifacts
+      .filter(
+        (artifact) =>
+          artifact.ownerUserId === viewer.userId ||
+          sharedArtifactIds.has(artifact.id),
+      )
+      .map((artifact) => ({
+        id: artifact.id,
+        slug: artifact.slug,
+        metadata: artifact.metadata,
+        revisionCount: artifact.revisions.length,
+        isOwner: artifact.ownerUserId === viewer.userId,
+      }));
+  }
+
+  const isOwned = eq(artifacts.ownerUserId, viewer.userId);
+  const rows = await getDb()
+    .select({ artifact: artifacts, revisionCount: count(artifactRevisions.id) })
+    .from(artifacts)
+    .leftJoin(artifactRevisions, eq(artifactRevisions.artifactId, artifacts.id))
+    .where(
+      sharedArtifactIds.size > 0
+        ? or(isOwned, inArray(artifacts.id, [...sharedArtifactIds]))
+        : isOwned,
+    )
+    .groupBy(artifacts.id)
+    .orderBy(desc(artifacts.createdAt));
+
+  return rows.map(({ artifact, revisionCount }) => ({
+    id: artifact.id,
+    slug: artifact.slug,
+    metadata: mapArtifactMetadata(artifact),
+    revisionCount,
+    isOwner: artifact.ownerUserId === viewer.userId,
+  }));
 }
 
 export async function findArtifact(
@@ -1052,7 +1113,15 @@ export async function listReviewThreads(
     .from(reviewThreads)
     .where(eq(reviewThreads.artifactId, artifactId));
   const commentRows = threadRows.length
-    ? await db.select().from(reviewComments)
+    ? await db
+        .select()
+        .from(reviewComments)
+        .where(
+          inArray(
+            reviewComments.threadId,
+            threadRows.map((thread) => thread.id),
+          ),
+        )
     : [];
 
   return mapThreadRows(threadRows, commentRows);
@@ -1486,35 +1555,47 @@ export async function createArtifactRevision(
   });
 
   revision.htmlObjectKey = storedRevision.htmlObjectKey;
-  await db.insert(artifactRevisions).values({
-    id: revision.id,
-    artifactId: artifact.id,
-    version: revision.version,
-    summary: revision.summary,
-    html: storedRevision.html,
-    htmlObjectKey: storedRevision.htmlObjectKey,
-    createdAt: revision.createdAt,
-    author: revision.author,
-    changeRequestIds: revision.changeRequestIds,
-  });
-  await db
-    .update(artifacts)
-    .set({ currentRevisionId: revision.id })
-    .where(eq(artifacts.id, artifact.id));
+  await db.transaction(async (tx) => {
+    // Lock the artifact so simultaneous revisions get different versions.
+    await tx
+      .select({ id: artifacts.id })
+      .from(artifacts)
+      .where(eq(artifacts.id, artifact.id))
+      .for('update');
+    const [latest] = await tx
+      .select({ version: max(artifactRevisions.version) })
+      .from(artifactRevisions)
+      .where(eq(artifactRevisions.artifactId, artifact.id));
 
-  if (input.resolvedThreadIds?.length) {
-    for (const threadId of input.resolvedThreadIds) {
-      await db
+    revision.version = (latest?.version ?? 0) + 1;
+    await tx.insert(artifactRevisions).values({
+      id: revision.id,
+      artifactId: artifact.id,
+      version: revision.version,
+      summary: revision.summary,
+      html: storedRevision.html,
+      htmlObjectKey: storedRevision.htmlObjectKey,
+      createdAt: revision.createdAt,
+      author: revision.author,
+      changeRequestIds: revision.changeRequestIds,
+    });
+    await tx
+      .update(artifacts)
+      .set({ currentRevisionId: revision.id })
+      .where(eq(artifacts.id, artifact.id));
+
+    if (input.resolvedThreadIds?.length) {
+      await tx
         .update(reviewThreads)
         .set({ status: 'resolved' })
         .where(
           and(
-            eq(reviewThreads.id, threadId),
+            inArray(reviewThreads.id, input.resolvedThreadIds),
             eq(reviewThreads.artifactId, artifact.id),
           ),
         );
     }
-  }
+  });
 
   return revision;
 }
@@ -1552,30 +1633,4 @@ export async function findReviewThread(
     .where(eq(reviewComments.threadId, threadId));
 
   return mapThreadRows([thread], commentRows)[0];
-}
-
-export async function getAgentFeedbackBundle(
-  artifactId: string,
-  revisionId: string,
-): Promise<AgentFeedbackBundle> {
-  if (!isDatabaseConfigured()) {
-    return getMockAgentFeedbackBundle(artifactId, revisionId);
-  }
-
-  const openThreads = (await listReviewThreads(artifactId)).filter(
-    (thread) =>
-      thread.revisionId === revisionId && thread.status !== 'resolved',
-  );
-
-  return {
-    artifactId,
-    revisionId,
-    openThreads: openThreads.map((thread) => ({
-      id: thread.id,
-      title: thread.title,
-      requestedChange: thread.requestedChange,
-      comments: thread.comments.map((comment) => comment.body),
-      anchor: thread.anchor,
-    })),
-  };
 }

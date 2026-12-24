@@ -1,9 +1,4 @@
-import type {
-  Actor,
-  AgentFeedbackBundle,
-  Artifact,
-  ReviewThread,
-} from '@docscn/sdk';
+import type { Actor, Artifact, ReviewThread } from '@docscn/sdk';
 
 const cursorAgent: Actor = {
   id: 'agent-cursor',
@@ -770,28 +765,4 @@ export function getArtifactById(idOrSlug: string) {
 
 export function getReviewThreads(artifactId: string) {
   return mockReviewThreads.filter((thread) => thread.artifactId === artifactId);
-}
-
-export function getAgentFeedbackBundle(
-  artifactId: string,
-  revisionId: string,
-): AgentFeedbackBundle {
-  return {
-    artifactId,
-    revisionId,
-    openThreads: mockReviewThreads
-      .filter(
-        (thread) =>
-          thread.artifactId === artifactId &&
-          thread.revisionId === revisionId &&
-          thread.status !== 'resolved',
-      )
-      .map((thread) => ({
-        id: thread.id,
-        title: thread.title,
-        requestedChange: thread.requestedChange,
-        comments: thread.comments.map((comment) => comment.body),
-        anchor: thread.anchor,
-      })),
-  };
 }

@@ -67,6 +67,15 @@ export interface Artifact {
   revisions: ArtifactRevision[];
 }
 
+/** An artifact without its revisions, for lists. */
+export interface ArtifactSummary {
+  id: string;
+  slug: string;
+  metadata: Artifact['metadata'];
+  revisionCount: number;
+  isOwner: boolean;
+}
+
 export interface ArtifactShare {
   id: string;
   artifactId: string;
@@ -242,18 +251,6 @@ export interface PublishResult {
   claimToken?: string;
 }
 
-export interface AgentFeedbackBundle {
-  artifactId: string;
-  revisionId: string;
-  openThreads: Array<{
-    id: string;
-    title: string;
-    requestedChange?: string;
-    comments: string[];
-    anchor?: ReviewAnchor;
-  }>;
-}
-
 export const artifactKinds: ArtifactKind[] = [
   'incident-timeline',
   'migration-plan',
@@ -292,6 +289,8 @@ export interface AgentFeedbackContext {
   openThreads: Array<{
     id: string;
     status: ReviewThreadStatus;
+    /** Version the feedback was left on; its anchor may be out of date. */
+    revisionVersion: number;
     title: string;
     anchor?: ReviewAnchor;
     requestedChange?: string;
@@ -325,10 +324,19 @@ export function buildAgentFeedbackContext(
     return undefined;
   }
 
-  const openThreads = threads.filter(
-    (thread) =>
-      thread.revisionId === revisionId && thread.status !== 'resolved',
+  // Feedback stays open across revisions until someone resolves it.
+  const versions = new Map(
+    artifact.revisions.map(({ id, version }) => [id, version]),
   );
+  const openThreads = threads.filter((thread) => {
+    const version = versions.get(thread.revisionId);
+
+    return (
+      version !== undefined &&
+      version <= revision.version &&
+      thread.status !== 'resolved'
+    );
+  });
 
   return {
     artifact: {
@@ -351,6 +359,7 @@ export function buildAgentFeedbackContext(
     openThreads: openThreads.map((thread) => ({
       id: thread.id,
       status: thread.status,
+      revisionVersion: versions.get(thread.revisionId) ?? revision.version,
       title: thread.title,
       anchor: thread.anchor,
       requestedChange: thread.requestedChange,
@@ -372,7 +381,11 @@ export function formatAgentFeedbackPrompt(context: AgentFeedbackContext) {
       : 'There are no open review threads. Improve clarity without changing the intent.',
     ...context.openThreads.flatMap((thread, index) => [
       '',
-      `${index + 1}. ${thread.title} (${thread.status})`,
+      `${index + 1}. ${thread.title} (${thread.status}${
+        thread.revisionVersion === context.revision.version
+          ? ''
+          : `, left on v${thread.revisionVersion}`
+      })`,
       thread.requestedChange
         ? `Requested change: ${thread.requestedChange}`
         : 'Requested change: infer from comments.',
