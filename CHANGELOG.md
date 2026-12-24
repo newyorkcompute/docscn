@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Email verification through any SMTP provider (`SMTP_URL`, `EMAIL_FROM`)
+- Production deployments on Vercel apply pending database migrations. Set
+  `DOCSCN_MIGRATE_ON_DEPLOY=false` to keep running them yourself
 
 ### Changed
 

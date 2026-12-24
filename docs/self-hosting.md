@@ -165,9 +165,31 @@ runtime (a missing secret surfaces as HTTP 500 and
 | `DATABASE_URL`        | Neon / Supabase / RDS connection string | Required for auth, artifacts, and CLI login.                |
 | `S3_*` (all five)     | R2, S3, or Tigris credentials           | Optional as a set; omit all five to store HTML in Postgres. |
 
-3. Run migrations against the production database (see [Database setup](#database-setup)).
-4. Deploy, or **Redeploy** the latest production deployment after changing secrets
+3. Deploy, or **Redeploy** the latest production deployment after changing secrets
    so serverless functions pick up new values.
+
+Leave **Root Directory** empty. The repo's `vercel.json` sets the framework,
+build command, and output directory.
+
+#### Migrations on Vercel
+
+Production deployments apply pending migrations after the build succeeds and
+before the new version goes live. If a migration fails, its changes are rolled
+back, the deployment fails, and the previous version stays live.
+
+That previous version keeps running against the migrated database until the new
+one takes over, so migrations must work with both. To drop or rename a column,
+first deploy code that no longer uses it.
+
+Preview deployments never migrate by default, because they often share the
+production database. `DOCSCN_MIGRATE_ON_DEPLOY` changes this:
+
+- `true`, set for **Preview** only, migrates on preview deployments. Use it
+  only when previews have their own database.
+- `false` turns migrations off, so you run `npm run db:migrate` yourself.
+
+Migrations use the unpooled connection string (`DATABASE_URL_UNPOOLED` or
+`POSTGRES_URL_NON_POOLING`) when there is one.
 
 For **Preview** deployments, repeat the same variables using each preview URL for
 `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL`, or previews will fail auth the same
@@ -315,6 +337,13 @@ visit, including scheme (`https://`).
 Check function logs for `BETTER_AUTH_SECRET is required in production`. Add
 `BETTER_AUTH_SECRET` to the deployment environment (Production and Preview on
 Vercel), then redeploy.
+
+### A Vercel deployment fails with "already exists"
+
+The tables were created without `npm run db:migrate`, so docscn has no record of
+which migrations ran. Nothing was changed. Compare the database with
+`packages/db/drizzle`, then record the migrations it already has in
+`drizzle.__drizzle_migrations`, or set `DOCSCN_MIGRATE_ON_DEPLOY=false`.
 
 ### Migrations fail on startup
 
