@@ -47,7 +47,7 @@ Copy `.env.example` to your deployment environment and set every value below.
 | `SMTP_URL` | no† | SMTP connection URL, for example `smtps://user:password@smtp.example.com:465` |
 | `EMAIL_FROM` | no† | Sender address, for example `docscn <noreply@example.com>` |
 
-† Needed for private sharing. See [Email](#email).
+† Needed for private sharing and password reset. See [Email](#email).
 
 \* All five `S3_*` variables must be set together. If any are missing, revision
 HTML is stored inline in Postgres instead of object storage.
@@ -112,7 +112,8 @@ include:
 
 For storage on your own infrastructure, the repo's `docker-compose.yml` is a
 reasonable starting point. With other providers, create the
-bucket before publishing artifacts.
+bucket before publishing artifacts. The access key needs to read, write, and
+delete objects; deleting an artifact also deletes its HTML from the bucket.
 
 ## Email
 
@@ -128,6 +129,11 @@ EMAIL_FROM="docscn <noreply@example.com>"
 
 URL-encode special characters in the username and password. Accounts created
 before email was set up can request a link from **Settings**.
+
+Password reset links use the same settings. Without them, people who forget
+their password cannot get back in, and the reset page tells them so. A reset
+signs out every session and revokes the account's API keys, so CLI and agent
+users need to log in again.
 
 On a closed instance where you trust everyone who can sign up, you can skip
 verification with `DOCSCN_REQUIRE_EMAIL_VERIFICATION=false`. Do not use this

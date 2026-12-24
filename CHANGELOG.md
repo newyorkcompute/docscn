@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Email verification through any SMTP provider (`SMTP_URL`, `EMAIL_FROM`)
+- Owners can rename and delete artifacts from the dashboard, the artifact page,
+  and the API. Renaming keeps the URL
+- Password reset by email. A reset signs out every session and revokes the
+  account's API keys
 
 ### Changed
 

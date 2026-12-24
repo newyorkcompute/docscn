@@ -205,6 +205,7 @@ Copy `.env.example` to `.env.local` when wiring real services.
 - Artifact metadata: title, description, author/agent, date, visibility, source.
 - Visibility rules: public artifacts are listed, unlisted artifacts are direct
   link shareable, and private artifacts require ownership or an email invite.
+- Owners can rename an artifact without changing its URL, or delete it.
 - Review threads, revision history, and collaboration metadata around each artifact.
 - Figma-style comment pins over the artifact viewer for review context.
 - SDK contracts shaped for publish APIs, MCP tools, skills, and agents.

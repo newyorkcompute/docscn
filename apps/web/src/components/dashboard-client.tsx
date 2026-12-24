@@ -1,12 +1,15 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ArrowRight, ArrowUpRight, Settings2 } from 'lucide-react';
 import type { ArtifactSummary } from '@docscn/sdk';
 import type { ExampleArtifactDefinition } from '../lib/example-artifacts';
 import { Badge, Button, Card, Shell } from '@docscn/ui';
 import { AnonymousClaimSync } from './anonymous-claim-sync';
 import { AppPageHeader } from './app-page-header';
+import { ArtifactSettingsDialog } from './artifact-settings-dialog';
 import { CopyCommandButton } from './copy-command-button';
 import { ExampleGallery } from './example-gallery';
 
@@ -28,6 +31,8 @@ export function DashboardClient({
   isAuthenticated: boolean;
   origin: string;
 }) {
+  const router = useRouter();
+  const [managedArtifact, setManagedArtifact] = useState<ArtifactSummary>();
   const isEmpty = artifacts.length === 0;
 
   const installCommand = `curl ${origin}/install -fsS | bash`;
@@ -54,6 +59,18 @@ export function DashboardClient({
   return (
     <Shell className="space-y-6 py-10">
       <AnonymousClaimSync isAuthenticated={isAuthenticated} />
+      {managedArtifact ? (
+        <ArtifactSettingsDialog
+          artifactId={managedArtifact.id}
+          artifactTitle={managedArtifact.metadata.title}
+          onClose={() => setManagedArtifact(undefined)}
+          onDeleted={() => {
+            setManagedArtifact(undefined);
+            router.refresh();
+          }}
+          onRenamed={() => router.refresh()}
+        />
+      ) : null}
       <AppPageHeader
         actions={
           <>
@@ -117,36 +134,52 @@ export function DashboardClient({
       ) : (
         <section className="grid gap-4 lg:grid-cols-2">
           {artifacts.map((artifact) => (
-            <Link key={artifact.id} href={`/artifacts/${artifact.slug}`}>
-              <Card className="feature-card group h-full p-6 transition hover:border-primary/40">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <Badge tone="muted">{artifact.metadata.kind}</Badge>
-                    <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight">
-                      {artifact.metadata.title}
-                    </h2>
+            <div className="relative" key={artifact.id}>
+              <Link href={`/artifacts/${artifact.slug}`}>
+                <Card className="feature-card group h-full p-6 transition hover:border-primary/40">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <Badge tone="muted">{artifact.metadata.kind}</Badge>
+                      <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight">
+                        {artifact.metadata.title}
+                      </h2>
+                    </div>
+                    <ArrowUpRight className="h-5 w-5 text-muted-foreground transition group-hover:text-primary" />
                   </div>
-                  <ArrowUpRight className="h-5 w-5 text-muted-foreground transition group-hover:text-primary" />
-                </div>
-                <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                  {artifact.metadata.description}
-                </p>
-                <div className="mt-6 flex flex-wrap items-center gap-2">
-                  <Badge>{artifact.metadata.visibility}</Badge>
-                  <Badge tone="outline">{artifact.metadata.source}</Badge>
-                  <Badge tone="outline">v{artifact.revisionCount}</Badge>
-                  {artifact.isOwner ? null : (
-                    <Badge tone="outline">Shared with you</Badge>
-                  )}
-                </div>
-                <div className="mt-6 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">
-                  <span>{artifact.metadata.author.name}</span>
-                  <span>
-                    {new Date(artifact.metadata.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-              </Card>
-            </Link>
+                  <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                    {artifact.metadata.description}
+                  </p>
+                  <div className="mt-6 flex flex-wrap items-center gap-2">
+                    <Badge>{artifact.metadata.visibility}</Badge>
+                    <Badge tone="outline">{artifact.metadata.source}</Badge>
+                    <Badge tone="outline">v{artifact.revisionCount}</Badge>
+                    {artifact.isOwner ? null : (
+                      <Badge tone="outline">Shared with you</Badge>
+                    )}
+                  </div>
+                  <div className="mt-6 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">
+                    <span>{artifact.metadata.author.name}</span>
+                    <span>
+                      {new Date(
+                        artifact.metadata.createdAt,
+                      ).toLocaleDateString()}
+                    </span>
+                  </div>
+                </Card>
+              </Link>
+              {artifact.isOwner ? (
+                <Button
+                  aria-label={`Rename or delete ${artifact.metadata.title}`}
+                  className="absolute right-14 top-[1.125rem] h-8 w-8 px-0 text-muted-foreground"
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setManagedArtifact(artifact)}
+                >
+                  <Settings2 className="h-4 w-4" />
+                </Button>
+              ) : null}
+            </div>
           ))}
         </section>
       )}
