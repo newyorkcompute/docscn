@@ -1,10 +1,12 @@
 import {
   canMutateArtifact,
-  findArtifact,
+  findArtifactOutline,
   getArtifactAccessRole,
+  getArtifactRevision,
   listArtifactShares,
   listReviewThreads,
 } from '@docscn/db';
+import { toArtifactOutline } from '@docscn/sdk';
 import { findGalleryArtifact } from '../../../lib/gallery-artifacts.server';
 import { getVerifiedEmail } from '../../../lib/email-verification';
 import { getServerSession } from '../../../lib/session';
@@ -20,14 +22,28 @@ export default async function ArtifactPage({
 }) {
   const { artifactId } = await params;
   const session = await getServerSession();
+  const publishedArtifact = await findArtifactOutline(artifactId, {
+    includeUnlisted: true,
+    viewerUserId: session?.user.id,
+    viewerEmail: getVerifiedEmail(session?.user),
+  });
+  const galleryArtifact = publishedArtifact
+    ? undefined
+    : await findGalleryArtifact(artifactId);
   const artifact =
-    (await findArtifact(artifactId, {
-      includeUnlisted: true,
-      viewerUserId: session?.user.id,
-      viewerEmail: getVerifiedEmail(session?.user),
-    })) ?? (await findGalleryArtifact(artifactId));
-  const threads = artifact ? await listReviewThreads(artifact.id) : [];
-  const isGalleryArtifact = artifact?.id.startsWith('gallery-') ?? false;
+    publishedArtifact ??
+    (galleryArtifact && toArtifactOutline(galleryArtifact));
+  const isGalleryArtifact = Boolean(galleryArtifact);
+  // Only the current revision is sent. The browser loads others when selected.
+  const [currentRevision, threads] = await Promise.all([
+    publishedArtifact
+      ? getArtifactRevision(
+          publishedArtifact.id,
+          publishedArtifact.currentRevisionId,
+        )
+      : galleryArtifact?.revisions[0],
+    artifact ? listReviewThreads(artifact.id) : [],
+  ]);
   const isAuthenticated = Boolean(session);
   const accessOptions = {
     includeUnlisted: true,
@@ -62,6 +78,7 @@ export default async function ArtifactPage({
       <ArtifactWorkspace
         artifact={artifact}
         artifactId={artifactId}
+        currentHtml={currentRevision?.html ?? ''}
         canComment={canComment}
         canRevise={canRevise}
         accessRole={accessRole}
