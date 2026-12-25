@@ -64,6 +64,13 @@ function reject(error: string, status = 400) {
   return Response.json({ error }, { status });
 }
 
+export function createStorageFullResponse(limitBytes: number) {
+  return reject(
+    `Your docs sites use all ${limitBytes / megabyte} MB of your storage.`,
+    507,
+  );
+}
+
 function parseFiles(value: unknown) {
   if (!Array.isArray(value) || !value.length) {
     return 'Send at least one file.';

@@ -102,6 +102,7 @@ Folders become navigation, \`index.md\` or \`README.md\` is a folder's page, and
 | POST | \`/api/review-threads/{id}/comments\` | Owner |
 | PATCH | \`/api/review-threads/{id}\` body \`{ status }\` | Owner |
 | POST | \`/api/sites\`, \`/api/sites/{id}/revisions\` | Bearer |
+| POST | \`/api/site-blobs\` | Bearer |
 | PUT | \`/api/site-blobs/{sha256}\` | Bearer |
 | POST | \`/api/artifacts/claims\` | Bearer |
 
