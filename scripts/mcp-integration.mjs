@@ -237,6 +237,35 @@ assert.ok(
 );
 assert.match(feedback.prompt, /MCP integration owned/);
 
+const handoffResponse = await fetch(
+  `${base}/api/artifacts/${owned.slug}/handoffs`,
+  {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${apiKey}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ threadIds: [thread.id] }),
+  },
+);
+assert.equal(handoffResponse.status, 201);
+const [handoff] = await client.listHandoffs();
+assert.equal(handoff.artifact.slug, owned.slug);
+const task = await client.claimHandoff({ handoffId: handoff.id });
+assert.match(task.prompt, /Expand the main heading section/);
+const progress = await client.updateHandoff({
+  handoffId: handoff.id,
+  message: 'Expanding the heading.',
+});
+assert.equal(progress.status, 'working');
+await client.submitRevision({
+  artifactIdOrSlug: owned.slug,
+  html: task.html,
+  summary: 'Expanded the heading.',
+  handoffId: handoff.id,
+});
+assert.equal((await client.listHandoffs()).length, 0);
+
 const resolved = await client.updateThreadStatus({
   threadId: thread.id,
   status: 'resolved',
