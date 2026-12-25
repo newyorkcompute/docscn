@@ -176,6 +176,58 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ArtifactRevision'
+    ArtifactRevisionOutline:
+      type: object
+      description: A revision without its HTML
+      required:
+        - id
+        - version
+        - summary
+        - createdAt
+        - author
+        - changeRequestIds
+      properties:
+        id:
+          type: string
+        version:
+          type: integer
+        summary:
+          type: string
+        htmlObjectKey:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        author:
+          $ref: '#/components/schemas/Actor'
+        changeRequestIds:
+          type: array
+          items:
+            type: string
+    ArtifactOutline:
+      type: object
+      description: An artifact without its HTML
+      required:
+        - id
+        - slug
+        - metadata
+        - currentRevisionId
+        - revisions
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        ownerUserId:
+          type: string
+        metadata:
+          $ref: '#/components/schemas/ArtifactMetadata'
+        currentRevisionId:
+          type: string
+        revisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArtifactRevisionOutline'
     ArtifactShare:
       type: object
       required: [id, artifactId, email, role, createdAt]
@@ -602,6 +654,7 @@ paths:
     get:
       tags: [Artifacts]
       summary: List artifacts visible to the caller
+      description: Revisions are listed without their HTML. Fetch an artifact or a revision to read it.
       security:
         - bearerAuth: []
         - {}
@@ -617,7 +670,7 @@ paths:
                   artifacts:
                     type: array
                     items:
-                      $ref: '#/components/schemas/Artifact'
+                      $ref: '#/components/schemas/ArtifactOutline'
         '401':
           description: Invalid bearer token
           content:
@@ -1094,6 +1147,47 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Artifact not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/artifacts/{artifactIdOrSlug}/revisions/{revisionId}:
+    get:
+      tags: [Revisions]
+      summary: Fetch one revision with its HTML
+      security:
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: artifactIdOrSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: revisionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Revision
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revision]
+                properties:
+                  revision:
+                    $ref: '#/components/schemas/ArtifactRevision'
+        '401':
+          description: Invalid bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Artifact or revision not found
           content:
             application/json:
               schema:

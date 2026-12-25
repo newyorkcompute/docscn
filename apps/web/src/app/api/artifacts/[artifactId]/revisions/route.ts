@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import {
   canMutateArtifact,
   createArtifactRevision,
-  findArtifact,
+  findArtifactOutline,
 } from '@docscn/db';
 import type { IntegrationSource, SubmitRevisionInput } from '@docscn/sdk';
 import {
@@ -49,7 +49,7 @@ export async function POST(
     );
   }
 
-  const artifact = await findArtifact(artifactId, {
+  const artifact = await findArtifactOutline(artifactId, {
     includeUnlisted: true,
     viewerUserId: principal.userId,
     viewerEmail: principal.verifiedEmail,

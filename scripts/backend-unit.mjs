@@ -536,11 +536,11 @@ assert.equal(invitedArtifact.payload.artifact.slug, artifactSlug);
 const invitedList = await jsonFetch('/api/artifacts', {
   headers: { authorization: `Bearer ${invitedApiKey}` },
 });
-assert.ok(
-  invitedList.payload.artifacts.some(
-    (candidate) => candidate.slug === artifactSlug,
-  ),
+const invitedListEntry = invitedList.payload.artifacts.find(
+  (candidate) => candidate.slug === artifactSlug,
 );
+assert.equal(invitedListEntry?.revisions.length, 1);
+assert.ok(!('html' in invitedListEntry.revisions[0]));
 
 const viewerThread = await fetch(
   `${base}/api/artifacts/${artifactSlug}/threads`,
@@ -722,6 +722,23 @@ const revision = await jsonFetch(`/api/artifacts/${artifactSlug}/revisions`, {
   }),
 });
 assert.equal(revision.payload.revision.version, 2);
+
+const revisionPath = `/api/artifacts/${artifactSlug}/revisions/${revision.payload.revision.id}`;
+const fetchedRevision = await jsonFetch(revisionPath, {
+  headers: authHeaders(apiKey),
+});
+assert.match(fetchedRevision.payload.revision.html, /Backend API revised/);
+// The artifact is private, and a revision only opens through its own artifact.
+assert.equal((await fetch(`${base}${revisionPath}`)).status, 404);
+assert.equal(
+  (
+    await fetch(
+      `${base}/api/artifacts/${anonymousPublished.payload.result.slug}/revisions/${revision.payload.revision.id}`,
+      { headers: authHeaders(apiKey) },
+    )
+  ).status,
+  404,
+);
 
 const revisedFeedback = await jsonFetch(
   `/api/artifacts/${artifactSlug}/feedback`,

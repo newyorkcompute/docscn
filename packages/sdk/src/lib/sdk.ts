@@ -67,6 +67,13 @@ export interface Artifact {
   revisions: ArtifactRevision[];
 }
 
+export type ArtifactRevisionOutline = Omit<ArtifactRevision, 'html'>;
+
+/** An artifact without its HTML, for work that never renders it. */
+export interface ArtifactOutline extends Omit<Artifact, 'revisions'> {
+  revisions: ArtifactRevisionOutline[];
+}
+
 /** An artifact without its revisions, for lists. */
 export interface ArtifactSummary {
   id: string;
@@ -302,6 +309,14 @@ export interface AgentFeedbackContext {
   }>;
 }
 
+export function toArtifactOutline(artifact: Artifact): ArtifactOutline {
+  return {
+    ...artifact,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    revisions: artifact.revisions.map(({ html, ...revision }) => revision),
+  };
+}
+
 const agentFeedbackInstructions = {
   goal: 'Revise the self-contained HTML artifact using the review feedback.',
   constraints: [
@@ -312,7 +327,7 @@ const agentFeedbackInstructions = {
 } as const;
 
 export function buildAgentFeedbackContext(
-  artifact: Artifact,
+  artifact: ArtifactOutline,
   revisionId: string,
   threads: ReviewThread[],
 ): AgentFeedbackContext | undefined {
