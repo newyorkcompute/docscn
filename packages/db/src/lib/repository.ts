@@ -67,9 +67,6 @@ const runtimeArtifacts: Artifact[] = [];
 const runtimeThreads: ReviewThread[] = [];
 const runtimeArtifactClaims: Array<typeof artifactClaims.$inferSelect> = [];
 const runtimeArtifactShares: ArtifactShare[] = [];
-const runtimeCliDeviceLogins: Array<
-  typeof cliDeviceLogins.$inferSelect & { deviceCode: string }
-> = [];
 const apiKeyTokenPrefix = 'docscn_sk_';
 const lastUsedPrecisionMs = 60 * 1000;
 const cliLoginTtlMs = 10 * 60 * 1000;
@@ -659,11 +656,7 @@ export async function createCliLoginRequest(): Promise<CliLoginRequest> {
     consumedAt: null,
   };
 
-  if (!isDatabaseConfigured()) {
-    runtimeCliDeviceLogins.push({ ...row, deviceCode });
-  } else {
-    await getDb().insert(cliDeviceLogins).values(row);
-  }
+  await getDb().insert(cliDeviceLogins).values(row);
 
   return {
     deviceCode,
@@ -678,29 +671,6 @@ export async function approveCliLoginRequest(input: {
   userId: string;
 }): Promise<CliLoginApproval> {
   const normalizedUserCode = input.userCode.trim().toUpperCase();
-
-  if (!isDatabaseConfigured()) {
-    const pendingLogin = runtimeCliDeviceLogins.find(
-      (login) => login.userCode === normalizedUserCode,
-    );
-
-    if (!pendingLogin) {
-      return { userCode: normalizedUserCode, status: 'not-found' };
-    }
-
-    if (pendingLogin.consumedAt) {
-      return { userCode: normalizedUserCode, status: 'already-consumed' };
-    }
-
-    if (isExpired(pendingLogin.expiresAt)) {
-      return { userCode: normalizedUserCode, status: 'expired' };
-    }
-
-    pendingLogin.approvedUserId = input.userId;
-    pendingLogin.approvedAt = new Date().toISOString();
-
-    return { userCode: normalizedUserCode, status: 'approved' };
-  }
 
   const rows = await getDb()
     .select()
@@ -736,36 +706,6 @@ export async function pollCliLoginRequest(
   deviceCode: string,
 ): Promise<CliLoginPollResult> {
   const deviceCodeHash = hashCliDeviceCode(deviceCode);
-
-  if (!isDatabaseConfigured()) {
-    const pendingLogin = runtimeCliDeviceLogins.find(
-      (login) => login.deviceCode === deviceCode,
-    );
-
-    if (!pendingLogin) {
-      return { status: 'not-found' };
-    }
-
-    if (pendingLogin.consumedAt) {
-      return { status: 'already-consumed' };
-    }
-
-    if (isExpired(pendingLogin.expiresAt)) {
-      return { status: 'expired' };
-    }
-
-    if (!pendingLogin.approvedUserId) {
-      return { status: 'pending' };
-    }
-
-    pendingLogin.consumedAt = new Date().toISOString();
-    const { apiKey, token } = await createApiKey({
-      userId: pendingLogin.approvedUserId,
-      name: 'docscn CLI',
-    });
-
-    return { status: 'approved', apiKey, token };
-  }
 
   const rows = await getDb()
     .select()

@@ -584,7 +584,6 @@ export function ArtifactFrame({
   title,
   className,
   iframeClassName,
-  showChrome = true,
   annotationBridgeId,
   annotationMode = 'idle',
   focusAnchor,
@@ -598,7 +597,6 @@ export function ArtifactFrame({
   title: string;
   className?: string;
   iframeClassName?: string;
-  showChrome?: boolean;
   annotationBridgeId?: string;
   annotationMode?: ArtifactAnnotationMode;
   focusAnchor?: ArtifactFocusAnchor;
@@ -857,16 +855,6 @@ export function ArtifactFrame({
         className,
       )}
     >
-      {showChrome ? (
-        <div className="flex items-center gap-2 border-b border-border bg-secondary/50 px-4 py-2.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/30" />
-          <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/20" />
-          <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/10" />
-          <span className="ml-3 truncate font-mono text-xs text-muted-foreground">
-            sandboxed artifact / {title}
-          </span>
-        </div>
-      ) : null}
       {initialArtifactTheme ? (
         <iframe
           className={cn('h-[680px] w-full', iframeClassName)}

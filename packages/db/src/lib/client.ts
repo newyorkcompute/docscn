@@ -4,10 +4,8 @@ import postgres from 'postgres';
 import * as schema from './schema';
 
 type Db = ReturnType<typeof drizzle<typeof schema>>;
-type Sql = ReturnType<typeof postgres>;
 
 const globalForDb = globalThis as unknown as {
-  docscnSql?: Sql;
   docscnDb?: Db;
 };
 
@@ -93,9 +91,7 @@ export function getDb() {
   }
 
   if (!globalForDb.docscnDb) {
-    const sql = createSql(requireDatabaseUrl());
-    globalForDb.docscnSql = sql;
-    globalForDb.docscnDb = drizzle(sql, { schema });
+    globalForDb.docscnDb = drizzle(createSql(requireDatabaseUrl()), { schema });
   }
 
   return globalForDb.docscnDb;

@@ -34,12 +34,10 @@ function getStoredTheme(): ThemePreference {
 export function ThemeToggle({
   className,
   iconClassName,
-  showLabel = false,
   variant = 'outline',
 }: {
   className?: string;
   iconClassName?: string;
-  showLabel?: boolean;
   variant?: 'default' | 'secondary' | 'ghost' | 'outline';
 }) {
   const [theme, setTheme] = useState<ThemePreference>('system');
@@ -79,18 +77,13 @@ export function ThemeToggle({
   return (
     <Button
       aria-label={`Theme: ${label}. Click to change theme.`}
-      className={cn(
-        !showLabel && !className && 'h-8 w-8 px-0',
-        showLabel && !className && 'px-2 sm:px-3',
-        className,
-      )}
+      className={cn(!className && 'h-8 w-8 px-0', className)}
       onClick={cycleTheme}
       size="sm"
       title={`Theme: ${label}`}
       variant={variant}
     >
       <Icon className={iconClassName ?? 'h-4 w-4'} />
-      {showLabel ? <span className="hidden sm:inline">{label}</span> : null}
     </Button>
   );
 }
