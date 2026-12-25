@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 
 const { docscnMcpToolNames, createDocscnMcpServer } =
   await import('../dist/packages/mcp/src/lib/server.js');
@@ -17,26 +19,6 @@ const {
   saveAnonymousClaimReceipt,
 } = await import('../dist/packages/mcp/src/lib/credentials.js');
 
-assert.deepEqual(docscnMcpToolNames, [
-  'publish_artifact',
-  'list_artifacts',
-  'get_artifact',
-  'list_artifact_shares',
-  'share_artifact',
-  'remove_artifact_share',
-  'update_artifact_visibility',
-  'get_feedback',
-  'submit_revision',
-  'list_handoffs',
-  'claim_handoff',
-  'update_handoff',
-  'create_thread',
-  'add_comment',
-  'update_thread_status',
-  'claim_artifacts',
-  'get_me',
-]);
-
 const previousKey = process.env.DOCSCN_API_KEY;
 delete process.env.DOCSCN_API_KEY;
 process.env.DOCSCN_URL = 'http://localhost:3000';
@@ -45,13 +27,38 @@ async function assertRejectsWith(callback, match) {
   await assert.rejects(callback, match);
 }
 
+// Asks a connected server for its tools and what it says about sign-in.
+async function describeServer() {
+  const server = await createDocscnMcpServer();
+  const client = new Client({ name: 'docscn-mcp-unit', version: '0.0.0' });
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair();
+  await server.connect(serverTransport);
+  await client.connect(clientTransport);
+  const { tools } = await client.listTools();
+  const instructions = client.getInstructions();
+  await client.close();
+
+  return { toolNames: tools.map((tool) => tool.name), instructions };
+}
+
+const emptyConfigDir = await mkdtemp(join(tmpdir(), 'docscn-mcp-empty-'));
+process.env.DOCSCN_CONFIG_DIR = emptyConfigDir;
+
 try {
-  const anonymousServer = await createDocscnMcpServer();
-  assert.ok(anonymousServer);
+  const anonymousServer = await describeServer();
+  assert.deepEqual(
+    anonymousServer.toolNames.sort(),
+    [...docscnMcpToolNames].sort(),
+    'docscnMcpToolNames should list exactly the registered tools',
+  );
+  assert.match(anonymousServer.instructions, /No API key found/);
 
   process.env.DOCSCN_API_KEY = 'docscn_sk_mcp_unit';
-  const authenticatedServer = await createDocscnMcpServer();
-  assert.ok(authenticatedServer);
+  assert.match(
+    (await describeServer()).instructions,
+    /Authenticated with an API key/,
+  );
 } finally {
   if (previousKey) {
     process.env.DOCSCN_API_KEY = previousKey;
