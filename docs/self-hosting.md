@@ -47,6 +47,8 @@ HTTPS certificate. If you already run a reverse proxy, leave out
 | `COMPOSE_PROFILES`  |                         | Set to `https` for automatic HTTPS                          |
 
 [Email](#email) settings go in the same file. Private sharing needs them.
+So do the optional [GitHub and Google sign-in](#github-and-google-sign-in)
+credentials.
 
 To use docscn from other machines on a trusted local network without HTTPS, set
 `DOCSCN_BIND=0.0.0.0` and `DOCSCN_PUBLIC_URL=http://<server-ip>:3000`. Copy
