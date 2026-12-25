@@ -23,6 +23,12 @@ export function sanitizeCallbackUrl(
 
   try {
     const parsed = new URL(trimmed, 'http://localhost');
+
+    // Dot segments can resolve to a protocol-relative path: `/.//host`.
+    if (parsed.pathname.startsWith('//')) {
+      return fallback;
+    }
+
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;
   } catch {
     return fallback;
