@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import postgres from 'postgres';
 
@@ -825,5 +826,164 @@ const frameCsp = (await fetch(`${base}/artifact-frame`)).headers.get(
 );
 assert.match(frameCsp, /^sandbox allow-scripts allow-forms;/);
 assert.doesNotMatch(frameCsp, /allow-same-origin|default-src 'self'/);
+
+// Docs sites
+const siteSources = {
+  'index.md': `# Site ${Date.now()}\n\n[Setup](guide/setup.md) [broken](nope.md) ![logo](logo.svg)`,
+  'guide/setup.md': '# Setup\n\n## Install\n\nCalibrate the flux capacitor.',
+  'logo.svg':
+    '<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>',
+};
+const sha256 = (content) => createHash('sha256').update(content).digest('hex');
+const listSiteFiles = (sources) =>
+  Object.entries(sources).map(([path, content]) => ({
+    path,
+    sha256: sha256(content),
+  }));
+const sendSite = (path, body, key = apiKey) =>
+  fetch(`${base}${path}`, {
+    method: 'POST',
+    headers: key ? authHeaders(key) : { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+const uploadBlob = (hash, content, key = apiKey) =>
+  fetch(`${base}/api/site-blobs/${hash}`, {
+    method: 'PUT',
+    headers: key ? { authorization: `Bearer ${key}` } : {},
+    body: content,
+  });
+
+const siteFiles = listSiteFiles(siteSources);
+assert.equal(
+  (await sendSite('/api/sites', { files: siteFiles }, null)).status,
+  401,
+);
+assert.equal((await uploadBlob(sha256('x'), 'x', null)).status, 401);
+assert.equal((await uploadBlob(sha256('x'), 'y')).status, 400);
+assert.equal(
+  (await uploadBlob(sha256('x'), new Uint8Array(4 * 1024 * 1024 + 1))).status,
+  413,
+);
+
+for (const files of [
+  [],
+  [{ path: '../index.md', sha256: siteFiles[0].sha256 }],
+  [{ path: 'index.html', sha256: siteFiles[0].sha256 }],
+  [siteFiles[0], siteFiles[0]],
+  [siteFiles[2]],
+]) {
+  assert.equal((await sendSite('/api/sites', { files })).status, 400);
+}
+
+const needsUpload = await sendSite('/api/sites', { files: siteFiles });
+assert.equal(needsUpload.status, 409);
+assert.deepEqual(
+  (await needsUpload.json()).missing.sort(),
+  siteFiles.map((file) => file.sha256).sort(),
+);
+
+for (const content of Object.values(siteSources)) {
+  assert.equal((await uploadBlob(sha256(content), content)).status, 201);
+}
+
+const sitePublish = await sendSite('/api/sites', {
+  files: siteFiles,
+  visibility: 'private',
+});
+assert.equal(sitePublish.status, 201);
+const { result: site } = await sitePublish.json();
+assert.match(site.title, /^Site \d+$/);
+assert.equal(site.url, `/sites/${site.slug}`);
+assert.equal(site.pageCount, 2);
+assert.deepEqual(site.warnings, [
+  'index.md: "nope.md" does not match a published file.',
+]);
+
+const readAsOwner = (path) =>
+  fetch(`${base}${path}`, { headers: { cookie }, redirect: 'manual' });
+const siteUrls = [
+  site.url,
+  `${site.url}/guide/setup`,
+  `/site-files/${site.slug}/logo.svg`,
+  `/api/sites/${site.artifactId}/search?q=flux`,
+];
+
+for (const url of siteUrls) {
+  assert.equal((await readAsOwner(url)).status, 200, url);
+  assert.equal((await fetch(`${base}${url}`)).status, 404, `private ${url}`);
+}
+
+const homeHtml = await (await readAsOwner(site.url)).text();
+assert.ok(homeHtml.includes(`href="${site.url}/guide/setup"`));
+assert.ok(homeHtml.includes(`src="/site-files/${site.slug}/logo.svg"`));
+
+const logo = await readAsOwner(`/site-files/${site.slug}/logo.svg`);
+assert.equal(logo.headers.get('content-type'), 'image/svg+xml');
+assert.match(logo.headers.get('content-security-policy'), /sandbox/);
+assert.equal(await logo.text(), siteSources['logo.svg']);
+
+const siteSearch = await (await readAsOwner(siteUrls[3])).json();
+assert.equal(siteSearch.results[0].route, 'guide/setup');
+assert.equal(siteSearch.results[0].anchor, 'install');
+
+for (const [from, to] of [
+  [`${site.url}/guide/setup.md`, `${site.url}/guide/setup`],
+  [`/artifacts/${site.slug}`, site.url],
+]) {
+  const redirected = await readAsOwner(from);
+  assert.equal(redirected.status, 307);
+  assert.ok(redirected.headers.get('location').endsWith(to));
+}
+
+// One person's uploads are not available to another.
+const otherCookie = await createSignedInCookie({
+  emailAddress: `backend-sites-${Date.now()}@docscn.local`,
+});
+const otherKey = await createApiKeyViaCliAuth(otherCookie);
+assert.equal(
+  (await sendSite('/api/sites', { files: siteFiles }, otherKey)).status,
+  409,
+);
+
+const changedSources = {
+  ...siteSources,
+  'guide/setup.md': '# Setup\n\nReplaced.',
+};
+const changedFiles = listSiteFiles(changedSources);
+const revisionPath = `/api/sites/${site.slug}/revisions`;
+assert.equal(
+  (
+    await sendSite(
+      revisionPath,
+      { files: changedFiles, summary: 'x' },
+      otherKey,
+    )
+  ).status,
+  404,
+);
+const needsOneFile = await sendSite(revisionPath, {
+  files: changedFiles,
+  summary: 'Update setup',
+});
+assert.deepEqual((await needsOneFile.json()).missing, [changedFiles[1].sha256]);
+await uploadBlob(changedFiles[1].sha256, changedSources['guide/setup.md']);
+const siteRevision = await sendSite(revisionPath, {
+  files: changedFiles,
+  summary: 'Update setup',
+});
+assert.equal(siteRevision.status, 201);
+assert.equal((await siteRevision.json()).result.revisionVersion, 2);
+assert.match(
+  await (await readAsOwner(`${site.url}/guide/setup`)).text(),
+  /Replaced\./,
+);
+assert.deepEqual((await (await readAsOwner(siteUrls[3])).json()).results, []);
+
+const htmlRevision = await sendSite(`/api/artifacts/${site.slug}/revisions`, {
+  html: '<html></html>',
+  summary: 'x',
+  authorName: 'x',
+});
+assert.equal(htmlRevision.status, 400);
 
 console.log('backend api ok');

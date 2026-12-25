@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import {
   canMutateArtifact,
   findArtifact,
@@ -5,6 +6,7 @@ import {
   listArtifactShares,
   listReviewThreads,
 } from '@docscn/db';
+import { getArtifactPath } from '@docscn/sdk';
 import { findGalleryArtifact } from '../../../lib/gallery-artifacts.server';
 import { getVerifiedEmail } from '../../../lib/email-verification';
 import { getServerSession } from '../../../lib/session';
@@ -26,6 +28,11 @@ export default async function ArtifactPage({
       viewerUserId: session?.user.id,
       viewerEmail: getVerifiedEmail(session?.user),
     })) ?? (await findGalleryArtifact(artifactId));
+
+  if (artifact?.metadata.kind === 'docs-site') {
+    redirect(getArtifactPath(artifact));
+  }
+
   const threads = artifact ? await listReviewThreads(artifact.id) : [];
   const isGalleryArtifact = artifact?.id.startsWith('gallery-') ?? false;
   const isAuthenticated = Boolean(session);

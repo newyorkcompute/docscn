@@ -248,7 +248,7 @@ async function readRevisionHtml(input: {
   }
 }
 
-function createActorFromName(
+export function createActorFromName(
   name: string,
   role: Actor['role'] = 'human',
 ): Actor {
@@ -318,7 +318,7 @@ function createPublishActor(input: CreateArtifactInput): Actor {
   );
 }
 
-function createPublishedArtifact(input: CreateArtifactInput): Artifact {
+export function createPublishedArtifact(input: CreateArtifactInput): Artifact {
   const now = new Date().toISOString();
   const id = `artifact-${randomUUID()}`;
   const revisionId = `revision-${randomUUID()}`;
@@ -1497,6 +1497,46 @@ export async function updateReviewThreadStatus(
   return mapThreadRows([thread], commentRows)[0];
 }
 
+type DbTransaction = Parameters<
+  Parameters<ReturnType<typeof getDb>['transaction']>[0]
+>[0];
+
+/** Numbers the revision, saves it, and makes it the current one. */
+export async function insertNextRevision(
+  tx: DbTransaction,
+  artifactId: string,
+  revision: ArtifactRevision,
+  storedHtml: string,
+) {
+  // Lock the artifact so simultaneous revisions get different versions.
+  await tx
+    .select({ id: artifacts.id })
+    .from(artifacts)
+    .where(eq(artifacts.id, artifactId))
+    .for('update');
+  const [latest] = await tx
+    .select({ version: max(artifactRevisions.version) })
+    .from(artifactRevisions)
+    .where(eq(artifactRevisions.artifactId, artifactId));
+
+  revision.version = (latest?.version ?? 0) + 1;
+  await tx.insert(artifactRevisions).values({
+    id: revision.id,
+    artifactId,
+    version: revision.version,
+    summary: revision.summary,
+    html: storedHtml,
+    htmlObjectKey: revision.htmlObjectKey,
+    createdAt: revision.createdAt,
+    author: revision.author,
+    changeRequestIds: revision.changeRequestIds,
+  });
+  await tx
+    .update(artifacts)
+    .set({ currentRevisionId: revision.id })
+    .where(eq(artifacts.id, artifactId));
+}
+
 export async function createArtifactRevision(
   input: SubmitRevisionInput,
 ): Promise<ArtifactRevision | undefined> {
@@ -1556,33 +1596,7 @@ export async function createArtifactRevision(
 
   revision.htmlObjectKey = storedRevision.htmlObjectKey;
   await db.transaction(async (tx) => {
-    // Lock the artifact so simultaneous revisions get different versions.
-    await tx
-      .select({ id: artifacts.id })
-      .from(artifacts)
-      .where(eq(artifacts.id, artifact.id))
-      .for('update');
-    const [latest] = await tx
-      .select({ version: max(artifactRevisions.version) })
-      .from(artifactRevisions)
-      .where(eq(artifactRevisions.artifactId, artifact.id));
-
-    revision.version = (latest?.version ?? 0) + 1;
-    await tx.insert(artifactRevisions).values({
-      id: revision.id,
-      artifactId: artifact.id,
-      version: revision.version,
-      summary: revision.summary,
-      html: storedRevision.html,
-      htmlObjectKey: storedRevision.htmlObjectKey,
-      createdAt: revision.createdAt,
-      author: revision.author,
-      changeRequestIds: revision.changeRequestIds,
-    });
-    await tx
-      .update(artifacts)
-      .set({ currentRevisionId: revision.id })
-      .where(eq(artifacts.id, artifact.id));
+    await insertNextRevision(tx, artifact.id, revision, storedRevision.html);
 
     if (input.resolvedThreadIds?.length) {
       await tx

@@ -28,6 +28,7 @@ Focus: launch polish and first-run clarity for hosted and self-hosted users.
 Focus: make docscn feel like a real hosting platform, not just a viewer.
 
 - [ ] Privacy-friendly artifact page view counts ([#1](https://github.com/newyorkcompute/docscn/issues/1))
+- [x] Multi-page docs sites from a folder of Markdown
 - [ ] Public artifact discovery improvements
 - [ ] OAuth providers (GitHub, Google)
 - [ ] Team / org ownership for shared workspaces

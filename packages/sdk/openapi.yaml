@@ -22,6 +22,8 @@ servers:
 tags:
   - name: Artifacts
     description: Publish and fetch HTML artifacts
+  - name: Docs sites
+    description: Publish a folder of Markdown as a website
   - name: Revisions
     description: Submit replacement HTML revisions
   - name: Review
@@ -63,6 +65,7 @@ components:
         - ui-prototype
         - pr-review
         - custom-html
+        - docs-site
     IntegrationSource:
       type: string
       enum:
@@ -321,6 +324,99 @@ components:
         url:
           type: string
         revisionId:
+          type: string
+    SiteFile:
+      type: object
+      required: [path, sha256]
+      properties:
+        path:
+          type: string
+          description: Path inside the site, such as `guide/setup.md`.
+        sha256:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+    PublishSiteInput:
+      type: object
+      required: [files]
+      properties:
+        title:
+          type: string
+          description: Defaults to the title of the home page.
+        description:
+          type: string
+        visibility:
+          $ref: '#/components/schemas/ArtifactVisibility'
+        authorName:
+          type: string
+        source:
+          $ref: '#/components/schemas/IntegrationSource'
+        files:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/SiteFile'
+    ReviseSiteInput:
+      type: object
+      required: [files, summary]
+      properties:
+        summary:
+          type: string
+        authorName:
+          type: string
+        source:
+          $ref: '#/components/schemas/IntegrationSource'
+        files:
+          type: array
+          description: Every file of the new version, including unchanged ones.
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/SiteFile'
+    PublishSiteResponse:
+      type: object
+      required: [result]
+      properties:
+        result:
+          allOf:
+            - $ref: '#/components/schemas/PublishResult'
+            - type: object
+              required: [revisionVersion, title, pageCount, warnings]
+              properties:
+                revisionVersion:
+                  type: integer
+                title:
+                  type: string
+                pageCount:
+                  type: integer
+                warnings:
+                  type: array
+                  description: Problems worth fixing, such as broken links.
+                  items:
+                    type: string
+    MissingSiteFilesResponse:
+      type: object
+      required: [error, missing]
+      properties:
+        error:
+          type: string
+        missing:
+          type: array
+          description: Upload these with `PUT /api/site-blobs/{sha256}`, then send the same request again.
+          items:
+            type: string
+    SiteSearchResult:
+      type: object
+      required: [route, pageTitle, heading, snippet]
+      properties:
+        route:
+          type: string
+          description: Page path after `/sites/{slug}/`. Empty for the home page.
+        anchor:
+          type: string
+        pageTitle:
+          type: string
+        heading:
+          type: string
+        snippet:
           type: string
     CreateArtifactInput:
       type: object
@@ -664,6 +760,190 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '429':
           description: Anonymous publish rate limit reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/sites:
+    post:
+      tags: [Docs sites]
+      summary: Publish a folder of Markdown as a docs site
+      description: Send the path and SHA-256 of every file. The server answers 409 with the hashes it does not have yet.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishSiteInput'
+      responses:
+        '201':
+          description: Published docs site
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishSiteResponse'
+        '400':
+          description: Invalid payload or file type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Some files are not uploaded yet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissingSiteFilesResponse'
+        '413':
+          description: The site or a page is too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/sites/{siteIdOrSlug}/revisions:
+    post:
+      tags: [Docs sites]
+      summary: Publish a new version of a docs site
+      description: Owner only.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: siteIdOrSlug
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviseSiteInput'
+      responses:
+        '201':
+          description: Published docs site
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishSiteResponse'
+        '400':
+          description: Invalid payload or file type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Docs site not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Some files are not uploaded yet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissingSiteFilesResponse'
+        '413':
+          description: The site or a page is too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/sites/{siteIdOrSlug}/search:
+    get:
+      tags: [Docs sites]
+      summary: Search a docs site
+      security:
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: siteIdOrSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Best matches first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SiteSearchResult'
+        '404':
+          description: Docs site not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/site-blobs/{sha256}:
+    put:
+      tags: [Docs sites]
+      summary: Upload one file for a docs site
+      description: Files can be up to 4 MB and are stored once per account.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sha256
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '201':
+          description: Stored
+        '400':
+          description: The content does not match the hash
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: The file is too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '507':
+          description: The account has no docs site storage left
           content:
             application/json:
               schema:

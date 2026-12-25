@@ -12,7 +12,8 @@ export type ArtifactKind =
   | 'animated-report'
   | 'ui-prototype'
   | 'pr-review'
-  | 'custom-html';
+  | 'custom-html'
+  | 'docs-site';
 
 export type ActorRole = 'human' | 'agent' | 'system';
 
@@ -129,6 +130,20 @@ export interface CreateArtifactInput {
   ownerUserId?: string;
   source: IntegrationSource;
   kind: ArtifactKind;
+}
+
+export interface SiteFileInput {
+  /** Path inside the site, such as `guide/setup.md`. */
+  path: string;
+  sha256: string;
+}
+
+export interface PublishSiteResult extends PublishResult {
+  revisionVersion: number;
+  pageCount: number;
+  title: string;
+  /** Problems worth fixing, such as broken links. The site is still live. */
+  warnings: string[];
 }
 
 export interface AnonymousClaimReceipt {
@@ -251,6 +266,7 @@ export interface PublishResult {
   claimToken?: string;
 }
 
+/** Kinds for single HTML artifacts. Docs sites are published through /api/sites. */
 export const artifactKinds: ArtifactKind[] = [
   'incident-timeline',
   'migration-plan',
@@ -409,4 +425,14 @@ export function slugifyArtifactTitle(title: string) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 72);
+}
+
+/** Where people open an artifact or docs site. */
+export function getArtifactPath(artifact: {
+  slug: string;
+  metadata: { kind: ArtifactKind };
+}) {
+  return artifact.metadata.kind === 'docs-site'
+    ? `/sites/${artifact.slug}`
+    : `/artifacts/${artifact.slug}`;
 }

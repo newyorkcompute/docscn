@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Docs sites: `docscn publish <folder>` turns Markdown and images into a site
+  with navigation and search. Needs the `0008_docs_sites` migration
 - Email verification through any SMTP provider (`SMTP_URL`, `EMAIL_FROM`)
 
 ### Changed

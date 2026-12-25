@@ -62,6 +62,7 @@ apps/web/          Next.js app, API routes, artifact viewer
 packages/cli/      Agent-first CLI
 packages/db/       Drizzle schema, migrations, repository layer
 packages/sdk/      Shared contracts
+packages/sites/    Markdown docs sites: routes, navigation, rendering, search
 packages/storage/  S3-compatible artifact HTML storage
 packages/ui/       Shared UI primitives
 scripts/           Setup, smoke tests, release helpers

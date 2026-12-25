@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" role="img" aria-label="A folder of Markdown files becomes a website">
+  <rect width="640" height="220" rx="12" fill="#f6f1e7" />
+  <g font-family="ui-monospace, monospace" font-size="15" fill="#3b3f52">
+    <text x="48" y="66">docs/</text>
+    <text x="72" y="98">index.md</text>
+    <text x="72" y="130">getting-started.md</text>
+    <text x="72" y="162">guides/</text>
+  </g>
+  <path d="M286 110h56m-14-12 14 12-14 12" fill="none" stroke="#b4532a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="380" y="36" width="212" height="148" rx="8" fill="#fff" stroke="#d9cfbd" stroke-width="2" />
+  <path d="M380 62h212M440 62v122" stroke="#d9cfbd" stroke-width="2" />
+  <g stroke-width="6" stroke-linecap="round">
+    <path d="M394 82h30M394 100h24M394 118h28" stroke="#d9b8a6" />
+    <path d="M458 86h72" stroke="#b4532a" />
+    <path d="M458 110h112M458 128h96M458 146h106" stroke="#dcd8cf" />
+  </g>
+</svg>

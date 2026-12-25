@@ -74,6 +74,18 @@ override the source with `DOCSCN_TEMPLATE_REPOSITORY` and
 `DOCSCN_TEMPLATE_REF`, or point `DOCSCN_TEMPLATE_RAW_BASE` at another raw file
 host.
 
+## Docs sites
+
+Pass a folder to publish its Markdown and images as a docs site. This needs an
+account, so run `docscn login` first.
+
+```bash
+docscn publish ./docs --title "Acme docs"
+docscn revise acme-docs-1a2b3c4d ./docs
+```
+
+See [docs sites](https://github.com/newyorkcompute/docscn/blob/main/docs/docs-sites.md).
+
 ## Collaboration Commands
 
 ```bash

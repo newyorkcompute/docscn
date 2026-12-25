@@ -47,6 +47,9 @@ Copy `.env.example` to your deployment environment and set every value below.
 | `SMTP_URL` | no† | SMTP connection URL, for example `smtps://user:password@smtp.example.com:465` |
 | `EMAIL_FROM` | no† | Sender address, for example `docscn <noreply@example.com>` |
 
+`DOCSCN_SITE_STORAGE_LIMIT_MB` limits how much each account can store for docs
+sites. It defaults to 500.
+
 † Needed for private sharing. See [Email](#email).
 
 \* All five `S3_*` variables must be set together. If any are missing, revision
@@ -101,6 +104,8 @@ docscn stores revision HTML at keys like:
 ```text
 artifacts/{artifactId}/revisions/{revisionId}.html
 ```
+
+Files that belong to docs sites use `site-blobs/{blobId}`.
 
 Create a bucket and credentials with read/write access. Compatible providers
 include:

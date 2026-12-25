@@ -1,4 +1,5 @@
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -10,6 +11,9 @@ export interface ArtifactObjectRef {
 }
 
 export interface ArtifactStorage {
+  getBytes(key: string): Promise<Uint8Array>;
+  putBytes(key: string, bytes: Uint8Array): Promise<void>;
+  deleteObject(key: string): Promise<void>;
   getHtml(key: string): Promise<string>;
   putHtml(input: {
     artifactId: string;
@@ -75,6 +79,30 @@ export function getArtifactStorage(): ArtifactStorage | undefined {
     const s3 = createS3Client(config);
 
     storageClient = {
+      async getBytes(key) {
+        const response = await s3.send(
+          new GetObjectCommand({ Bucket: config.bucket, Key: key }),
+        );
+
+        return response.Body
+          ? response.Body.transformToByteArray()
+          : new Uint8Array();
+      },
+      async putBytes(key, bytes) {
+        await s3.send(
+          new PutObjectCommand({
+            Bucket: config.bucket,
+            Key: key,
+            Body: bytes,
+            ContentType: 'application/octet-stream',
+          }),
+        );
+      },
+      async deleteObject(key) {
+        await s3.send(
+          new DeleteObjectCommand({ Bucket: config.bucket, Key: key }),
+        );
+      },
       async getHtml(key: string) {
         const response = await s3.send(
           new GetObjectCommand({
