@@ -8,6 +8,7 @@ import {
   inArray,
   isNull,
   max,
+  notExists,
   or,
 } from 'drizzle-orm';
 import type {
@@ -51,6 +52,8 @@ import {
   cliDeviceLogins,
   reviewComments,
   reviewThreads,
+  siteBlobs,
+  siteFiles,
   user,
 } from './schema';
 import {
@@ -262,7 +265,7 @@ async function readRevisionHtml(input: {
 }
 
 /** The rows are already gone, so a storage failure is logged, not thrown. */
-async function deleteStoredHtml(keys: string[]) {
+async function deleteStoredObjects(keys: string[]) {
   const storage = getArtifactStorage();
 
   if (!keys.length) {
@@ -270,25 +273,28 @@ async function deleteStoredHtml(keys: string[]) {
   }
 
   if (!storage) {
-    console.error('Object storage is not configured. HTML was left at:', keys);
+    console.error(
+      'Object storage is not configured. Files were left at:',
+      keys,
+    );
     return;
   }
 
   const results = await Promise.allSettled(
-    keys.map((key) => storage.deleteHtml(key)),
+    keys.map((key) => storage.deleteObject(key)),
   );
 
   results.forEach((result, index) => {
     if (result.status === 'rejected') {
       console.error(
-        `Could not delete artifact HTML at ${keys[index]}:`,
+        `Could not delete the stored file at ${keys[index]}:`,
         result.reason,
       );
     }
   });
 }
 
-function createActorFromName(
+export function createActorFromName(
   name: string,
   role: Actor['role'] = 'human',
 ): Actor {
@@ -358,7 +364,7 @@ function createPublishActor(input: CreateArtifactInput): Actor {
   );
 }
 
-function createPublishedArtifact(input: CreateArtifactInput): Artifact {
+export function createPublishedArtifact(input: CreateArtifactInput): Artifact {
   const now = new Date().toISOString();
   const id = `artifact-${randomUUID()}`;
   const revisionId = `revision-${randomUUID()}`;
@@ -1316,17 +1322,49 @@ export async function deleteArtifact(artifactId: string): Promise<boolean> {
       .from(artifactRevisions)
       .where(eq(artifactRevisions.artifactId, artifactId));
 
+    const blobs = await tx
+      .selectDistinct({ id: siteFiles.blobId })
+      .from(siteFiles)
+      .innerJoin(
+        artifactRevisions,
+        eq(artifactRevisions.id, siteFiles.revisionId),
+      )
+      .where(eq(artifactRevisions.artifactId, artifactId));
+
     await tx.delete(artifacts).where(eq(artifacts.id, artifactId));
-    return revisions;
+
+    // The owner's other docs sites may use the same files.
+    const deletedBlobs = blobs.length
+      ? await tx
+          .delete(siteBlobs)
+          .where(
+            and(
+              inArray(
+                siteBlobs.id,
+                blobs.map((blob) => blob.id),
+              ),
+              notExists(
+                tx
+                  .select({ id: siteFiles.blobId })
+                  .from(siteFiles)
+                  .where(eq(siteFiles.blobId, siteBlobs.id)),
+              ),
+            ),
+          )
+          .returning({ objectKey: siteBlobs.objectKey })
+      : [];
+
+    return [
+      ...revisions.map((revision) => revision.htmlObjectKey),
+      ...deletedBlobs.map((blob) => blob.objectKey),
+    ].filter((key) => key !== null);
   });
 
   if (!deleted) {
     return false;
   }
 
-  await deleteStoredHtml(
-    deleted.flatMap(({ htmlObjectKey }) => htmlObjectKey ?? []),
-  );
+  await deleteStoredObjects(deleted);
   return true;
 }
 
@@ -1730,6 +1768,46 @@ export async function updateReviewThreadStatus(
   return mapThreadRows([thread], commentRows)[0];
 }
 
+type DbTransaction = Parameters<
+  Parameters<ReturnType<typeof getDb>['transaction']>[0]
+>[0];
+
+/** Numbers the revision, saves it, and makes it the current one. */
+export async function insertNextRevision(
+  tx: DbTransaction,
+  artifactId: string,
+  revision: ArtifactRevision,
+  storedHtml: string,
+) {
+  // Lock the artifact so simultaneous revisions get different versions.
+  await tx
+    .select({ id: artifacts.id })
+    .from(artifacts)
+    .where(eq(artifacts.id, artifactId))
+    .for('update');
+  const [latest] = await tx
+    .select({ version: max(artifactRevisions.version) })
+    .from(artifactRevisions)
+    .where(eq(artifactRevisions.artifactId, artifactId));
+
+  revision.version = (latest?.version ?? 0) + 1;
+  await tx.insert(artifactRevisions).values({
+    id: revision.id,
+    artifactId,
+    version: revision.version,
+    summary: revision.summary,
+    html: storedHtml,
+    htmlObjectKey: revision.htmlObjectKey,
+    createdAt: revision.createdAt,
+    author: revision.author,
+    changeRequestIds: revision.changeRequestIds,
+  });
+  await tx
+    .update(artifacts)
+    .set({ currentRevisionId: revision.id })
+    .where(eq(artifacts.id, artifactId));
+}
+
 export async function createArtifactRevision(
   input: SubmitRevisionInput,
 ): Promise<ArtifactRevision | undefined> {
@@ -1789,33 +1867,7 @@ export async function createArtifactRevision(
 
   revision.htmlObjectKey = storedRevision.htmlObjectKey;
   await db.transaction(async (tx) => {
-    // Lock the artifact so simultaneous revisions get different versions.
-    await tx
-      .select({ id: artifacts.id })
-      .from(artifacts)
-      .where(eq(artifacts.id, artifact.id))
-      .for('update');
-    const [latest] = await tx
-      .select({ version: max(artifactRevisions.version) })
-      .from(artifactRevisions)
-      .where(eq(artifactRevisions.artifactId, artifact.id));
-
-    revision.version = (latest?.version ?? 0) + 1;
-    await tx.insert(artifactRevisions).values({
-      id: revision.id,
-      artifactId: artifact.id,
-      version: revision.version,
-      summary: revision.summary,
-      html: storedRevision.html,
-      htmlObjectKey: storedRevision.htmlObjectKey,
-      createdAt: revision.createdAt,
-      author: revision.author,
-      changeRequestIds: revision.changeRequestIds,
-    });
-    await tx
-      .update(artifacts)
-      .set({ currentRevisionId: revision.id })
-      .where(eq(artifacts.id, artifact.id));
+    await insertNextRevision(tx, artifact.id, revision, storedRevision.html);
 
     if (input.resolvedThreadIds?.length) {
       await tx

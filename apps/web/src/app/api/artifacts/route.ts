@@ -12,15 +12,12 @@ import {
   artifactHtmlMaxBytes,
   getUtf8ByteLength,
 } from '../../../lib/artifact-limits';
+import { isString } from '../../../lib/payload';
 import { getRequestPrincipal, hasBearerToken } from '../../../lib/publisher';
 import { getClientIp, hitRateLimit } from '../../../lib/rate-limit';
 
 const anonymousPublishLimit = 20;
 const anonymousPublishWindowMs = 60 * 60 * 1000;
-
-function isString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
-}
 
 function hitAnonymousPublishLimit(request: Request) {
   const key = getClientIp(request);

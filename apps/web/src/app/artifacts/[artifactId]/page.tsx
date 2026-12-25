@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import {
   canMutateArtifact,
   findArtifactOutline,
@@ -6,7 +7,7 @@ import {
   listArtifactShares,
   listReviewThreads,
 } from '@docscn/db';
-import { toArtifactOutline } from '@docscn/sdk';
+import { getArtifactPath, toArtifactOutline } from '@docscn/sdk';
 import { findGalleryArtifact } from '../../../lib/gallery-artifacts.server';
 import { getVerifiedEmail } from '../../../lib/email-verification';
 import { getServerSession } from '../../../lib/session';
@@ -33,6 +34,11 @@ export default async function ArtifactPage({
   const artifact =
     publishedArtifact ??
     (galleryArtifact && toArtifactOutline(galleryArtifact));
+
+  if (artifact?.metadata.kind === 'docs-site') {
+    redirect(getArtifactPath(artifact));
+  }
+
   const isGalleryArtifact = Boolean(galleryArtifact);
   // Only the current revision is sent. The browser loads others when selected.
   const [currentRevision, threads] = await Promise.all([
