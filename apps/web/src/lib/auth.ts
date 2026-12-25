@@ -11,6 +11,7 @@ import {
 } from '@docscn/db';
 import { getAppOrigin } from './app-origin';
 import { sendVerificationEmail } from './mailer';
+import { getSocialAuthOptions } from './social-sign-in';
 
 const localDevSecret =
   'docscn-local-development-secret-change-before-production';
@@ -65,6 +66,10 @@ export const auth = betterAuth({
         },
       })
     : undefined,
+  ...getSocialAuthOptions(),
+  onAPIError: {
+    errorURL: new URL('/sign-in', getAppOrigin()).toString(),
+  },
   emailAndPassword: {
     enabled: true,
   },

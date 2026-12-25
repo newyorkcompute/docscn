@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   storage through one `docker compose up -d`, with optional automatic HTTPS
 - `GET /api/health` for uptime checks
 - Email verification through any SMTP provider (`SMTP_URL`, `EMAIL_FROM`)
+- Optional GitHub and Google sign-in, and a Connected accounts section in
+  Settings. Each provider appears once its client ID and secret are set
 
 ### Changed
 
