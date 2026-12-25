@@ -4,14 +4,16 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import { getRequestScope, type ObjectBucket } from '@docscn/config';
 
 export interface ArtifactObjectRef {
   key: string;
-  bucket: string;
 }
 
 export interface ArtifactStorage {
-  deleteHtml(key: string): Promise<void>;
+  getBytes(key: string): Promise<Uint8Array>;
+  putBytes(key: string, bytes: Uint8Array): Promise<void>;
+  deleteObject(key: string): Promise<void>;
   getHtml(key: string): Promise<string>;
   putHtml(input: {
     artifactId: string;
@@ -60,13 +62,63 @@ function createS3Client(config: S3StorageConfig) {
   });
 }
 
+const htmlContentType = 'text/html; charset=utf-8';
+
+function revisionKey(artifactId: string, revisionId: string) {
+  return `artifacts/${artifactId}/revisions/${revisionId}.html`;
+}
+
+function createBucketStorage(bucket: ObjectBucket): ArtifactStorage {
+  async function getObject(key: string) {
+    const object = await bucket.get(key);
+
+    if (!object) {
+      throw new Error(`Artifact object ${key} was not found.`);
+    }
+
+    return object;
+  }
+
+  return {
+    async getBytes(key) {
+      return new Uint8Array(await (await getObject(key)).arrayBuffer());
+    },
+    async putBytes(key, bytes) {
+      await bucket.put(key, bytes, {
+        httpMetadata: { contentType: 'application/octet-stream' },
+      });
+    },
+    async deleteObject(key) {
+      await bucket.delete(key);
+    },
+    async getHtml(key) {
+      return (await getObject(key)).text();
+    },
+    async putHtml({ artifactId, revisionId, html }) {
+      const key = revisionKey(artifactId, revisionId);
+
+      await bucket.put(key, html, {
+        httpMetadata: { contentType: htmlContentType },
+      });
+
+      return { key };
+    },
+  };
+}
+
 let storageClient: ArtifactStorage | null = null;
 
 export function isObjectStorageConfigured() {
-  return Boolean(getS3StorageConfig());
+  return Boolean(getRequestScope()?.artifactBucket ?? getS3StorageConfig());
 }
 
 export function getArtifactStorage(): ArtifactStorage | undefined {
+  const bucket = getRequestScope()?.artifactBucket;
+
+  if (bucket) {
+    return createBucketStorage(bucket);
+  }
+
   const config = getS3StorageConfig();
 
   if (!config) {
@@ -77,12 +129,28 @@ export function getArtifactStorage(): ArtifactStorage | undefined {
     const s3 = createS3Client(config);
 
     storageClient = {
-      async deleteHtml(key: string) {
+      async getBytes(key) {
+        const response = await s3.send(
+          new GetObjectCommand({ Bucket: config.bucket, Key: key }),
+        );
+
+        return response.Body
+          ? response.Body.transformToByteArray()
+          : new Uint8Array();
+      },
+      async putBytes(key, bytes) {
         await s3.send(
-          new DeleteObjectCommand({
+          new PutObjectCommand({
             Bucket: config.bucket,
             Key: key,
+            Body: bytes,
+            ContentType: 'application/octet-stream',
           }),
+        );
+      },
+      async deleteObject(key) {
+        await s3.send(
+          new DeleteObjectCommand({ Bucket: config.bucket, Key: key }),
         );
       },
       async getHtml(key: string) {
@@ -100,21 +168,18 @@ export function getArtifactStorage(): ArtifactStorage | undefined {
         return response.Body.transformToString();
       },
       async putHtml({ artifactId, revisionId, html }) {
-        const key = `artifacts/${artifactId}/revisions/${revisionId}.html`;
+        const key = revisionKey(artifactId, revisionId);
 
         await s3.send(
           new PutObjectCommand({
             Bucket: config.bucket,
             Key: key,
             Body: html,
-            ContentType: 'text/html; charset=utf-8',
+            ContentType: htmlContentType,
           }),
         );
 
-        return {
-          key,
-          bucket: config.bucket,
-        };
+        return { key };
       },
     };
   }

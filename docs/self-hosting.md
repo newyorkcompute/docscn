@@ -1,7 +1,8 @@
 # Self-hosting docscn
 
-This guide covers running docscn in production with persistent Postgres, object
-storage, and Better Auth. For local development, see
+This guide covers running docscn in production with
+[Docker](#quick-start-with-docker), [Vercel](#production-on-vercel),
+[Cloudflare Workers](#production-on-cloudflare), or any server with Node.js. For local development, see
 [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Quick start with Docker
@@ -115,7 +116,7 @@ The app also expects a public HTTPS URL for browser auth and CLI device login.
 
 - Node.js 22.12+
 - A Postgres 14+ database
-- An S3-compatible bucket for artifact HTML
+- An S3-compatible bucket or Cloudflare R2 for artifact HTML
 - A domain or stable public URL (for example `https://docscn.example.com`)
 
 Optional but recommended:
@@ -142,6 +143,9 @@ Copy `.env.example` to your deployment environment and set every value below.
 | `EMAIL_FROM` | no† | Sender address, for example `docscn <noreply@example.com>` |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | no | Turns on GitHub sign-in. See [GitHub and Google sign-in](#github-and-google-sign-in) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Turns on Google sign-in |
+
+`DOCSCN_SITE_STORAGE_LIMIT_MB` limits how much each account can store for docs
+sites. It defaults to 500.
 
 † Needed for private sharing and password reset. See [Email](#email).
 
@@ -197,6 +201,8 @@ docscn stores revision HTML at keys like:
 artifacts/{artifactId}/revisions/{revisionId}.html
 ```
 
+Files that belong to docs sites use `site-blobs/{blobId}`.
+
 Create a bucket and credentials with read/write access. Compatible providers
 include:
 
@@ -220,6 +226,9 @@ Mailgun, or your own server):
 SMTP_URL=smtps://user:password@smtp.example.com:465
 EMAIL_FROM="docscn <noreply@example.com>"
 ```
+
+The same settings send notification emails about comments, mentions, and agent
+updates. Without them, notifications only appear in the inbox.
 
 URL-encode special characters in the username and password. Accounts created
 before email was set up can request a link from **Settings**.
@@ -283,22 +292,26 @@ self-contained server bundle suitable for containers or VM deployment.
 
 ### Production on Vercel
 
-docscn runs on Vercel as a Next.js standalone app. After the security hardening
-release, **production will not start** unless `BETTER_AUTH_SECRET` is set at
-runtime (a missing secret surfaces as HTTP 500 and
-`BETTER_AUTH_SECRET is required in production` in function logs).
+The quickest way is the deploy button. It copies the repo to your GitHub account
+and creates a Neon Postgres database. You only provide `BETTER_AUTH_SECRET`:
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fnewyorkcompute%2Fdocscn&project-name=docscn&repository-name=docscn&env=BETTER_AUTH_SECRET&envDescription=A%20random%20secret%20of%20at%20least%2032%20characters.%20Generate%20one%20with%3A%20openssl%20rand%20-base64%2048&envLink=https%3A%2F%2Fgithub.com%2Fnewyorkcompute%2Fdocscn%2Fblob%2Fmain%2Fdocs%2Fself-hosting.md%23production-on-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+
+The first deployment creates the tables. Artifact HTML is stored in Postgres
+until you add the `S3_*` variables.
+
+To set up a project by hand:
 
 1. Import or connect the GitHub repository in Vercel.
 2. Add **Production** environment variables (Project → Settings → Environment
    Variables):
 
-| Variable              | Example                                 | Notes                                                       |
-| --------------------- | --------------------------------------- | ----------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`  | output of `openssl rand -base64 48`     | **Required.** At least 32 characters.                       |
-| `BETTER_AUTH_URL`     | `https://docscn.example.com`            | Must match the public URL users visit.                      |
-| `NEXT_PUBLIC_APP_URL` | `https://docscn.example.com`            | Same origin as `BETTER_AUTH_URL`.                           |
-| `DATABASE_URL`        | Neon / Supabase / RDS connection string | Required for auth, artifacts, and CLI login.                |
-| `S3_*` (all five)     | R2, S3, or Tigris credentials           | Optional as a set; omit all five to store HTML in Postgres. |
+| Variable             | Example                                 | Notes                                                       |
+| -------------------- | --------------------------------------- | ----------------------------------------------------------- |
+| `BETTER_AUTH_SECRET` | output of `openssl rand -base64 48`     | **Required.** At least 32 characters.                       |
+| `BETTER_AUTH_URL`    | `https://docscn.example.com`            | Optional. Defaults to the project's production domain.      |
+| `DATABASE_URL`       | Neon / Supabase / RDS connection string | Required for auth, artifacts, and CLI login.                |
+| `S3_*` (all five)    | R2, S3, or Tigris credentials           | Optional as a set; omit all five to store HTML in Postgres. |
 
 3. Deploy, or **Redeploy** the latest production deployment after changing secrets
    so serverless functions pick up new values.
@@ -326,9 +339,8 @@ production database. `DOCSCN_MIGRATE_ON_DEPLOY` changes this:
 Migrations use the unpooled connection string (`DATABASE_URL_UNPOOLED` or
 `POSTGRES_URL_NON_POOLING`) when there is one.
 
-For **Preview** deployments, repeat the same variables using each preview URL for
-`BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL`, or previews will fail auth the same
-way production did.
+**Preview** deployments use their own Vercel URL, so leave `BETTER_AUTH_URL` and
+`NEXT_PUBLIC_APP_URL` unset for Preview. They still need `BETTER_AUTH_SECRET`.
 
 Verify after deploy:
 
@@ -336,6 +348,68 @@ Verify after deploy:
 curl -sI https://docscn.example.com | head -1
 # HTTP/2 200
 ```
+
+### Production on Cloudflare
+
+docscn runs on Cloudflare Workers through
+[OpenNext](https://opennext.js.org/cloudflare), with artifact HTML in R2. You
+bring a Postgres database, such as Neon or Supabase. Use the Workers Paid plan:
+the free plan allows 10 ms of CPU time per request, and hashing a password at
+sign-in takes longer than that.
+
+1. Clone the repo, install dependencies, and sign in:
+
+```bash
+npm ci
+npx wrangler login
+```
+
+2. Create the R2 bucket named in `wrangler.jsonc`:
+
+```bash
+npx wrangler r2 bucket create docscn-artifacts
+```
+
+3. Connect the database. Hyperdrive is recommended, because it pools connections
+   and keeps them open between requests:
+
+```bash
+npx wrangler hyperdrive create docscn --caching-disabled \
+  --connection-string='postgres://...'
+```
+
+Uncomment `hyperdrive` in `wrangler.jsonc` and paste the ID that this prints.
+Keep caching disabled, or people can see old comments and permissions. Without
+Hyperdrive, store a pooled connection string as a secret instead:
+`npx wrangler secret put DATABASE_URL`.
+
+4. Deploy. This builds docscn, applies pending migrations to the database in
+   `DATABASE_URL`, and uploads the Worker:
+
+```bash
+DATABASE_URL='postgres://...' npm run cloudflare:deploy
+```
+
+5. Set the secret and the public URL that the deployment printed. The app returns
+   errors until the secret is set:
+
+```bash
+npx wrangler secret put BETTER_AUTH_SECRET
+npx wrangler secret put BETTER_AUTH_URL
+```
+
+For email, also set `SMTP_URL` and `EMAIL_FROM`. Use port 465 or 587, because
+Workers cannot connect to port 25. The `S3_*` variables are not needed.
+
+To deploy on every push, connect the repo under **Workers & Pages** with
+`npm run cloudflare:deploy` as the deploy command and no build command, and add
+`DATABASE_URL` as a build variable.
+
+To try the Workers version locally, put the same variables in `.dev.vars` and run
+`npm run cloudflare:preview`.
+
+Rate limits are kept in memory, so on Workers and Vercel they apply per running
+instance. Add a Cloudflare or Vercel firewall rule if you need strict limits.
 
 ### Other managed platforms
 

@@ -35,7 +35,8 @@ Postgres metadata      S3-compatible HTML
 | `packages/cli`     | `login`, `publish`, `revise`, `thread`, `comment` commands |
 | `packages/db`      | Drizzle schema, migrations, repository, mock fallback      |
 | `packages/sdk`     | Shared TypeScript contracts for artifacts and review data  |
-| `packages/storage` | S3-compatible adapter for revision HTML blobs              |
+| `packages/sites`   | Markdown docs sites: routes, navigation, HTML, search      |
+| `packages/storage` | S3 and Cloudflare R2 adapters for HTML and site files      |
 | `packages/ui`      | Shared UI primitives and styling helpers                   |
 | `packages/config`  | Shared env/config helpers                                  |
 
@@ -63,7 +64,8 @@ When `DATABASE_URL` is set and migrations have been applied:
 - Artifacts, revisions, review threads, and comments persist
 - CLI device login creates a one-time API key after browser approval
 
-When all `S3_*` variables are set, revision HTML is stored in object storage.
+When all `S3_*` variables are set, or an R2 bucket is bound on Cloudflare,
+revision HTML is stored in object storage.
 Otherwise HTML is stored inline in Postgres.
 
 ## Main request paths
@@ -83,12 +85,42 @@ Otherwise HTML is stored inline in Postgres.
 3. `ArtifactFrame` renders HTML in a sandboxed iframe via `srcDoc`
 4. Review pins and sidebar render from stored thread anchors
 
+### Publish and view docs sites
+
+A docs site is an artifact whose kind is `docs-site`, so ownership, visibility,
+sharing, and revisions work the same way.
+
+1. CLI sends the path and SHA-256 of every file to `POST /api/sites`
+2. The server answers `409` with the hashes it does not have, and the CLI
+   uploads those files one by one with `PUT /api/site-blobs/{sha256}`
+3. The CLI sends the first request again. The server reads the Markdown, checks
+   links, and saves pages, files, and the revision in one transaction
+4. `/sites/[slug]/...` renders a page's Markdown on request and sanitizes it,
+   because it shares an origin with the app
+5. `/site-files/[slug]/...` serves images and downloads
+
+File contents are stored once per account and shared between revisions. Unused
+ones are removed when an account runs out of space.
+
 ### Review and revise
 
 1. Humans create review threads from the canvas or sidebar
 2. Threads store anchors, requested changes, and comments in Postgres
 3. Agents copy structured feedback from the sidebar or fetch via CLI/API
 4. Revisions create a new artifact revision and optionally resolve threads
+
+### Notifications and agent handoffs
+
+1. New comments, replies, resolved threads, and finished handoffs add rows to
+   `notifications` for the owner, people in the thread, and anyone mentioned
+   with `@name`. Mentions only match people who can open the artifact
+2. When SMTP is set, the same events are emailed after the response is sent.
+   People can turn the emails off in Settings
+3. The owner sends open threads to their agent, which adds an `agent_handoffs`
+   row: `queued`, `working`, then `done`, `failed`, or `canceled`
+4. An agent claims the handoff over MCP, the CLI, or the API. A revision
+   submitted with the `handoffId` finishes it and resolves its threads, except
+   threads that people commented on in the meantime
 
 ## Authentication
 
@@ -132,6 +164,9 @@ expired claim row, not the artifact.
 | Repository layer | `packages/db/src/lib/repository.ts`                         |
 | Artifact viewer  | `apps/web/src/components/artifact-workspace.tsx`            |
 | Iframe bridge    | `apps/web/src/components/artifact-frame.tsx`                |
+| Notifications    | `apps/web/src/lib/notify.ts`                                |
+| Agent handoffs   | `apps/web/src/lib/handoffs.ts`                              |
+| Docs sites       | `packages/sites/**`, `packages/db/src/lib/sites.ts`         |
 | CLI commands     | `packages/cli/src/lib/cli.ts`                               |
 | Agent guidance   | `apps/web/src/app/skills.md/route.ts`                       |
 

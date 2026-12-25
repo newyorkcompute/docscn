@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -735,6 +735,211 @@ try {
   assert.match(whoamiLogs.join('\n'), /Principal: api-key/);
 } finally {
   await new Promise((resolve) => whoamiServer.close(resolve));
+}
+
+// handoff watch runs the agent command and reports what happened.
+const handoffRequests = [];
+let queuedHandoffs = [];
+const handoffServer = createServer(async (request, response) => {
+  const chunks = [];
+  for await (const chunk of request) {
+    chunks.push(chunk);
+  }
+  const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+  response.setHeader('content-type', 'application/json');
+
+  if (request.url === '/api/handoffs') {
+    response.end(JSON.stringify({ handoffs: queuedHandoffs }));
+    return;
+  }
+
+  handoffRequests.push({ method: request.method, url: request.url, body });
+
+  if (request.url.endsWith('/claim')) {
+    const [handoff] = queuedHandoffs;
+    queuedHandoffs = [];
+    response.end(
+      JSON.stringify({
+        task: {
+          handoff,
+          artifact: handoff.artifact,
+          prompt: 'Make it blue.',
+          html: '<html><body>old</body></html>',
+        },
+      }),
+    );
+    return;
+  }
+
+  response.end(JSON.stringify({ revision: { version: 2 }, handoff: {} }));
+});
+await new Promise((resolve) => handoffServer.listen(0, '127.0.0.1', resolve));
+
+const fakeAgentPath = join(configDir, 'fake-agent.mjs');
+await writeFile(
+  fakeAgentPath,
+  `let input = '';
+for await (const chunk of process.stdin) input += chunk;
+if (process.argv[2] === 'crash') process.exit(3);
+if (process.argv[2] === 'chat') console.log('I cannot do that.');
+else if (input.includes('Make it blue.') && input.includes('old'))
+  console.log('Here you go:\\n\`\`\`html\\n<!doctype html>\\n<html><body>new</body></html>\\n\`\`\`');
+`,
+);
+
+async function watchOnce(mode) {
+  handoffRequests.length = 0;
+  queuedHandoffs = [
+    {
+      id: 'handoff-unit',
+      artifactId: 'artifact-unit',
+      threadIds: ['thread-unit'],
+      status: 'queued',
+      artifact: { id: 'artifact-unit', slug: 'unit', title: 'Unit' },
+    },
+  ];
+  const originalError = console.error;
+  console.error = () => undefined;
+
+  try {
+    await captureLogs(() =>
+      runDocscnCli([
+        'handoff',
+        'watch',
+        '--once',
+        '--exec',
+        `node "${fakeAgentPath}" ${mode}`,
+        '--host',
+        `http://127.0.0.1:${handoffServer.address().port}`,
+        '--api-key',
+        'docscn_sk_unit',
+      ]),
+    );
+  } finally {
+    console.error = originalError;
+  }
+
+  return handoffRequests.at(-1);
+}
+
+try {
+  const revised = await watchOnce('ok');
+  assert.equal(revised.url, '/api/artifacts/artifact-unit/revisions');
+  assert.equal(revised.body.handoffId, 'handoff-unit');
+  assert.equal(
+    revised.body.html,
+    '<!doctype html>\n<html><body>new</body></html>',
+  );
+  assert.equal(revised.body.resolvedThreadIds, undefined);
+
+  const crashed = await watchOnce('crash');
+  assert.equal(crashed.method, 'PATCH');
+  assert.equal(crashed.body.status, 'failed');
+  assert.match(crashed.body.message, /exited with code 3/);
+
+  const chatted = await watchOnce('chat');
+  assert.match(chatted.body.message, /complete HTML document/);
+} finally {
+  await new Promise((resolve) => handoffServer.close(resolve));
+}
+
+await assertRejectsWith(
+  () => runDocscnCli(['handoff', 'watch']),
+  /--exec <command>/,
+);
+
+// A folder publishes as a docs site
+const docsFolder = join(configDir, 'docs');
+await mkdir(join(docsFolder, 'guide'), { recursive: true });
+await mkdir(join(docsFolder, 'node_modules'), { recursive: true });
+await writeFile(join(docsFolder, 'index.md'), '# Home');
+await writeFile(join(docsFolder, 'copy.md'), '# Home');
+await writeFile(join(docsFolder, 'guide', 'setup.md'), '# Setup');
+await writeFile(join(docsFolder, 'build.sh'), 'exit 0');
+await writeFile(join(docsFolder, '.env'), 'SECRET=1');
+await writeFile(join(docsFolder, 'node_modules', 'readme.md'), '# Package');
+await symlink(htmlPath, join(docsFolder, 'linked.md'));
+
+const siteRequests = [];
+const uploadedBlobs = new Map();
+const siteServer = createServer(async (request, response) => {
+  const chunks = [];
+  for await (const chunk of request) {
+    chunks.push(chunk);
+  }
+  const body = Buffer.concat(chunks);
+  siteRequests.push(`${request.method} ${request.url}`);
+  assert.equal(request.headers.authorization, 'Bearer docscn_sk_unit');
+  response.setHeader('content-type', 'application/json');
+
+  if (request.method === 'PUT') {
+    uploadedBlobs.set(request.url.split('/').at(-1), body.toString());
+    response.statusCode = 201;
+    response.end('{}');
+    return;
+  }
+
+  const payload = JSON.parse(body.toString());
+  assert.deepEqual(
+    payload.files.map((file) => file.path),
+    ['copy.md', 'guide/setup.md', 'index.md'],
+  );
+  const missing = [...new Set(payload.files.map((file) => file.sha256))].filter(
+    (hash) => !uploadedBlobs.has(hash),
+  );
+
+  response.statusCode = missing.length ? 409 : 201;
+  response.end(
+    JSON.stringify(
+      missing.length
+        ? { error: 'missing files', missing }
+        : {
+            result: {
+              title: 'Home',
+              url: '/sites/home-12345678',
+              pageCount: 3,
+              revisionVersion: 1,
+              warnings: ['index.md: broken link'],
+            },
+          },
+    ),
+  );
+});
+await new Promise((resolve) => siteServer.listen(0, '127.0.0.1', resolve));
+const siteHost = `http://127.0.0.1:${siteServer.address().port}`;
+const siteArgs = ['--host', siteHost, '--api-key', 'docscn_sk_unit'];
+
+try {
+  const publishLogs = (
+    await captureLogs(() => runDocscnCli(['publish', docsFolder, ...siteArgs]))
+  ).join('\n');
+  assert.match(publishLogs, /Published "Home" \(3 pages, version 1\)/);
+  assert.match(
+    publishLogs,
+    /Skipped 2 unsupported files: build\.sh, linked\.md/,
+  );
+  assert.ok(publishLogs.includes(`${siteHost}/sites/home-12345678`));
+  assert.deepEqual([...uploadedBlobs.values()].sort(), ['# Home', '# Setup']);
+
+  siteRequests.length = 0;
+  await captureLogs(() =>
+    runDocscnCli(['revise', 'home-12345678', docsFolder, ...siteArgs]),
+  );
+  assert.deepEqual(siteRequests, ['POST /api/sites/home-12345678/revisions']);
+
+  await assertRejectsWith(
+    () =>
+      runDocscnCli([
+        'publish',
+        join(docsFolder, 'node_modules', '..', 'guide'),
+        '--visibility',
+        'secret',
+        ...siteArgs,
+      ]),
+    /Invalid visibility/,
+  );
+} finally {
+  await new Promise((resolve) => siteServer.close(resolve));
 }
 
 console.log('cli unit ok');

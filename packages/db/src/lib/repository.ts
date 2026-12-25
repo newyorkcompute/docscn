@@ -1,12 +1,25 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { and, count, desc, eq, inArray, isNull, max, or } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  max,
+  notExists,
+  or,
+} from 'drizzle-orm';
 import type {
   Actor,
   ApiKey,
   ApiKeyPrincipal,
   Artifact,
   ArtifactAccessRole,
+  ArtifactOutline,
   ArtifactRevision,
+  ArtifactRevisionOutline,
   ArtifactShare,
   ArtifactShareRole,
   ArtifactSummary,
@@ -27,9 +40,10 @@ import type {
   SubmitRevisionInput,
   UpdateReviewThreadStatusInput,
 } from '@docscn/sdk';
-import { slugifyArtifactTitle } from '@docscn/sdk';
+import { slugifyArtifactTitle, toArtifactOutline } from '@docscn/sdk';
 import { getArtifactStorage } from '@docscn/storage';
 import { getDb, isDatabaseConfigured } from './client';
+import { completeHandoffWithRevision } from './handoffs';
 import {
   apiKeys,
   artifactClaims,
@@ -39,6 +53,8 @@ import {
   cliDeviceLogins,
   reviewComments,
   reviewThreads,
+  siteBlobs,
+  siteFiles,
   user,
 } from './schema';
 import {
@@ -55,6 +71,7 @@ const runtimeCliDeviceLogins: Array<
   typeof cliDeviceLogins.$inferSelect & { deviceCode: string }
 > = [];
 const apiKeyTokenPrefix = 'docscn_sk_';
+const lastUsedPrecisionMs = 60 * 1000;
 const cliLoginTtlMs = 10 * 60 * 1000;
 const cliLoginIntervalSeconds = 2;
 const claimTokenPrefix = 'docscn_claim_';
@@ -96,7 +113,7 @@ function canViewArtifactVisibility(
 }
 
 function canViewArtifact(
-  artifact: Artifact,
+  artifact: ArtifactOutline,
   options: ArtifactAccessContext = {},
 ) {
   return canViewArtifactVisibility(
@@ -117,13 +134,13 @@ function canViewArtifactRow(
 }
 
 export function canMutateArtifact(
-  artifact: Artifact,
+  artifact: ArtifactOutline,
   viewerUserId?: string | null,
 ) {
   return Boolean(artifact.ownerUserId && artifact.ownerUserId === viewerUserId);
 }
 
-function normalizeShareEmail(email?: string | null) {
+export function normalizeShareEmail(email?: string | null) {
   return email?.trim().toLowerCase() || undefined;
 }
 
@@ -249,7 +266,7 @@ async function readRevisionHtml(input: {
 }
 
 /** The rows are already gone, so a storage failure is logged, not thrown. */
-async function deleteStoredHtml(keys: string[]) {
+async function deleteStoredObjects(keys: string[]) {
   const storage = getArtifactStorage();
 
   if (!keys.length) {
@@ -257,25 +274,28 @@ async function deleteStoredHtml(keys: string[]) {
   }
 
   if (!storage) {
-    console.error('Object storage is not configured. HTML was left at:', keys);
+    console.error(
+      'Object storage is not configured. Files were left at:',
+      keys,
+    );
     return;
   }
 
   const results = await Promise.allSettled(
-    keys.map((key) => storage.deleteHtml(key)),
+    keys.map((key) => storage.deleteObject(key)),
   );
 
   results.forEach((result, index) => {
     if (result.status === 'rejected') {
       console.error(
-        `Could not delete artifact HTML at ${keys[index]}:`,
+        `Could not delete the stored file at ${keys[index]}:`,
         result.reason,
       );
     }
   });
 }
 
-function createActorFromName(
+export function createActorFromName(
   name: string,
   role: Actor['role'] = 'human',
 ): Actor {
@@ -345,7 +365,7 @@ function createPublishActor(input: CreateArtifactInput): Actor {
   );
 }
 
-function createPublishedArtifact(input: CreateArtifactInput): Artifact {
+export function createPublishedArtifact(input: CreateArtifactInput): Artifact {
   const now = new Date().toISOString();
   const id = `artifact-${randomUUID()}`;
   const revisionId = `revision-${randomUUID()}`;
@@ -396,33 +416,50 @@ function mapArtifactMetadata(
   };
 }
 
+function mapArtifactRow(
+  artifact: typeof artifacts.$inferSelect,
+): Omit<Artifact, 'revisions'> {
+  return {
+    id: artifact.id,
+    slug: artifact.slug,
+    ownerUserId: artifact.ownerUserId ?? undefined,
+    currentRevisionId: artifact.currentRevisionId,
+    metadata: mapArtifactMetadata(artifact),
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const { html: _html, ...revisionOutlineColumns } =
+  getTableColumns(artifactRevisions);
+
+function mapRevisionRow(
+  revision: Omit<typeof artifactRevisions.$inferSelect, 'html'>,
+): ArtifactRevisionOutline {
+  return {
+    id: revision.id,
+    version: revision.version,
+    summary: revision.summary,
+    htmlObjectKey: revision.htmlObjectKey ?? undefined,
+    createdAt: revision.createdAt,
+    author: revision.author,
+    changeRequestIds: revision.changeRequestIds,
+  };
+}
+
 async function mapArtifactRows(
   artifactRows: (typeof artifacts.$inferSelect)[],
   revisionRows: (typeof artifactRevisions.$inferSelect)[],
 ): Promise<Artifact[]> {
   return Promise.all(
     artifactRows.map(async (artifact) => ({
-      id: artifact.id,
-      slug: artifact.slug,
-      ownerUserId: artifact.ownerUserId ?? undefined,
-      currentRevisionId: artifact.currentRevisionId,
-      metadata: mapArtifactMetadata(artifact),
+      ...mapArtifactRow(artifact),
       revisions: await Promise.all(
         revisionRows
           .filter((revision) => revision.artifactId === artifact.id)
           .sort((a, b) => a.version - b.version)
           .map<Promise<ArtifactRevision>>(async (revision) => ({
-            id: revision.id,
-            version: revision.version,
-            summary: revision.summary,
-            html: await readRevisionHtml({
-              html: revision.html,
-              htmlObjectKey: revision.htmlObjectKey,
-            }),
-            htmlObjectKey: revision.htmlObjectKey ?? undefined,
-            createdAt: revision.createdAt,
-            author: revision.author,
-            changeRequestIds: revision.changeRequestIds,
+            ...mapRevisionRow(revision),
+            html: await readRevisionHtml(revision),
           })),
       ),
     })),
@@ -553,34 +590,42 @@ export async function verifyApiKey(
     return undefined;
   }
 
-  const rows = await getDb()
-    .select()
+  const [row] = await getDb()
+    .select({
+      apiKeyId: apiKeys.id,
+      userId: apiKeys.userId,
+      name: apiKeys.name,
+      lastUsedAt: apiKeys.lastUsedAt,
+      revokedAt: apiKeys.revokedAt,
+      email: user.email,
+      emailVerified: user.emailVerified,
+    })
     .from(apiKeys)
+    .innerJoin(user, eq(user.id, apiKeys.userId))
     .where(eq(apiKeys.keyHash, hashApiKey(token)))
     .limit(1);
-  const row = rows[0];
 
   if (!row || row.revokedAt) {
     return undefined;
   }
 
-  await getDb()
-    .update(apiKeys)
-    .set({ lastUsedAt: new Date().toISOString() })
-    .where(eq(apiKeys.id, row.id));
-
-  const [owner] = await getDb()
-    .select({ email: user.email, emailVerified: user.emailVerified })
-    .from(user)
-    .where(eq(user.id, row.userId))
-    .limit(1);
+  // A busy agent would otherwise write to its key on every request.
+  if (
+    !row.lastUsedAt ||
+    Date.now() - Date.parse(row.lastUsedAt) > lastUsedPrecisionMs
+  ) {
+    await getDb()
+      .update(apiKeys)
+      .set({ lastUsedAt: new Date().toISOString() })
+      .where(eq(apiKeys.id, row.apiKeyId));
+  }
 
   return {
-    apiKeyId: row.id,
+    apiKeyId: row.apiKeyId,
     userId: row.userId,
     name: row.name,
-    email: owner?.email,
-    emailVerified: owner?.emailVerified ?? false,
+    email: row.email,
+    emailVerified: row.emailVerified,
   };
 }
 
@@ -780,9 +825,10 @@ function buildListArtifactsVisibilityFilter(
   return or(...conditions)!;
 }
 
+/** Lists artifacts without HTML, which can add up to many megabytes. */
 export async function listArtifacts(
   options: ArtifactAccessOptions = {},
-): Promise<Artifact[]> {
+): Promise<ArtifactOutline[]> {
   const sharedArtifactIds = await getSharedArtifactIds(options.viewerEmail);
   const accessContext: ArtifactAccessContext = {
     ...options,
@@ -790,9 +836,9 @@ export async function listArtifacts(
   };
 
   if (!isDatabaseConfigured()) {
-    return [...runtimeArtifacts, ...getMockArtifacts()].filter((artifact) =>
-      canViewArtifact(artifact, accessContext),
-    );
+    return [...runtimeArtifacts, ...getMockArtifacts()]
+      .filter((artifact) => canViewArtifact(artifact, accessContext))
+      .map(toArtifactOutline);
   }
 
   const db = getDb();
@@ -808,16 +854,27 @@ export async function listArtifacts(
   }
 
   const revisionRows = await db
-    .select()
+    .select(revisionOutlineColumns)
     .from(artifactRevisions)
     .where(
       inArray(
         artifactRevisions.artifactId,
         visibleArtifactRows.map((artifact) => artifact.id),
       ),
-    );
+    )
+    .orderBy(artifactRevisions.version);
+  const revisionsByArtifact = new Map<string, ArtifactRevisionOutline[]>();
 
-  return mapArtifactRows(visibleArtifactRows, revisionRows);
+  for (const row of revisionRows) {
+    const revisions = revisionsByArtifact.get(row.artifactId) ?? [];
+    revisions.push(mapRevisionRow(row));
+    revisionsByArtifact.set(row.artifactId, revisions);
+  }
+
+  return visibleArtifactRows.map((artifact) => ({
+    ...mapArtifactRow(artifact),
+    revisions: revisionsByArtifact.get(artifact.id) ?? [],
+  }));
 }
 
 /** Artifacts the user owns or was invited to, newest first, without HTML. */
@@ -865,10 +922,13 @@ export async function listWorkspaceArtifacts(viewer: {
   }));
 }
 
-export async function findArtifact(
+/** Finds an artifact that the viewer may open: in memory, or as its row. */
+async function findVisibleArtifact(
   idOrSlug: string,
-  options: ArtifactAccessOptions = { includeUnlisted: true },
-): Promise<Artifact | undefined> {
+  options: ArtifactAccessOptions,
+): Promise<
+  { inMemory: Artifact } | { row: typeof artifacts.$inferSelect } | undefined
+> {
   const runtimeArtifact = runtimeArtifacts.find(
     (artifact) => artifact.id === idOrSlug || artifact.slug === idOrSlug,
   );
@@ -885,7 +945,7 @@ export async function findArtifact(
         ? new Set([runtimeArtifact.id])
         : undefined,
     })
-      ? runtimeArtifact
+      ? { inMemory: runtimeArtifact }
       : undefined;
   }
 
@@ -900,12 +960,11 @@ export async function findArtifact(
         ...options,
         sharedArtifactIds: mockShare ? new Set([mockArtifact.id]) : undefined,
       })
-      ? mockArtifact
+      ? { inMemory: mockArtifact }
       : undefined;
   }
 
-  const db = getDb();
-  const artifactRows = await db
+  const artifactRows = await getDb()
     .select()
     .from(artifacts)
     .where(or(eq(artifacts.id, idOrSlug), eq(artifacts.slug, idOrSlug)))
@@ -931,22 +990,90 @@ export async function findArtifact(
     return undefined;
   }
 
-  const revisionRows = await db
-    .select()
-    .from(artifactRevisions)
-    .where(eq(artifactRevisions.artifactId, artifact.id));
+  return { row: artifact };
+}
 
-  const mappedArtifact = (await mapArtifactRows([artifact], revisionRows))[0];
+/** Loads the HTML of every revision. Prefer `findArtifactOutline` without it. */
+export async function findArtifact(
+  idOrSlug: string,
+  options: ArtifactAccessOptions = { includeUnlisted: true },
+): Promise<Artifact | undefined> {
+  const found = await findVisibleArtifact(idOrSlug, options);
 
-  if (!mappedArtifact) {
+  if (!found) {
     return undefined;
   }
 
-  return mappedArtifact;
+  if ('inMemory' in found) {
+    return found.inMemory;
+  }
+
+  const revisionRows = await getDb()
+    .select()
+    .from(artifactRevisions)
+    .where(eq(artifactRevisions.artifactId, found.row.id));
+
+  return (await mapArtifactRows([found.row], revisionRows))[0];
+}
+
+/** Like `findArtifact`, but reads no HTML from the database or storage. */
+export async function findArtifactOutline(
+  idOrSlug: string,
+  options: ArtifactAccessOptions = { includeUnlisted: true },
+): Promise<ArtifactOutline | undefined> {
+  const found = await findVisibleArtifact(idOrSlug, options);
+
+  if (!found) {
+    return undefined;
+  }
+
+  if ('inMemory' in found) {
+    return found.inMemory;
+  }
+
+  const revisionRows = await getDb()
+    .select(revisionOutlineColumns)
+    .from(artifactRevisions)
+    .where(eq(artifactRevisions.artifactId, found.row.id))
+    .orderBy(artifactRevisions.version);
+
+  return {
+    ...mapArtifactRow(found.row),
+    revisions: revisionRows.map(mapRevisionRow),
+  };
+}
+
+/** One revision with its HTML. The caller checks access to the artifact. */
+export async function getArtifactRevision(
+  artifactId: string,
+  revisionId: string,
+): Promise<ArtifactRevision | undefined> {
+  if (!isDatabaseConfigured()) {
+    const artifact =
+      runtimeArtifacts.find((candidate) => candidate.id === artifactId) ??
+      getMockArtifactById(artifactId);
+
+    return artifact?.revisions.find((revision) => revision.id === revisionId);
+  }
+
+  const [row] = await getDb()
+    .select()
+    .from(artifactRevisions)
+    .where(
+      and(
+        eq(artifactRevisions.id, revisionId),
+        eq(artifactRevisions.artifactId, artifactId),
+      ),
+    )
+    .limit(1);
+
+  return row
+    ? { ...mapRevisionRow(row), html: await readRevisionHtml(row) }
+    : undefined;
 }
 
 export async function getArtifactAccessRole(
-  artifact: Artifact,
+  artifact: ArtifactOutline,
   options: ArtifactAccessOptions = {},
 ): Promise<ArtifactAccessRole | undefined> {
   if (artifact.ownerUserId && artifact.ownerUserId === options.viewerUserId) {
@@ -971,7 +1098,7 @@ export async function getArtifactAccessRole(
 }
 
 export async function canCommentOnArtifact(
-  artifact: Artifact,
+  artifact: ArtifactOutline,
   options: ArtifactAccessOptions = {},
 ) {
   if (!options.viewerUserId) {
@@ -1196,17 +1323,49 @@ export async function deleteArtifact(artifactId: string): Promise<boolean> {
       .from(artifactRevisions)
       .where(eq(artifactRevisions.artifactId, artifactId));
 
+    const blobs = await tx
+      .selectDistinct({ id: siteFiles.blobId })
+      .from(siteFiles)
+      .innerJoin(
+        artifactRevisions,
+        eq(artifactRevisions.id, siteFiles.revisionId),
+      )
+      .where(eq(artifactRevisions.artifactId, artifactId));
+
     await tx.delete(artifacts).where(eq(artifacts.id, artifactId));
-    return revisions;
+
+    // The owner's other docs sites may use the same files.
+    const deletedBlobs = blobs.length
+      ? await tx
+          .delete(siteBlobs)
+          .where(
+            and(
+              inArray(
+                siteBlobs.id,
+                blobs.map((blob) => blob.id),
+              ),
+              notExists(
+                tx
+                  .select({ id: siteFiles.blobId })
+                  .from(siteFiles)
+                  .where(eq(siteFiles.blobId, siteBlobs.id)),
+              ),
+            ),
+          )
+          .returning({ objectKey: siteBlobs.objectKey })
+      : [];
+
+    return [
+      ...revisions.map((revision) => revision.htmlObjectKey),
+      ...deletedBlobs.map((blob) => blob.objectKey),
+    ].filter((key) => key !== null);
   });
 
   if (!deleted) {
     return false;
   }
 
-  await deleteStoredHtml(
-    deleted.flatMap(({ htmlObjectKey }) => htmlObjectKey ?? []),
-  );
+  await deleteStoredObjects(deleted);
   return true;
 }
 
@@ -1528,6 +1687,7 @@ export async function createReviewThread(
       author: firstComment.author,
       createdAt: firstComment.createdAt,
       role: firstComment.role,
+      authorUserId: input.authorUserId,
     });
   }
 
@@ -1563,6 +1723,7 @@ export async function createReviewComment(
     author: comment.author,
     createdAt: comment.createdAt,
     role: comment.role,
+    authorUserId: input.authorUserId,
   });
 
   return comment;
@@ -1610,10 +1771,50 @@ export async function updateReviewThreadStatus(
   return mapThreadRows([thread], commentRows)[0];
 }
 
+type DbTransaction = Parameters<
+  Parameters<ReturnType<typeof getDb>['transaction']>[0]
+>[0];
+
+/** Numbers the revision, saves it, and makes it the current one. */
+export async function insertNextRevision(
+  tx: DbTransaction,
+  artifactId: string,
+  revision: ArtifactRevision,
+  storedHtml: string,
+) {
+  // Lock the artifact so simultaneous revisions get different versions.
+  await tx
+    .select({ id: artifacts.id })
+    .from(artifacts)
+    .where(eq(artifacts.id, artifactId))
+    .for('update');
+  const [latest] = await tx
+    .select({ version: max(artifactRevisions.version) })
+    .from(artifactRevisions)
+    .where(eq(artifactRevisions.artifactId, artifactId));
+
+  revision.version = (latest?.version ?? 0) + 1;
+  await tx.insert(artifactRevisions).values({
+    id: revision.id,
+    artifactId,
+    version: revision.version,
+    summary: revision.summary,
+    html: storedHtml,
+    htmlObjectKey: revision.htmlObjectKey,
+    createdAt: revision.createdAt,
+    author: revision.author,
+    changeRequestIds: revision.changeRequestIds,
+  });
+  await tx
+    .update(artifacts)
+    .set({ currentRevisionId: revision.id })
+    .where(eq(artifacts.id, artifactId));
+}
+
 export async function createArtifactRevision(
   input: SubmitRevisionInput,
 ): Promise<ArtifactRevision | undefined> {
-  const artifact = await findArtifact(input.artifactId, {
+  const artifact = await findArtifactOutline(input.artifactId, {
     viewerUserId: input.actorUserId,
   });
 
@@ -1669,33 +1870,7 @@ export async function createArtifactRevision(
 
   revision.htmlObjectKey = storedRevision.htmlObjectKey;
   await db.transaction(async (tx) => {
-    // Lock the artifact so simultaneous revisions get different versions.
-    await tx
-      .select({ id: artifacts.id })
-      .from(artifacts)
-      .where(eq(artifacts.id, artifact.id))
-      .for('update');
-    const [latest] = await tx
-      .select({ version: max(artifactRevisions.version) })
-      .from(artifactRevisions)
-      .where(eq(artifactRevisions.artifactId, artifact.id));
-
-    revision.version = (latest?.version ?? 0) + 1;
-    await tx.insert(artifactRevisions).values({
-      id: revision.id,
-      artifactId: artifact.id,
-      version: revision.version,
-      summary: revision.summary,
-      html: storedRevision.html,
-      htmlObjectKey: storedRevision.htmlObjectKey,
-      createdAt: revision.createdAt,
-      author: revision.author,
-      changeRequestIds: revision.changeRequestIds,
-    });
-    await tx
-      .update(artifacts)
-      .set({ currentRevisionId: revision.id })
-      .where(eq(artifacts.id, artifact.id));
+    await insertNextRevision(tx, artifact.id, revision, storedRevision.html);
 
     if (input.resolvedThreadIds?.length) {
       await tx
@@ -1707,6 +1882,15 @@ export async function createArtifactRevision(
             eq(reviewThreads.artifactId, artifact.id),
           ),
         );
+    }
+
+    if (input.handoffId) {
+      await completeHandoffWithRevision(tx, {
+        artifactId: artifact.id,
+        handoffId: input.handoffId,
+        revisionId: revision.id,
+        message: revision.summary,
+      });
     }
   });
 

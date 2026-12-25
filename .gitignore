@@ -158,3 +158,6 @@ tmp/
 playwright-report/
 test-results/
 .vercel
+.open-next
+.wrangler
+.dev.vars

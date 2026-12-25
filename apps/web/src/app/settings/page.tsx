@@ -1,14 +1,16 @@
 import { headers } from 'next/headers';
 import Link from 'next/link';
-import { listApiKeys } from '@docscn/db';
+import { getNotificationPreferences, listApiKeys } from '@docscn/db';
 import { Button, Card, Shell } from '@docscn/ui';
-import { auth } from '../../lib/auth';
+import { getAuth } from '../../lib/auth';
+import { canSendEmail } from '../../lib/mailer';
 import { getServerSession } from '../../lib/session';
 import { getEnabledSocialProviders } from '../../lib/social-sign-in';
 import { ApiKeysClient } from '../../components/api-keys-client';
 import { ConnectedAccounts } from '../../components/connected-accounts';
 import { EmailVerificationNotice } from '../../components/email-verification-notice';
 import { AppPageHeader } from '../../components/app-page-header';
+import { NotificationSettings } from '../../components/notification-settings';
 import { SiteHeader } from '../../components/site-header';
 
 export const dynamic = 'force-dynamic';
@@ -27,7 +29,7 @@ export default async function SettingsPage({
   const socialProviders = getEnabledSocialProviders();
   const accounts =
     session && socialProviders.length
-      ? await auth.api.listUserAccounts({ headers: await headers() })
+      ? await getAuth().api.listUserAccounts({ headers: await headers() })
       : [];
 
   return (
@@ -89,6 +91,11 @@ export default async function SettingsPage({
                 </div>
               </div>
             </Card>
+
+            <NotificationSettings
+              canSendEmail={canSendEmail()}
+              preferences={await getNotificationPreferences(session.user.id)}
+            />
 
             <ConnectedAccounts
               connectedProviderIds={accounts.map(

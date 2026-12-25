@@ -61,8 +61,22 @@
     {
       "idx": 8,
       "version": "7",
-      "when": 1798159345487,
-      "tag": "0008_foreign_key_indexes",
+      "when": 1798156613430,
+      "tag": "0008_docs_sites",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798161785323,
+      "tag": "0009_notifications_and_handoffs",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798162893868,
+      "tag": "0010_foreign_key_indexes",
       "breakpoints": true
     }
   ]

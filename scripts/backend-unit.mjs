@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import postgres from 'postgres';
 
@@ -216,6 +217,11 @@ const me = await jsonFetch('/api/me', {
   headers: { authorization: `Bearer ${apiKey}` },
 });
 assert.equal(me.payload.principal.kind, 'api-key');
+
+const listedApiKeys = await jsonFetch('/api/api-keys', { headers: { cookie } });
+assert.ok(
+  Date.now() - Date.parse(listedApiKeys.payload.apiKeys[0].lastUsedAt) < 60_000,
+);
 
 const anonymousPublished = await jsonFetch('/api/artifacts', {
   method: 'POST',
@@ -536,11 +542,11 @@ assert.equal(invitedArtifact.payload.artifact.slug, artifactSlug);
 const invitedList = await jsonFetch('/api/artifacts', {
   headers: { authorization: `Bearer ${invitedApiKey}` },
 });
-assert.ok(
-  invitedList.payload.artifacts.some(
-    (candidate) => candidate.slug === artifactSlug,
-  ),
+const invitedListEntry = invitedList.payload.artifacts.find(
+  (candidate) => candidate.slug === artifactSlug,
 );
+assert.equal(invitedListEntry?.revisions.length, 1);
+assert.ok(!('html' in invitedListEntry.revisions[0]));
 
 const viewerThread = await fetch(
   `${base}/api/artifacts/${artifactSlug}/threads`,
@@ -723,6 +729,23 @@ const revision = await jsonFetch(`/api/artifacts/${artifactSlug}/revisions`, {
 });
 assert.equal(revision.payload.revision.version, 2);
 
+const revisionPath = `/api/artifacts/${artifactSlug}/revisions/${revision.payload.revision.id}`;
+const fetchedRevision = await jsonFetch(revisionPath, {
+  headers: authHeaders(apiKey),
+});
+assert.match(fetchedRevision.payload.revision.html, /Backend API revised/);
+// The artifact is private, and a revision only opens through its own artifact.
+assert.equal((await fetch(`${base}${revisionPath}`)).status, 404);
+assert.equal(
+  (
+    await fetch(
+      `${base}/api/artifacts/${anonymousPublished.payload.result.slug}/revisions/${revision.payload.revision.id}`,
+      { headers: authHeaders(apiKey) },
+    )
+  ).status,
+  404,
+);
+
 const revisedFeedback = await jsonFetch(
   `/api/artifacts/${artifactSlug}/feedback`,
   { headers: { authorization: `Bearer ${apiKey}` } },
@@ -812,6 +835,346 @@ const reopened = await jsonFetch(
   },
 );
 assert.equal(reopened.payload.thread.status, 'open');
+
+// Review loop: notifications, mentions, and agent handoffs.
+const loopId = Date.now();
+const loopOwnerCookie = await createSignedInCookie({
+  emailAddress: `loop-owner-${loopId}@docscn.local`,
+  name: 'Loop Owner',
+});
+const loopOwnerKey = await createApiKeyViaCliAuth(loopOwnerCookie);
+const loopReviewerEmail = `loop-reviewer-${loopId}@docscn.local`;
+const loopReviewerCookie = await createSignedInCookie({
+  emailAddress: loopReviewerEmail,
+  name: 'Loop Reviewer',
+});
+const loopReviewerKey = await createApiKeyViaCliAuth(loopReviewerCookie);
+const asLoopOwner = {
+  'content-type': 'application/json',
+  cookie: loopOwnerCookie,
+  origin: base,
+};
+const asLoopReviewer = {
+  'content-type': 'application/json',
+  cookie: loopReviewerCookie,
+  origin: base,
+};
+
+async function send(path, method, headers, body = {}) {
+  const response = await fetch(`${base}${path}`, {
+    method,
+    headers,
+    body: JSON.stringify(body),
+  });
+
+  return { status: response.status, payload: await response.json() };
+}
+
+async function readInbox(headers) {
+  return (await jsonFetch('/api/notifications', { headers })).payload;
+}
+
+const loopSlug = (
+  await jsonFetch('/api/artifacts', {
+    method: 'POST',
+    headers: authHeaders(loopOwnerKey),
+    body: JSON.stringify({
+      title: 'Loop artifact',
+      description: 'Review loop test.',
+      html: '<!doctype html><html><body><h1>Loop v1</h1></body></html>',
+      visibility: 'private',
+      authorName: 'Loop agent',
+      source: 'automation',
+      kind: 'custom-html',
+    }),
+  })
+).payload.result.slug;
+await jsonFetch(`/api/artifacts/${loopSlug}/shares`, {
+  method: 'POST',
+  headers: authHeaders(loopOwnerKey),
+  body: JSON.stringify({ email: loopReviewerEmail, role: 'commenter' }),
+});
+
+async function createLoopThread(headers, body) {
+  const created = await send(
+    `/api/artifacts/${loopSlug}/threads`,
+    'POST',
+    headers,
+    { title: 'Loop thread', body, authorName: 'ignored', role: 'human' },
+  );
+  assert.equal(created.status, 201);
+  return created.payload;
+}
+
+// An invited email must be verified before it receives private content.
+await createLoopThread(asLoopOwner, 'Hello @Loop Reviewer');
+await markEmailVerified(loopReviewerEmail);
+assert.equal((await readInbox(asLoopReviewer)).notifications.length, 0);
+
+const mentionThread = (
+  await createLoopThread(asLoopOwner, 'Please check this, @loop reviewer.')
+).thread;
+let reviewerInbox = await readInbox(asLoopReviewer);
+assert.equal(reviewerInbox.unreadCount, 1);
+assert.equal(reviewerInbox.notifications[0].type, 'mention');
+assert.equal(reviewerInbox.notifications[0].threadId, mentionThread.id);
+assert.equal(reviewerInbox.notifications[0].actor.name, 'Loop Owner');
+assert.equal((await readInbox(asLoopOwner)).unreadCount, 0);
+
+await send(
+  `/api/review-threads/${mentionThread.id}/comments`,
+  'POST',
+  asLoopReviewer,
+  { body: 'Checked.', authorName: 'ignored' },
+);
+assert.equal((await readInbox(asLoopOwner)).notifications[0].type, 'reply');
+
+// Only the owner's own mention reaches the agent.
+const reviewerThread = await createLoopThread(
+  asLoopReviewer,
+  '@agent make the heading blue',
+);
+assert.equal(reviewerThread.handoff, undefined);
+const ownerInbox = await readInbox(asLoopOwner);
+assert.equal(ownerInbox.notifications[0].type, 'comment');
+assert.equal(ownerInbox.notifications[0].actor.name, 'Loop Reviewer');
+
+const handoffPath = `/api/artifacts/${loopSlug}/handoffs`;
+assert.equal(
+  (await send(handoffPath, 'POST', asLoopReviewer)).status,
+  403,
+  'reviewers cannot send comments to the agent',
+);
+const sent = await send(handoffPath, 'POST', asLoopOwner, {
+  threadIds: [reviewerThread.thread.id],
+});
+assert.equal(sent.status, 201);
+assert.equal(sent.payload.handoff.status, 'queued');
+const loopHandoffId = sent.payload.handoff.id;
+assert.equal(
+  (
+    await send(handoffPath, 'POST', asLoopOwner, {
+      threadIds: [reviewerThread.thread.id],
+    })
+  ).status,
+  409,
+);
+const mentionedAgent = await send(
+  `/api/review-threads/${mentionThread.id}/comments`,
+  'POST',
+  asLoopOwner,
+  { body: '@Agent handle this too', authorName: 'ignored' },
+);
+const secondHandoffId = mentionedAgent.payload.handoff.id;
+assert.equal(
+  (
+    await send(
+      `/api/review-threads/${mentionThread.id}/comments`,
+      'POST',
+      authHeaders(loopOwnerKey),
+      { body: '@agent again', authorName: 'Loop agent' },
+    )
+  ).payload.handoff,
+  undefined,
+  'agents cannot trigger themselves',
+);
+
+// A comment added after sending is not approved for the agent.
+await send(
+  `/api/review-threads/${reviewerThread.thread.id}/comments`,
+  'POST',
+  asLoopReviewer,
+  { body: 'late-comment-marker', authorName: 'ignored' },
+);
+assert.equal(
+  (
+    await send(
+      `/api/handoffs/${loopHandoffId}/claim`,
+      'POST',
+      authHeaders(loopReviewerKey),
+    )
+  ).status,
+  404,
+  'handoffs are only visible to the artifact owner',
+);
+const claims = await Promise.all(
+  Array.from({ length: 4 }, () =>
+    send(
+      `/api/handoffs/${loopHandoffId}/claim`,
+      'POST',
+      authHeaders(loopOwnerKey),
+      { agentName: 'Loop agent' },
+    ),
+  ),
+);
+assert.deepEqual(
+  claims.map((claim) => claim.status).sort(),
+  [200, 409, 409, 409],
+);
+const { task } = claims.find((claim) => claim.status === 200).payload;
+assert.match(task.prompt, /make the heading blue/);
+assert.doesNotMatch(task.prompt, /late-comment-marker|handle this too/);
+assert.match(task.html, /Loop v1/);
+assert.equal(
+  (
+    await send(
+      `/api/handoffs/${secondHandoffId}/claim`,
+      'POST',
+      authHeaders(loopOwnerKey),
+    )
+  ).status,
+  409,
+  'one handoff per artifact at a time',
+);
+
+const revisionBody = {
+  html: '<!doctype html><html><body><h1>Loop v2</h1></body></html>',
+  summary: 'Made the heading blue.',
+  authorName: 'Loop agent',
+  handoffId: loopHandoffId,
+};
+const loopRevisionPath = `/api/artifacts/${loopSlug}/revisions`;
+const loopRevision = await send(
+  loopRevisionPath,
+  'POST',
+  authHeaders(loopOwnerKey),
+  revisionBody,
+);
+assert.equal(loopRevision.status, 201);
+assert.equal(
+  (
+    await send(
+      loopRevisionPath,
+      'POST',
+      authHeaders(loopOwnerKey),
+      revisionBody,
+    )
+  ).status,
+  409,
+  'a finished handoff accepts no second revision',
+);
+
+const loopHandoffs = (await jsonFetch(handoffPath, { headers: asLoopReviewer }))
+  .payload.handoffs;
+const finishedHandoff = loopHandoffs.find(({ id }) => id === loopHandoffId);
+assert.equal(finishedHandoff.status, 'done');
+assert.equal(
+  finishedHandoff.resultRevisionId,
+  loopRevision.payload.revision.id,
+);
+const loopArtifact = (
+  await jsonFetch(`/api/artifacts/${loopSlug}`, { headers: asLoopOwner })
+).payload;
+assert.equal(loopArtifact.artifact.revisions.length, 2);
+assert.equal(
+  loopArtifact.threads.find(({ id }) => id === reviewerThread.thread.id).status,
+  'open',
+  'a thread with a newer comment stays open',
+);
+assert.equal(
+  (await readInbox(asLoopOwner)).notifications[0].type,
+  'handoff-done',
+);
+
+// The second handoff finishes normally and resolves its thread.
+assert.equal(
+  (
+    await send(
+      `/api/handoffs/${secondHandoffId}/claim`,
+      'POST',
+      authHeaders(loopOwnerKey),
+    )
+  ).status,
+  200,
+);
+assert.equal(
+  (
+    await send(
+      `/api/handoffs/${secondHandoffId}`,
+      'PATCH',
+      authHeaders(loopOwnerKey),
+      { message: 'Halfway there' },
+    )
+  ).payload.handoff.message,
+  'Halfway there',
+);
+await send(loopRevisionPath, 'POST', authHeaders(loopOwnerKey), {
+  ...revisionBody,
+  handoffId: secondHandoffId,
+});
+assert.equal(
+  (
+    await jsonFetch(`/api/artifacts/${loopSlug}`, { headers: asLoopOwner })
+  ).payload.threads.find(({ id }) => id === mentionThread.id).status,
+  'resolved',
+);
+
+const canceled = await send(handoffPath, 'POST', asLoopOwner);
+assert.equal(canceled.status, 201);
+const canceledPath = `/api/handoffs/${canceled.payload.handoff.id}`;
+assert.equal(
+  (await send(canceledPath, 'PATCH', asLoopOwner, { status: 'canceled' }))
+    .status,
+  200,
+);
+assert.equal(
+  (await send(`${canceledPath}/claim`, 'POST', authHeaders(loopOwnerKey)))
+    .status,
+  409,
+);
+
+// Failures reach the owner with the reason.
+const failing = await send(handoffPath, 'POST', asLoopOwner);
+const failingPath = `/api/handoffs/${failing.payload.handoff.id}`;
+await send(`${failingPath}/claim`, 'POST', authHeaders(loopOwnerKey));
+await send(failingPath, 'PATCH', authHeaders(loopOwnerKey), {
+  status: 'failed',
+  message: 'Out of credits',
+});
+const failedNotification = (await readInbox(asLoopOwner)).notifications[0];
+assert.equal(failedNotification.type, 'handoff-failed');
+assert.equal(failedNotification.excerpt, 'Out of credits');
+
+reviewerInbox = await readInbox(asLoopReviewer);
+assert.equal(reviewerInbox.notifications[0].type, 'revision');
+assert.ok(reviewerInbox.notifications.some(({ type }) => type === 'reply'));
+await send('/api/notifications/read', 'POST', asLoopReviewer, {
+  threadId: mentionThread.id,
+});
+assert.ok(
+  (await readInbox(asLoopReviewer)).notifications
+    .filter(({ threadId }) => threadId === mentionThread.id)
+    .every(({ readAt }) => readAt),
+);
+assert.equal(
+  (await send('/api/notifications/read', 'POST', asLoopReviewer)).status,
+  400,
+);
+await send('/api/notifications/read', 'POST', asLoopReviewer, { all: true });
+assert.equal((await readInbox(asLoopReviewer)).unreadCount, 0);
+assert.ok((await readInbox(asLoopOwner)).unreadCount > 0);
+
+// Losing access hides earlier notifications.
+await jsonFetch(`/api/artifacts/${loopSlug}/shares`, {
+  method: 'DELETE',
+  headers: authHeaders(loopOwnerKey),
+  body: JSON.stringify({ email: loopReviewerEmail }),
+});
+assert.equal((await readInbox(asLoopReviewer)).notifications.length, 0);
+
+for (const emailEnabled of [false, true]) {
+  const updated = await send(
+    '/api/notifications/preferences',
+    'PATCH',
+    asLoopOwner,
+    { emailEnabled },
+  );
+  assert.equal(updated.payload.preferences.emailEnabled, emailEnabled);
+}
+
+for (const path of ['/api/notifications', '/api/handoffs']) {
+  assert.equal((await fetch(`${base}${path}`)).status, 401);
+}
 
 const renamed = await jsonFetch(`/api/artifacts/${artifactSlug}`, {
   method: 'PATCH',
@@ -949,5 +1312,191 @@ const frameCsp = (await fetch(`${base}/artifact-frame`)).headers.get(
 );
 assert.match(frameCsp, /^sandbox allow-scripts allow-forms;/);
 assert.doesNotMatch(frameCsp, /allow-same-origin|default-src 'self'/);
+
+// Docs sites
+const siteCookie = await createSignedInCookie({
+  emailAddress: `backend-site-owner-${Date.now()}@docscn.local`,
+});
+const siteKey = await createApiKeyViaCliAuth(siteCookie);
+const siteSources = {
+  'index.md': `# Site ${Date.now()}\n\n[Setup](guide/setup.md) [broken](nope.md) ![logo](logo.svg)`,
+  'guide/setup.md': '# Setup\n\n## Install\n\nCalibrate the flux capacitor.',
+  'logo.svg':
+    '<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>',
+};
+const sha256 = (content) => createHash('sha256').update(content).digest('hex');
+const listSiteFiles = (sources) =>
+  Object.entries(sources).map(([path, content]) => ({
+    path,
+    sha256: sha256(content),
+  }));
+const sendSite = (path, body, key = siteKey) =>
+  fetch(`${base}${path}`, {
+    method: 'POST',
+    headers: key ? authHeaders(key) : { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+const uploadBlob = (hash, content, key = siteKey) =>
+  fetch(`${base}/api/site-blobs/${hash}`, {
+    method: 'PUT',
+    headers: key ? { authorization: `Bearer ${key}` } : {},
+    body: content,
+  });
+
+const siteFiles = listSiteFiles(siteSources);
+assert.equal(
+  (await sendSite('/api/sites', { files: siteFiles }, null)).status,
+  401,
+);
+assert.equal((await uploadBlob(sha256('x'), 'x', null)).status, 401);
+assert.equal((await uploadBlob(sha256('x'), 'y')).status, 400);
+assert.equal(
+  (await uploadBlob(sha256('x'), new Uint8Array(4 * 1024 * 1024 + 1))).status,
+  413,
+);
+
+for (const files of [
+  [],
+  [{ path: '../index.md', sha256: siteFiles[0].sha256 }],
+  [{ path: 'index.html', sha256: siteFiles[0].sha256 }],
+  [siteFiles[0], siteFiles[0]],
+  [siteFiles[2]],
+]) {
+  assert.equal((await sendSite('/api/sites', { files })).status, 400);
+}
+
+const needsUpload = await sendSite('/api/sites', { files: siteFiles });
+assert.equal(needsUpload.status, 409);
+assert.deepEqual(
+  (await needsUpload.json()).missing.sort(),
+  siteFiles.map((file) => file.sha256).sort(),
+);
+
+for (const content of Object.values(siteSources)) {
+  assert.equal((await uploadBlob(sha256(content), content)).status, 201);
+}
+
+const sitePublish = await sendSite('/api/sites', {
+  files: siteFiles,
+  visibility: 'private',
+});
+assert.equal(sitePublish.status, 201);
+const { result: site } = await sitePublish.json();
+assert.match(site.title, /^Site \d+$/);
+assert.equal(site.url, `/sites/${site.slug}`);
+assert.equal(site.pageCount, 2);
+assert.deepEqual(site.warnings, [
+  'index.md: "nope.md" does not match a published file.',
+]);
+
+const readAsOwner = (path) =>
+  fetch(`${base}${path}`, {
+    headers: { cookie: siteCookie },
+    redirect: 'manual',
+  });
+const siteUrls = [
+  site.url,
+  `${site.url}/guide/setup`,
+  `/site-files/${site.slug}/logo.svg`,
+  `/api/sites/${site.artifactId}/search?q=flux`,
+];
+
+for (const url of siteUrls) {
+  assert.equal((await readAsOwner(url)).status, 200, url);
+  assert.equal((await fetch(`${base}${url}`)).status, 404, `private ${url}`);
+}
+
+const homeHtml = await (await readAsOwner(site.url)).text();
+assert.ok(homeHtml.includes(`href="${site.url}/guide/setup"`));
+assert.ok(homeHtml.includes(`src="/site-files/${site.slug}/logo.svg"`));
+
+const logo = await readAsOwner(`/site-files/${site.slug}/logo.svg`);
+assert.equal(logo.headers.get('content-type'), 'image/svg+xml');
+assert.match(logo.headers.get('content-security-policy'), /sandbox/);
+assert.equal(await logo.text(), siteSources['logo.svg']);
+
+const siteSearch = await (await readAsOwner(siteUrls[3])).json();
+assert.equal(siteSearch.results[0].route, 'guide/setup');
+assert.equal(siteSearch.results[0].anchor, 'install');
+
+for (const [from, to] of [
+  [`${site.url}/guide/setup.md`, `${site.url}/guide/setup`],
+  [`/artifacts/${site.slug}`, site.url],
+]) {
+  const redirected = await readAsOwner(from);
+  assert.equal(redirected.status, 307);
+  assert.ok(redirected.headers.get('location').endsWith(to));
+}
+
+// One person's uploads are not available to another.
+const otherCookie = await createSignedInCookie({
+  emailAddress: `backend-sites-${Date.now()}@docscn.local`,
+});
+const otherSiteKey = await createApiKeyViaCliAuth(otherCookie);
+assert.equal(
+  (await sendSite('/api/sites', { files: siteFiles }, otherSiteKey)).status,
+  409,
+);
+
+const changedSources = {
+  ...siteSources,
+  'guide/setup.md': '# Setup\n\nReplaced.',
+};
+const changedFiles = listSiteFiles(changedSources);
+const siteRevisionPath = `/api/sites/${site.slug}/revisions`;
+assert.equal(
+  (
+    await sendSite(
+      siteRevisionPath,
+      { files: changedFiles, summary: 'x' },
+      otherSiteKey,
+    )
+  ).status,
+  404,
+);
+const needsOneFile = await sendSite(siteRevisionPath, {
+  files: changedFiles,
+  summary: 'Update setup',
+});
+assert.deepEqual((await needsOneFile.json()).missing, [changedFiles[1].sha256]);
+await uploadBlob(changedFiles[1].sha256, changedSources['guide/setup.md']);
+const siteRevision = await sendSite(siteRevisionPath, {
+  files: changedFiles,
+  summary: 'Update setup',
+});
+assert.equal(siteRevision.status, 201);
+assert.equal((await siteRevision.json()).result.revisionVersion, 2);
+assert.match(
+  await (await readAsOwner(`${site.url}/guide/setup`)).text(),
+  /Replaced\./,
+);
+assert.deepEqual((await (await readAsOwner(siteUrls[3])).json()).results, []);
+
+const htmlRevision = await sendSite(`/api/artifacts/${site.slug}/revisions`, {
+  html: '<html></html>',
+  summary: 'x',
+  authorName: 'x',
+});
+assert.equal(htmlRevision.status, 400);
+
+// Deleting a site keeps the files that another site still uses.
+const secondSite = await (
+  await sendSite('/api/sites', { files: changedFiles })
+).json();
+const deleteSite = (id) =>
+  fetch(`${base}/api/artifacts/${id}`, {
+    method: 'DELETE',
+    headers: authHeaders(siteKey),
+  });
+assert.equal((await deleteSite(site.artifactId)).status, 200);
+assert.equal((await readAsOwner(siteUrls[2])).status, 404);
+assert.equal((await readAsOwner(secondSite.result.url)).status, 200);
+const afterFirstDelete = await sendSite('/api/sites', { files: siteFiles });
+assert.deepEqual((await afterFirstDelete.json()).missing, [
+  siteFiles[1].sha256,
+]);
+assert.equal((await deleteSite(secondSite.result.artifactId)).status, 200);
+const afterLastDelete = await sendSite('/api/sites', { files: siteFiles });
+assert.equal((await afterLastDelete.json()).missing.length, siteFiles.length);
 
 console.log('backend api ok');

@@ -2,10 +2,12 @@ import { NextResponse } from 'next/server';
 import {
   canCommentOnArtifact,
   createReviewComment,
-  findArtifact,
+  findArtifactOutline,
   findReviewThread,
 } from '@docscn/db';
 import type { ActorRole, CreateReviewCommentInput } from '@docscn/sdk';
+import { handOffIfAgentMentioned } from '../../../../../lib/handoffs';
+import { notifyAboutComment } from '../../../../../lib/notify';
 import {
   getRequestPrincipal,
   hasBearerToken,
@@ -46,7 +48,7 @@ export async function POST(
     );
   }
 
-  const artifact = await findArtifact(thread.artifactId, {
+  const artifact = await findArtifactOutline(thread.artifactId, {
     includeUnlisted: true,
     viewerUserId: principal.userId,
     viewerEmail: principal.verifiedEmail,
@@ -93,10 +95,25 @@ export async function POST(
       : principal.kind === 'api-key'
         ? 'agent'
         : 'human',
+    authorUserId: principal.userId,
   };
+  const comment = await createReviewComment(input);
 
-  return NextResponse.json(
-    { comment: await createReviewComment(input) },
-    { status: 201 },
-  );
+  await notifyAboutComment({
+    artifact,
+    threadId,
+    isNewThread: false,
+    body: comment.body,
+    actor: comment.author,
+    principal,
+  });
+
+  const handoff = await handOffIfAgentMentioned({
+    artifact,
+    threadId,
+    body: comment.body,
+    principal,
+  });
+
+  return NextResponse.json({ comment, handoff }, { status: 201 });
 }

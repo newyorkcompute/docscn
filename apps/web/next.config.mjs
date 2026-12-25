@@ -2,6 +2,9 @@ import { composePlugins, withNx } from '@nx/next';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
+const contentSecurityPolicy =
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'";
+
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
@@ -12,8 +15,7 @@ const securityHeaders = [
   },
   {
     key: 'Content-Security-Policy',
-    value:
-      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'",
+    value: contentSecurityPolicy,
   },
 ];
 
@@ -30,15 +32,28 @@ if (isProduction) {
 const nextConfig = {
   output: 'standalone',
   nx: {},
+  turbopack: {
+    rules: { '*.html': { type: 'text' } },
+  },
   // Stops `next dev` from writing AGENTS.md into the working tree.
   agentRules: false,
   experimental: { agentUpgrade: false },
   async headers() {
     return [
       {
-        // /artifact-frame renders published HTML and sets its own CSP.
-        source: '/((?!artifact-frame$).*)',
+        // These serve published content and set their own CSP.
+        source: '/((?!artifact-frame$|site-files/).*)',
         headers: securityHeaders,
+      },
+      {
+        // Markdown pages may embed images from other websites, such as badges.
+        source: '/sites/:path*',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: `${contentSecurityPolicy}; img-src 'self' https: data:`,
+          },
+        ],
       },
     ];
   },

@@ -6,7 +6,9 @@
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
   "dependencies": {
+    "@docscn/config": "0.0.1",
     "@docscn/sdk": "0.0.1",
+    "@docscn/sites": "0.0.1",
     "@docscn/storage": "0.0.1",
     "drizzle-orm": "^0.45.2",
     "postgres": "^3.4.7",

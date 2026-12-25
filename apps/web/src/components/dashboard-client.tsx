@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, ArrowUpRight, Settings2 } from 'lucide-react';
-import type { ArtifactSummary } from '@docscn/sdk';
+import { getArtifactPath, type ArtifactSummary } from '@docscn/sdk';
 import type { ExampleArtifactDefinition } from '../lib/example-artifacts';
 import { Badge, Button, Card, Shell } from '@docscn/ui';
 import { AnonymousClaimSync } from './anonymous-claim-sync';
@@ -135,7 +135,7 @@ export function DashboardClient({
         <section className="grid gap-4 lg:grid-cols-2">
           {artifacts.map((artifact) => (
             <div className="relative" key={artifact.id}>
-              <Link href={`/artifacts/${artifact.slug}`}>
+              <Link href={getArtifactPath(artifact)}>
                 <Card className="feature-card group h-full p-6 transition hover:border-primary/40">
                   <div className="flex items-start justify-between gap-4">
                     <div>

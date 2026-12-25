@@ -1,21 +1,31 @@
 import {
   boolean,
+  customType,
+  doublePrecision,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import type {
   Actor,
+  AgentHandoffStatus,
   ArtifactKind,
   ArtifactVisibility,
   IntegrationSource,
+  NotificationType,
   ReviewAnchor,
   ReviewThreadStatus,
 } from '@docscn/sdk';
+import type { SitePageSection } from '@docscn/sites';
+
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+  dataType: () => 'bytea',
+});
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
@@ -220,6 +230,66 @@ export const artifactRevisions = pgTable(
   (table) => [index('artifact_revisions_artifact_id_idx').on(table.artifactId)],
 );
 
+/** File contents, stored once per owner however many revisions use them. */
+export const siteBlobs = pgTable(
+  'site_blobs',
+  {
+    id: text('id').primaryKey(),
+    ownerUserId: text('owner_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    sha256: text('sha256').notNull(),
+    size: integer('size').notNull(),
+    /** Null when the content is in object storage. */
+    content: bytea('content'),
+    objectKey: text('object_key'),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+    }).notNull(),
+  },
+  (table) => [
+    uniqueIndex('site_blobs_owner_sha256_unique').on(
+      table.ownerUserId,
+      table.sha256,
+    ),
+  ],
+);
+
+export const siteFiles = pgTable(
+  'site_files',
+  {
+    revisionId: text('revision_id')
+      .notNull()
+      .references(() => artifactRevisions.id, { onDelete: 'cascade' }),
+    path: text('path').notNull(),
+    blobId: text('blob_id')
+      .notNull()
+      .references(() => siteBlobs.id),
+  },
+  (table) => [
+    primaryKey({ columns: [table.revisionId, table.path] }),
+    index('site_files_blob_idx').on(table.blobId),
+  ],
+);
+
+export const sitePages = pgTable(
+  'site_pages',
+  {
+    revisionId: text('revision_id')
+      .notNull()
+      .references(() => artifactRevisions.id, { onDelete: 'cascade' }),
+    route: text('route').notNull(),
+    path: text('path').notNull(),
+    title: text('title').notNull(),
+    description: text('description'),
+    order: doublePrecision('sort_order'),
+    /** Search text, split by heading. */
+    sections: jsonb('sections').$type<SitePageSection[]>().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.revisionId, table.route] })],
+);
+
 export const reviewThreads = pgTable(
   'review_threads',
   {
@@ -255,6 +325,76 @@ export const reviewComments = pgTable(
       withTimezone: true,
     }).notNull(),
     role: text('role').$type<Actor['role']>().notNull(),
+    authorUserId: text('author_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
   },
   (table) => [index('review_comments_thread_id_idx').on(table.threadId)],
 );
+
+export const agentHandoffs = pgTable(
+  'agent_handoffs',
+  {
+    id: text('id').primaryKey(),
+    artifactId: text('artifact_id')
+      .notNull()
+      .references(() => artifacts.id, { onDelete: 'cascade' }),
+    threadIds: jsonb('thread_ids').$type<string[]>().notNull(),
+    status: text('status').$type<AgentHandoffStatus>().notNull(),
+    requestedByUserId: text('requested_by_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    agentName: text('agent_name'),
+    message: text('message'),
+    resultRevisionId: text('result_revision_id').references(
+      () => artifactRevisions.id,
+      { onDelete: 'set null' },
+    ),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+    }).notNull(),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+    }).notNull(),
+  },
+  (table) => [
+    index('agent_handoffs_artifact_idx').on(table.artifactId, table.createdAt),
+  ],
+);
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    type: text('type').$type<NotificationType>().notNull(),
+    artifactId: text('artifact_id')
+      .notNull()
+      .references(() => artifacts.id, { onDelete: 'cascade' }),
+    threadId: text('thread_id').references(() => reviewThreads.id, {
+      onDelete: 'cascade',
+    }),
+    actor: jsonb('actor').$type<Actor>().notNull(),
+    excerpt: text('excerpt').notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+    }).notNull(),
+    readAt: timestamp('read_at', { mode: 'string', withTimezone: true }),
+  },
+  (table) => [
+    index('notifications_user_idx').on(table.userId, table.createdAt),
+  ],
+);
+
+/** Users without a row have the defaults. */
+export const notificationPreferences = pgTable('notification_preferences', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  emailEnabled: boolean('email_enabled').notNull(),
+});

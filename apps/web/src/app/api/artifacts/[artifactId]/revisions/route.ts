@@ -2,34 +2,22 @@ import { NextResponse } from 'next/server';
 import {
   canMutateArtifact,
   createArtifactRevision,
-  findArtifact,
+  findAgentHandoff,
+  HandoffClosedError,
+  findArtifactOutline,
 } from '@docscn/db';
-import type { IntegrationSource, SubmitRevisionInput } from '@docscn/sdk';
+import type { SubmitRevisionInput } from '@docscn/sdk';
 import {
   artifactHtmlMaxBytes,
   getUtf8ByteLength,
 } from '../../../../../lib/artifact-limits';
+import { listHandoffResolvedThreadIds } from '../../../../../lib/handoffs';
+import { notifyAboutRevision } from '../../../../../lib/notify';
+import { isIntegrationSource, isString } from '../../../../../lib/payload';
 import {
   getRequestPrincipal,
   hasBearerToken,
 } from '../../../../../lib/publisher';
-
-function isString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
-function isIntegrationSource(value: unknown): value is IntegrationSource {
-  return (
-    value === 'web' ||
-    value === 'cli' ||
-    value === 'cursor' ||
-    value === 'claude' ||
-    value === 'opencode' ||
-    value === 'mcp' ||
-    value === 'scheduled-report' ||
-    value === 'automation'
-  );
-}
 
 export async function POST(
   request: Request,
@@ -49,7 +37,7 @@ export async function POST(
     );
   }
 
-  const artifact = await findArtifact(artifactId, {
+  const artifact = await findArtifactOutline(artifactId, {
     includeUnlisted: true,
     viewerUserId: principal.userId,
     viewerEmail: principal.verifiedEmail,
@@ -63,6 +51,13 @@ export async function POST(
     return NextResponse.json(
       { error: 'Only the artifact owner can submit revisions.' },
       { status: 403 },
+    );
+  }
+
+  if (artifact.metadata.kind === 'docs-site') {
+    return NextResponse.json(
+      { error: 'Docs sites are revised through /api/sites.' },
+      { status: 400 },
     );
   }
 
@@ -91,9 +86,22 @@ export async function POST(
     );
   }
 
+  const handoff = isString(body.handoffId)
+    ? await findAgentHandoff(body.handoffId)
+    : undefined;
+
+  if (
+    body.handoffId !== undefined &&
+    (!handoff || handoff.artifactId !== artifact.id)
+  ) {
+    return NextResponse.json({ error: 'Handoff not found.' }, { status: 404 });
+  }
+
   const resolvedThreadIds = Array.isArray(body.resolvedThreadIds)
     ? body.resolvedThreadIds.filter(isString)
-    : [];
+    : handoff
+      ? await listHandoffResolvedThreadIds(handoff)
+      : [];
 
   const input: SubmitRevisionInput = {
     artifactId: artifact.id,
@@ -110,9 +118,31 @@ export async function POST(
         ? 'automation'
         : 'web',
     resolvedThreadIds,
+    handoffId: handoff?.id,
   };
 
-  const revision = await createArtifactRevision(input);
+  let revision;
+
+  try {
+    revision = await createArtifactRevision(input);
+  } catch (error) {
+    if (error instanceof HandoffClosedError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+
+    throw error;
+  }
+
+  if (revision) {
+    await notifyAboutRevision({
+      artifact,
+      resolvedThreadIds,
+      isHandoff: Boolean(handoff),
+      summary: revision.summary,
+      actor: revision.author,
+      principal,
+    });
+  }
 
   return NextResponse.json({ revision }, { status: 201 });
 }

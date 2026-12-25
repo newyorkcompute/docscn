@@ -18,6 +18,9 @@ The core loop is:
 publish -> review -> revise
 ```
 
+docscn also hosts multi-page [docs sites](./docs/docs-sites.md) from a folder of
+Markdown.
+
 docscn is not a notes app or markdown editor. It is a collaborative hosting and
 publishing layer for the self-contained HTML artifacts AI agents increasingly
 produce: incident timelines, migration plans, generated dashboards,
@@ -61,6 +64,19 @@ Browse templates in the browser at [docscn.ai/templates](https://docscn.ai/templ
 Agents can read [docscn.ai/skills.md](https://docscn.ai/skills.md) for the full
 workflow.
 
+## Docs sites
+
+Publish a folder of Markdown and images as a website with navigation and search:
+
+```bash
+docscn login
+docscn publish ./docs --title "Acme docs"
+docscn revise <site-slug> ./docs    # publish an update
+```
+
+See [docs sites](./docs/docs-sites.md) for page order, titles, links, and
+limits, or start from [`examples/docs-site`](./examples/docs-site).
+
 ## Monorepo
 
 This repo uses Nx with npm workspaces.
@@ -72,6 +88,7 @@ apps/
 packages/
   ui/         Shared shadcn-inspired UI primitives
   db/         Drizzle/Postgres schema, migrations, repository, mock fallback
+  sites/      Markdown folder to docs site: routes, navigation, HTML, search
   storage/    S3-compatible artifact HTML storage adapter
   sdk/        Public contracts, OpenAPI spec, and agent feedback helpers
   cli/        Agent-first CLI for login, publishing, feedback, and revisions
@@ -121,6 +138,14 @@ docker compose up -d
 
 Open `http://localhost:3000`. See [docs/self-hosting.md](./docs/self-hosting.md)
 for a public domain with HTTPS, email, updates, and backups.
+
+To run it on Vercel with a Neon Postgres database:
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fnewyorkcompute%2Fdocscn&project-name=docscn&repository-name=docscn&env=BETTER_AUTH_SECRET&envDescription=A%20random%20secret%20of%20at%20least%2032%20characters.%20Generate%20one%20with%3A%20openssl%20rand%20-base64%2048&envLink=https%3A%2F%2Fgithub.com%2Fnewyorkcompute%2Fdocscn%2Fblob%2Fmain%2Fdocs%2Fself-hosting.md%23production-on-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+
+It also runs on
+[Cloudflare Workers](./docs/self-hosting.md#production-on-cloudflare), with
+storage in R2.
 
 ## Local development with Postgres and storage
 

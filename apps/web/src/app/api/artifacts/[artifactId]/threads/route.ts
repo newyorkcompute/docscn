@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import {
   canCommentOnArtifact,
   createReviewThread,
-  findArtifact,
+  findArtifactOutline,
 } from '@docscn/db';
 import type {
   ActorRole,
@@ -10,6 +10,8 @@ import type {
   ReviewAnchor,
   ReviewThreadStatus,
 } from '@docscn/sdk';
+import { handOffIfAgentMentioned } from '../../../../../lib/handoffs';
+import { notifyAboutComment } from '../../../../../lib/notify';
 import {
   getRequestPrincipal,
   hasBearerToken,
@@ -119,7 +121,7 @@ export async function POST(
     );
   }
 
-  const artifact = await findArtifact(artifactId, {
+  const artifact = await findArtifactOutline(artifactId, {
     includeUnlisted: true,
     viewerUserId: principal.userId,
     viewerEmail: principal.verifiedEmail,
@@ -181,6 +183,7 @@ export async function POST(
       : principal.kind === 'api-key'
         ? 'agent'
         : 'human',
+    authorUserId: principal.userId,
     status: isThreadStatus(body.status) ? body.status : 'open',
     requestedChange: isString(body.requestedChange)
       ? body.requestedChange
@@ -188,8 +191,26 @@ export async function POST(
     anchor: parseReviewAnchor(body),
   };
 
-  return NextResponse.json(
-    { thread: await createReviewThread(input) },
-    { status: 201 },
-  );
+  const thread = await createReviewThread(input);
+  const [comment] = thread.comments;
+
+  if (comment) {
+    await notifyAboutComment({
+      artifact,
+      threadId: thread.id,
+      isNewThread: true,
+      body: comment.body,
+      actor: comment.author,
+      principal,
+    });
+  }
+
+  const handoff = await handOffIfAgentMentioned({
+    artifact,
+    threadId: thread.id,
+    body: input.body,
+    principal,
+  });
+
+  return NextResponse.json({ thread, handoff }, { status: 201 });
 }

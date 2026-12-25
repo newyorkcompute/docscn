@@ -22,10 +22,14 @@ servers:
 tags:
   - name: Artifacts
     description: Publish and fetch HTML artifacts
+  - name: Docs sites
+    description: Publish a folder of Markdown as a website
   - name: Revisions
     description: Submit replacement HTML revisions
   - name: Review
     description: Review threads and comments
+  - name: Handoffs
+    description: Send review threads to an agent
   - name: Auth
     description: API keys and CLI device login
   - name: Account
@@ -63,6 +67,7 @@ components:
         - ui-prototype
         - pr-review
         - custom-html
+        - docs-site
     IntegrationSource:
       type: string
       enum:
@@ -176,6 +181,58 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ArtifactRevision'
+    ArtifactRevisionOutline:
+      type: object
+      description: A revision without its HTML
+      required:
+        - id
+        - version
+        - summary
+        - createdAt
+        - author
+        - changeRequestIds
+      properties:
+        id:
+          type: string
+        version:
+          type: integer
+        summary:
+          type: string
+        htmlObjectKey:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        author:
+          $ref: '#/components/schemas/Actor'
+        changeRequestIds:
+          type: array
+          items:
+            type: string
+    ArtifactOutline:
+      type: object
+      description: An artifact without its HTML
+      required:
+        - id
+        - slug
+        - metadata
+        - currentRevisionId
+        - revisions
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        ownerUserId:
+          type: string
+        metadata:
+          $ref: '#/components/schemas/ArtifactMetadata'
+        currentRevisionId:
+          type: string
+        revisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArtifactRevisionOutline'
     ArtifactShare:
       type: object
       required: [id, artifactId, email, role, createdAt]
@@ -258,6 +315,89 @@ components:
         claimToken:
           type: string
           description: Returned once for anonymous publishes so the artifact can be recovered within 90 days after sign-in.
+    AgentHandoff:
+      type: object
+      required: [id, artifactId, threadIds, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        artifactId:
+          type: string
+        threadIds:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum: [queued, working, done, failed, canceled]
+        agentName:
+          type: string
+        message:
+          type: string
+        resultRevisionId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ArtifactReference:
+      type: object
+      required: [id, slug, title]
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        title:
+          type: string
+    AgentHandoffSummary:
+      allOf:
+        - $ref: '#/components/schemas/AgentHandoff'
+        - type: object
+          required: [artifact]
+          properties:
+            artifact:
+              $ref: '#/components/schemas/ArtifactReference'
+    AgentHandoffTask:
+      type: object
+      required: [handoff, artifact, prompt, html]
+      properties:
+        handoff:
+          $ref: '#/components/schemas/AgentHandoff'
+        artifact:
+          $ref: '#/components/schemas/ArtifactReference'
+        prompt:
+          type: string
+          description: The comments, as they were when the owner sent them.
+        html:
+          type: string
+          description: HTML of the current revision.
+    Notification:
+      type: object
+      required: [id, type, artifact, actor, excerpt, createdAt]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            [mention, comment, reply, revision, handoff-done, handoff-failed]
+        artifact:
+          $ref: '#/components/schemas/ArtifactReference'
+        threadId:
+          type: string
+        actor:
+          $ref: '#/components/schemas/Actor'
+        excerpt:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        readAt:
+          type: string
+          format: date-time
     AnonymousClaimReceipt:
       type: object
       required: [artifactId, slug, title, claimToken, createdAt]
@@ -322,6 +462,99 @@ components:
           type: string
         revisionId:
           type: string
+    SiteFile:
+      type: object
+      required: [path, sha256]
+      properties:
+        path:
+          type: string
+          description: Path inside the site, such as `guide/setup.md`.
+        sha256:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+    PublishSiteInput:
+      type: object
+      required: [files]
+      properties:
+        title:
+          type: string
+          description: Defaults to the title of the home page.
+        description:
+          type: string
+        visibility:
+          $ref: '#/components/schemas/ArtifactVisibility'
+        authorName:
+          type: string
+        source:
+          $ref: '#/components/schemas/IntegrationSource'
+        files:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/SiteFile'
+    ReviseSiteInput:
+      type: object
+      required: [files, summary]
+      properties:
+        summary:
+          type: string
+        authorName:
+          type: string
+        source:
+          $ref: '#/components/schemas/IntegrationSource'
+        files:
+          type: array
+          description: Every file of the new version, including unchanged ones.
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/SiteFile'
+    PublishSiteResponse:
+      type: object
+      required: [result]
+      properties:
+        result:
+          allOf:
+            - $ref: '#/components/schemas/PublishResult'
+            - type: object
+              required: [revisionVersion, title, pageCount, warnings]
+              properties:
+                revisionVersion:
+                  type: integer
+                title:
+                  type: string
+                pageCount:
+                  type: integer
+                warnings:
+                  type: array
+                  description: Problems worth fixing, such as broken links.
+                  items:
+                    type: string
+    MissingSiteFilesResponse:
+      type: object
+      required: [error, missing]
+      properties:
+        error:
+          type: string
+        missing:
+          type: array
+          description: Upload these with `PUT /api/site-blobs/{sha256}`, then send the same request again.
+          items:
+            type: string
+    SiteSearchResult:
+      type: object
+      required: [route, pageTitle, heading, snippet]
+      properties:
+        route:
+          type: string
+          description: Page path after `/sites/{slug}/`. Empty for the home page.
+        anchor:
+          type: string
+        pageTitle:
+          type: string
+        heading:
+          type: string
+        snippet:
+          type: string
     CreateArtifactInput:
       type: object
       required: [title, description, html, visibility, authorName, kind]
@@ -363,8 +596,12 @@ components:
           $ref: '#/components/schemas/IntegrationSource'
         resolvedThreadIds:
           type: array
+          description: With handoffId, defaults to the threads in the handoff.
           items:
             type: string
+        handoffId:
+          type: string
+          description: Agent handoff that this revision finishes.
     SubmitRevisionResponse:
       type: object
       required: [revision]
@@ -602,6 +839,7 @@ paths:
     get:
       tags: [Artifacts]
       summary: List artifacts visible to the caller
+      description: Revisions are listed without their HTML. Fetch an artifact or a revision to read it.
       security:
         - bearerAuth: []
         - {}
@@ -617,7 +855,7 @@ paths:
                   artifacts:
                     type: array
                     items:
-                      $ref: '#/components/schemas/Artifact'
+                      $ref: '#/components/schemas/ArtifactOutline'
         '401':
           description: Invalid bearer token
           content:
@@ -664,6 +902,190 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '429':
           description: Anonymous publish rate limit reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/sites:
+    post:
+      tags: [Docs sites]
+      summary: Publish a folder of Markdown as a docs site
+      description: Send the path and SHA-256 of every file. The server answers 409 with the hashes it does not have yet.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishSiteInput'
+      responses:
+        '201':
+          description: Published docs site
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishSiteResponse'
+        '400':
+          description: Invalid payload or file type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Some files are not uploaded yet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissingSiteFilesResponse'
+        '413':
+          description: The site or a page is too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/sites/{siteIdOrSlug}/revisions:
+    post:
+      tags: [Docs sites]
+      summary: Publish a new version of a docs site
+      description: Owner only.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: siteIdOrSlug
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviseSiteInput'
+      responses:
+        '201':
+          description: Published docs site
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishSiteResponse'
+        '400':
+          description: Invalid payload or file type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Docs site not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Some files are not uploaded yet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissingSiteFilesResponse'
+        '413':
+          description: The site or a page is too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/sites/{siteIdOrSlug}/search:
+    get:
+      tags: [Docs sites]
+      summary: Search a docs site
+      security:
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: siteIdOrSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Best matches first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SiteSearchResult'
+        '404':
+          description: Docs site not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/site-blobs/{sha256}:
+    put:
+      tags: [Docs sites]
+      summary: Upload one file for a docs site
+      description: Files can be up to 4 MB and are stored once per account.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sha256
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '201':
+          description: Stored
+        '400':
+          description: The content does not match the hash
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: The file is too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '507':
+          description: The account has no docs site storage left
           content:
             application/json:
               schema:
@@ -1098,6 +1520,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/artifacts/{artifactIdOrSlug}/revisions/{revisionId}:
+    get:
+      tags: [Revisions]
+      summary: Fetch one revision with its HTML
+      security:
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: artifactIdOrSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: revisionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Revision
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revision]
+                properties:
+                  revision:
+                    $ref: '#/components/schemas/ArtifactRevision'
+        '401':
+          description: Invalid bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Artifact or revision not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/artifacts/{artifactIdOrSlug}/threads:
     post:
       tags: [Review]
@@ -1141,6 +1604,327 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Artifact not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/artifacts/{artifactIdOrSlug}/handoffs:
+    get:
+      tags: [Handoffs]
+      summary: List the latest agent handoffs of an artifact
+      security:
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: artifactIdOrSlug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Handoffs, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [handoffs]
+                properties:
+                  handoffs:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AgentHandoff'
+        '404':
+          description: Artifact not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags: [Handoffs]
+      summary: Send review threads to the owner's agent
+      description: Only the artifact owner can send threads. Threads an agent already has are skipped.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: artifactIdOrSlug
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                threadIds:
+                  type: array
+                  description: Defaults to every unresolved thread.
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: Queued handoff
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [handoff]
+                properties:
+                  handoff:
+                    $ref: '#/components/schemas/AgentHandoff'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Only the artifact owner can send threads
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Artifact not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The threads are resolved or already with an agent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/handoffs:
+    get:
+      tags: [Handoffs]
+      summary: List your waiting and in-progress handoffs, oldest first
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Active handoffs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [handoffs]
+                properties:
+                  handoffs:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AgentHandoffSummary'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/handoffs/{handoffId}:
+    patch:
+      tags: [Handoffs]
+      summary: Report progress or close a handoff
+      description: >-
+        Send only a message to report progress. To finish with a new version,
+        submit a revision with the handoffId instead.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: handoffId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [done, failed, canceled]
+                message:
+                  type: string
+                  description: Shown to reviewers. Cut at 500 characters.
+      responses:
+        '200':
+          description: Updated handoff
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [handoff]
+                properties:
+                  handoff:
+                    $ref: '#/components/schemas/AgentHandoff'
+        '400':
+          description: Invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Handoff not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The handoff is not in progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/handoffs/{handoffId}/claim:
+    post:
+      tags: [Handoffs]
+      summary: Claim a waiting handoff for one agent
+      description: Only one handoff per artifact can be in progress.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: handoffId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                agentName:
+                  type: string
+                  description: Shown to reviewers while the agent works.
+      responses:
+        '200':
+          description: Instructions for the agent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [task]
+                properties:
+                  task:
+                    $ref: '#/components/schemas/AgentHandoffTask'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Handoff not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Already claimed or closed, or another handoff is in progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/notifications:
+    get:
+      tags: [Account]
+      summary: List your notifications, newest first
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unread
+          in: query
+          schema:
+            type: boolean
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notifications, unreadCount]
+                properties:
+                  notifications:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notification'
+                  unreadCount:
+                    type: integer
+        '400':
+          description: Invalid limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/notifications/read:
+    post:
+      tags: [Account]
+      summary: Mark notifications as read
+      description: Send ids, a threadId, or all.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: string
+                threadId:
+                  type: string
+                all:
+                  type: boolean
+      responses:
+        '200':
+          description: Marked as read
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    type: boolean
+        '400':
+          description: Invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid credentials
           content:
             application/json:
               schema:

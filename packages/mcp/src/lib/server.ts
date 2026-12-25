@@ -103,12 +103,38 @@ const submitRevisionShape = {
     .array(z.string())
     .optional()
     .describe(
-      'Open thread ids from get_feedback to mark resolved with this revision.',
+      'Open thread ids from get_feedback to mark resolved with this revision. With handoffId, defaults to the threads in the handoff.',
     ),
+  handoffId: z
+    .string()
+    .optional()
+    .describe('Handoff from claim_handoff that this revision completes.'),
   authorName: z
     .string()
     .optional()
     .describe('Display name for the revising agent.'),
+};
+
+const claimHandoffShape = {
+  handoffId: z.string().describe('Handoff id from list_handoffs.'),
+  agentName: z
+    .string()
+    .optional()
+    .describe('Your name, shown to reviewers while you work.'),
+};
+
+const updateHandoffShape = {
+  handoffId: z.string().describe('Handoff id from claim_handoff.'),
+  status: z
+    .enum(['done', 'failed'])
+    .optional()
+    .describe(
+      'Omit to report progress. Use done only when no revision was needed; submit_revision with handoffId finishes a handoff by itself.',
+    ),
+  message: z
+    .string()
+    .optional()
+    .describe('Short progress note or reason, shown to reviewers.'),
 };
 
 const createThreadShape = {
@@ -205,6 +231,7 @@ export async function createDocscnMcpServer() {
           ? 'Authenticated with an API key. Full publish, review, revision, and claim flows are available.'
           : 'No API key found; publish_artifact can still create anonymous unlisted view-only artifacts and saves local claim receipts.',
         'Use publish_artifact, list_artifacts, get_artifact, get_feedback, share_artifact, create_thread, add_comment, submit_revision, and update_thread_status for the full loop.',
+        'When the user asks you to handle comments sent to you, use list_handoffs, claim_handoff, then submit_revision with the handoffId.',
         'Artifacts must include a complete <html> document. Prefer unlisted visibility unless the user asks otherwise.',
         'Public/private publishing, comments, threads, revisions, and claim_artifacts require login or DOCSCN_API_KEY.',
       ].join(' '),
@@ -220,7 +247,7 @@ export async function createDocscnMcpServer() {
 
   server.tool(
     'list_artifacts',
-    'List artifacts visible to the caller: public and unlisted artifacts, plus owned private artifacts when authenticated.',
+    'List artifacts visible to the caller: public and unlisted artifacts, plus owned private artifacts when authenticated. HTML is left out; use get_artifact for it.',
     {},
     async () => jsonToolResult({ artifacts: await client.listArtifacts() }),
   );
@@ -280,6 +307,27 @@ export async function createDocscnMcpServer() {
   );
 
   server.tool(
+    'list_handoffs',
+    'List review comments that the artifact owner sent to their agent and that are waiting or in progress. Requires authentication.',
+    {},
+    async () => jsonToolResult({ handoffs: await client.listHandoffs() }),
+  );
+
+  server.tool(
+    'claim_handoff',
+    'Start working on a waiting handoff. Returns the review comments as a prompt plus the current HTML. Finish with submit_revision and the handoffId, or update_handoff if you cannot. Requires authentication.',
+    claimHandoffShape,
+    async (input) => jsonToolResult(await client.claimHandoff(input)),
+  );
+
+  server.tool(
+    'update_handoff',
+    'Report progress on a claimed handoff, or mark it failed or done without a revision. Requires authentication.',
+    updateHandoffShape,
+    async (input) => jsonToolResult(await client.updateHandoff(input)),
+  );
+
+  server.tool(
     'create_thread',
     'Create a review thread on an artifact with optional canvas anchor metadata. Requires authentication.',
     createThreadShape,
@@ -334,6 +382,9 @@ export const docscnMcpToolNames = [
   'update_artifact_visibility',
   'get_feedback',
   'submit_revision',
+  'list_handoffs',
+  'claim_handoff',
+  'update_handoff',
   'create_thread',
   'add_comment',
   'update_thread_status',
