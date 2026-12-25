@@ -20,9 +20,10 @@ import {
   X,
 } from 'lucide-react';
 import type {
-  Artifact,
   ArtifactAccessRole,
+  ArtifactOutline,
   ArtifactRevision,
+  ArtifactRevisionOutline,
   ArtifactShare,
   ReviewAnchor,
   ReviewThread,
@@ -218,8 +219,9 @@ export function ArtifactWorkspace({
   shares,
   threads,
   artifactId,
+  currentHtml,
 }: {
-  artifact?: Artifact;
+  artifact?: ArtifactOutline;
   canComment: boolean;
   canRevise: boolean;
   accessRole?: ArtifactAccessRole;
@@ -227,11 +229,13 @@ export function ArtifactWorkspace({
   shares: ArtifactShare[];
   threads: ReviewThread[];
   artifactId: string;
+  currentHtml: string;
 }) {
   const router = useRouter();
   const [selectedRevisionId, setSelectedRevisionId] = useState(
     initialArtifact?.currentRevisionId,
   );
+  const [earlierHtml, setEarlierHtml] = useState<Record<string, string>>({});
   const [reviewTitle, setReviewTitle] = useState('');
   const [reviewBody, setReviewBody] = useState('');
   const [requestedChange, setRequestedChange] = useState('');
@@ -285,13 +289,18 @@ export function ArtifactWorkspace({
     setSelectedRevisionId(initialArtifact?.currentRevisionId);
   }, [initialArtifact?.currentRevisionId]);
 
-  const selectedRevision = useMemo<ArtifactRevision | undefined>(
+  const selectedRevision = useMemo<ArtifactRevisionOutline | undefined>(
     () =>
       artifact?.revisions.find(
         (revision) => revision.id === selectedRevisionId,
       ) ?? artifact?.revisions[0],
     [artifact, selectedRevisionId],
   );
+
+  const selectedHtml =
+    selectedRevision && selectedRevision.id !== artifact?.currentRevisionId
+      ? earlierHtml[selectedRevision.id]
+      : currentHtml;
 
   const annotationBridgeId = useMemo(
     () => `${artifactId}:${selectedRevision?.id ?? 'pending'}`,
@@ -348,6 +357,40 @@ export function ArtifactWorkspace({
   const lockedReplyPlaceholder = isPrivateViewer
     ? 'View-only access'
     : 'Sign in to reply';
+
+  async function selectRevision(revision: ArtifactRevisionOutline) {
+    setActionError(undefined);
+    setSelectedRevisionId(revision.id);
+
+    if (
+      !artifact ||
+      revision.id === artifact.currentRevisionId ||
+      earlierHtml[revision.id] !== undefined
+    ) {
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `/api/artifacts/${artifact.id}/revisions/${revision.id}`,
+      );
+
+      if (!response.ok) {
+        throw new Error('Could not load revision.');
+      }
+
+      const result = (await response.json()) as { revision: ArtifactRevision };
+      setEarlierHtml((current) => ({
+        ...current,
+        [revision.id]: result.revision.html,
+      }));
+    } catch {
+      setActionError(`Could not load v${revision.version}. Try again.`);
+      setSelectedRevisionId((current) =>
+        current === revision.id ? artifact.currentRevisionId : current,
+      );
+    }
+  }
 
   async function copyFeedback(value: string, label: string) {
     await navigator.clipboard.writeText(value);
@@ -755,21 +798,30 @@ export function ArtifactWorkspace({
       style={{ background: 'var(--app-field)' }}
     >
       <div className={artifactSurfaceClass}>
-        <ArtifactFrame
-          annotationBridgeId={annotationBridgeId}
-          annotationMode={annotationMode}
-          className="h-full rounded-none border-0 shadow-none"
-          html={selectedRevision.html}
-          iframeClassName="h-screen min-h-screen"
-          showChrome={false}
-          title={artifact.metadata.title}
-          focusAnchor={focusedArtifactAnchor}
-          highlightedAnchor={highlightedAnchor}
-          viewportRequestId={viewportRequestId}
-          onAnnotation={handleArtifactAnnotation}
-          onAnnotationCancel={() => setAnnotationMode('idle')}
-          onViewportChange={setArtifactViewport}
-        />
+        {selectedHtml === undefined ? (
+          <p
+            className="grid h-full place-items-center text-sm text-muted-foreground"
+            role="status"
+          >
+            Loading v{selectedRevision.version}...
+          </p>
+        ) : (
+          <ArtifactFrame
+            annotationBridgeId={annotationBridgeId}
+            annotationMode={annotationMode}
+            className="h-full rounded-none border-0 shadow-none"
+            html={selectedHtml}
+            iframeClassName="h-screen min-h-screen"
+            showChrome={false}
+            title={artifact.metadata.title}
+            focusAnchor={focusedArtifactAnchor}
+            highlightedAnchor={highlightedAnchor}
+            viewportRequestId={viewportRequestId}
+            onAnnotation={handleArtifactAnnotation}
+            onAnnotationCancel={() => setAnnotationMode('idle')}
+            onViewportChange={setArtifactViewport}
+          />
+        )}
       </div>
 
       <div
@@ -1680,7 +1732,7 @@ export function ArtifactWorkspace({
                         )}
                         key={revision.id}
                         type="button"
-                        onClick={() => setSelectedRevisionId(revision.id)}
+                        onClick={() => void selectRevision(revision)}
                       >
                         <span
                           className={cn(
