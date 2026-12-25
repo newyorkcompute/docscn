@@ -67,9 +67,6 @@ const runtimeArtifacts: Artifact[] = [];
 const runtimeThreads: ReviewThread[] = [];
 const runtimeArtifactClaims: Array<typeof artifactClaims.$inferSelect> = [];
 const runtimeArtifactShares: ArtifactShare[] = [];
-const runtimeCliDeviceLogins: Array<
-  typeof cliDeviceLogins.$inferSelect & { deviceCode: string }
-> = [];
 const apiKeyTokenPrefix = 'docscn_sk_';
 const lastUsedPrecisionMs = 60 * 1000;
 const cliLoginTtlMs = 10 * 60 * 1000;
@@ -247,6 +244,13 @@ async function storeRevisionHtml(input: {
   };
 }
 
+/** The HTML exists, but object storage did not return it. */
+export class RevisionHtmlUnavailableError extends Error {
+  constructor() {
+    super('The artifact HTML could not be read from storage.');
+  }
+}
+
 async function readRevisionHtml(input: {
   html: string;
   htmlObjectKey: string | null;
@@ -257,14 +261,19 @@ async function readRevisionHtml(input: {
 
   const storage = getArtifactStorage();
 
-  if (!storage) {
-    return input.html;
-  }
-
   try {
+    if (!storage) {
+      throw new Error('Object storage is not configured.');
+    }
+
     return await storage.getHtml(input.htmlObjectKey);
-  } catch {
-    return input.html;
+  } catch (error) {
+    if (input.html) {
+      return input.html;
+    }
+
+    console.error(`Could not read ${input.htmlObjectKey}:`, error);
+    throw new RevisionHtmlUnavailableError();
   }
 }
 
@@ -647,11 +656,7 @@ export async function createCliLoginRequest(): Promise<CliLoginRequest> {
     consumedAt: null,
   };
 
-  if (!isDatabaseConfigured()) {
-    runtimeCliDeviceLogins.push({ ...row, deviceCode });
-  } else {
-    await getDb().insert(cliDeviceLogins).values(row);
-  }
+  await getDb().insert(cliDeviceLogins).values(row);
 
   return {
     deviceCode,
@@ -666,29 +671,6 @@ export async function approveCliLoginRequest(input: {
   userId: string;
 }): Promise<CliLoginApproval> {
   const normalizedUserCode = input.userCode.trim().toUpperCase();
-
-  if (!isDatabaseConfigured()) {
-    const pendingLogin = runtimeCliDeviceLogins.find(
-      (login) => login.userCode === normalizedUserCode,
-    );
-
-    if (!pendingLogin) {
-      return { userCode: normalizedUserCode, status: 'not-found' };
-    }
-
-    if (pendingLogin.consumedAt) {
-      return { userCode: normalizedUserCode, status: 'already-consumed' };
-    }
-
-    if (isExpired(pendingLogin.expiresAt)) {
-      return { userCode: normalizedUserCode, status: 'expired' };
-    }
-
-    pendingLogin.approvedUserId = input.userId;
-    pendingLogin.approvedAt = new Date().toISOString();
-
-    return { userCode: normalizedUserCode, status: 'approved' };
-  }
 
   const rows = await getDb()
     .select()
@@ -724,36 +706,6 @@ export async function pollCliLoginRequest(
   deviceCode: string,
 ): Promise<CliLoginPollResult> {
   const deviceCodeHash = hashCliDeviceCode(deviceCode);
-
-  if (!isDatabaseConfigured()) {
-    const pendingLogin = runtimeCliDeviceLogins.find(
-      (login) => login.deviceCode === deviceCode,
-    );
-
-    if (!pendingLogin) {
-      return { status: 'not-found' };
-    }
-
-    if (pendingLogin.consumedAt) {
-      return { status: 'already-consumed' };
-    }
-
-    if (isExpired(pendingLogin.expiresAt)) {
-      return { status: 'expired' };
-    }
-
-    if (!pendingLogin.approvedUserId) {
-      return { status: 'pending' };
-    }
-
-    pendingLogin.consumedAt = new Date().toISOString();
-    const { apiKey, token } = await createApiKey({
-      userId: pendingLogin.approvedUserId,
-      name: 'docscn CLI',
-    });
-
-    return { status: 'approved', apiKey, token };
-  }
 
   const rows = await getDb()
     .select()
@@ -1455,40 +1407,42 @@ export async function publishArtifact(input: CreateArtifactInput): Promise<{
   });
 
   revision.htmlObjectKey = storedRevision.htmlObjectKey;
-  await db.insert(artifacts).values({
-    id: artifact.id,
-    slug: artifact.slug,
-    title: artifact.metadata.title,
-    description: artifact.metadata.description,
-    author: artifact.metadata.author,
-    createdAt: artifact.metadata.createdAt,
-    visibility: artifact.metadata.visibility,
-    kind: artifact.metadata.kind,
-    tags: artifact.metadata.tags,
-    source: artifact.metadata.source,
-    currentRevisionId: artifact.currentRevisionId,
-    ownerUserId: artifact.ownerUserId,
-  });
-  await db.insert(artifactRevisions).values({
-    id: revision.id,
-    artifactId: artifact.id,
-    version: revision.version,
-    summary: revision.summary,
-    html: storedRevision.html,
-    htmlObjectKey: storedRevision.htmlObjectKey,
-    createdAt: revision.createdAt,
-    author: revision.author,
-    changeRequestIds: revision.changeRequestIds,
-  });
-  if (claimToken) {
-    await db.insert(artifactClaims).values({
-      artifactId: artifact.id,
-      claimTokenHash: hashClaimToken(claimToken),
+  await db.transaction(async (tx) => {
+    await tx.insert(artifacts).values({
+      id: artifact.id,
+      slug: artifact.slug,
+      title: artifact.metadata.title,
+      description: artifact.metadata.description,
+      author: artifact.metadata.author,
       createdAt: artifact.metadata.createdAt,
-      expiresAt: getAnonymousClaimExpiresAt(artifact.metadata.createdAt),
-      claimedAt: null,
+      visibility: artifact.metadata.visibility,
+      kind: artifact.metadata.kind,
+      tags: artifact.metadata.tags,
+      source: artifact.metadata.source,
+      currentRevisionId: artifact.currentRevisionId,
+      ownerUserId: artifact.ownerUserId,
     });
-  }
+    await tx.insert(artifactRevisions).values({
+      id: revision.id,
+      artifactId: artifact.id,
+      version: revision.version,
+      summary: revision.summary,
+      html: storedRevision.html,
+      htmlObjectKey: storedRevision.htmlObjectKey,
+      createdAt: revision.createdAt,
+      author: revision.author,
+      changeRequestIds: revision.changeRequestIds,
+    });
+    if (claimToken) {
+      await tx.insert(artifactClaims).values({
+        artifactId: artifact.id,
+        claimTokenHash: hashClaimToken(claimToken),
+        createdAt: artifact.metadata.createdAt,
+        expiresAt: getAnonymousClaimExpiresAt(artifact.metadata.createdAt),
+        claimedAt: null,
+      });
+    }
+  });
 
   return {
     artifact,
@@ -1633,14 +1587,16 @@ export async function claimAnonymousArtifacts(
       continue;
     }
 
-    await db
-      .update(artifacts)
-      .set({ ownerUserId: input.userId })
-      .where(eq(artifacts.id, artifact.id));
-    await db
-      .update(artifactClaims)
-      .set({ claimedAt: now })
-      .where(eq(artifactClaims.artifactId, artifact.id));
+    await db.transaction(async (tx) => {
+      await tx
+        .update(artifacts)
+        .set({ ownerUserId: input.userId })
+        .where(eq(artifacts.id, artifact.id));
+      await tx
+        .update(artifactClaims)
+        .set({ claimedAt: now })
+        .where(eq(artifactClaims.artifactId, artifact.id));
+    });
 
     result.claimed.push({
       artifactId: artifact.id,
@@ -1680,28 +1636,30 @@ export async function createReviewThread(
   }
 
   const db = getDb();
-  await db.insert(reviewThreads).values({
-    id: thread.id,
-    artifactId: thread.artifactId,
-    revisionId: thread.revisionId,
-    status: thread.status,
-    title: thread.title,
-    anchor: thread.anchor,
-    requestedChange: thread.requestedChange,
-  });
-
-  const firstComment = thread.comments[0];
-  if (firstComment) {
-    await db.insert(reviewComments).values({
-      id: firstComment.id,
-      threadId: thread.id,
-      body: firstComment.body,
-      author: firstComment.author,
-      createdAt: firstComment.createdAt,
-      role: firstComment.role,
-      authorUserId: input.authorUserId,
+  await db.transaction(async (tx) => {
+    await tx.insert(reviewThreads).values({
+      id: thread.id,
+      artifactId: thread.artifactId,
+      revisionId: thread.revisionId,
+      status: thread.status,
+      title: thread.title,
+      anchor: thread.anchor,
+      requestedChange: thread.requestedChange,
     });
-  }
+
+    const firstComment = thread.comments[0];
+    if (firstComment) {
+      await tx.insert(reviewComments).values({
+        id: firstComment.id,
+        threadId: thread.id,
+        body: firstComment.body,
+        author: firstComment.author,
+        createdAt: firstComment.createdAt,
+        role: firstComment.role,
+        authorUserId: input.authorUserId,
+      });
+    }
+  });
 
   return thread;
 }

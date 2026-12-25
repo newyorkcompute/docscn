@@ -5,14 +5,14 @@ import {
   type ArtifactKind,
   type ArtifactVisibility,
   type CreateArtifactInput,
-  type IntegrationSource,
   visibilityOptions,
 } from '@docscn/sdk';
 import {
   artifactHtmlMaxBytes,
+  artifactTitleMaxLength,
   getUtf8ByteLength,
 } from '../../../lib/artifact-limits';
-import { isString } from '../../../lib/payload';
+import { isIntegrationSource, isString } from '../../../lib/payload';
 import { getRequestPrincipal, hasBearerToken } from '../../../lib/publisher';
 import { getClientIp, hitRateLimit } from '../../../lib/rate-limit';
 
@@ -48,7 +48,6 @@ function parseCreateArtifactInput(
 
   const visibility = candidate.visibility as ArtifactVisibility;
   const kind = candidate.kind as ArtifactKind;
-  const source = (candidate.source ?? 'web') as IntegrationSource;
 
   if (
     !visibilityOptions.includes(visibility) ||
@@ -67,7 +66,7 @@ function parseCreateArtifactInput(
     html: candidate.html,
     visibility,
     authorName: candidate.authorName,
-    source,
+    source: isIntegrationSource(candidate.source) ? candidate.source : 'web',
     kind,
   };
 }
@@ -101,6 +100,13 @@ export async function POST(request: Request) {
   if (!input) {
     return NextResponse.json(
       { error: 'Invalid artifact publish payload.' },
+      { status: 400 },
+    );
+  }
+
+  if (input.title.trim().length > artifactTitleMaxLength) {
+    return NextResponse.json(
+      { error: `Title must be ${artifactTitleMaxLength} characters or fewer.` },
       { status: 400 },
     );
   }

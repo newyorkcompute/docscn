@@ -5,21 +5,15 @@ import {
   findArtifactOutline,
   findReviewThread,
 } from '@docscn/db';
-import type { ActorRole, CreateReviewCommentInput } from '@docscn/sdk';
+import type { CreateReviewCommentInput } from '@docscn/sdk';
 import { handOffIfAgentMentioned } from '../../../../../lib/handoffs';
 import { notifyAboutComment } from '../../../../../lib/notify';
+import { isString } from '../../../../../lib/payload';
 import {
+  getCommentAuthor,
   getRequestPrincipal,
   hasBearerToken,
 } from '../../../../../lib/publisher';
-
-function isString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
-function isActorRole(value: unknown): value is ActorRole {
-  return value === 'human' || value === 'agent' || value === 'system';
-}
 
 export async function POST(
   request: Request,
@@ -76,7 +70,9 @@ export async function POST(
     unknown
   > | null;
 
-  if (!body || !isString(body.body) || !isString(body.authorName)) {
+  const author = body && getCommentAuthor(principal, body);
+
+  if (!author || !isString(body.body)) {
     return NextResponse.json(
       { error: 'Invalid review comment payload.' },
       { status: 400 },
@@ -86,15 +82,8 @@ export async function POST(
   const input: CreateReviewCommentInput = {
     threadId,
     body: body.body,
-    authorName:
-      principal.kind === 'session'
-        ? principal.name || body.authorName
-        : body.authorName,
-    role: isActorRole(body.role)
-      ? body.role
-      : principal.kind === 'api-key'
-        ? 'agent'
-        : 'human',
+    authorName: author.name,
+    role: author.role,
     authorUserId: principal.userId,
   };
   const comment = await createReviewComment(input);

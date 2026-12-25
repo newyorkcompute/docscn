@@ -11,6 +11,7 @@ import {
 import { visibilityOptions, type ArtifactVisibility } from '@docscn/sdk';
 import { artifactTitleMaxLength } from '../../../../lib/artifact-limits';
 import { getRequestPrincipal, hasBearerToken } from '../../../../lib/publisher';
+import { loadHtmlOrReject } from '../../../../lib/revision-html';
 
 /** Older revisions come without HTML, which grows with every revision. */
 async function findArtifactWithCurrentHtml(
@@ -48,11 +49,17 @@ export async function GET(
   const loadArtifact = onlyCurrentHtml
     ? findArtifactWithCurrentHtml
     : findArtifact;
-  const artifact = await loadArtifact(artifactId, {
-    includeUnlisted: true,
-    viewerUserId: principal?.userId,
-    viewerEmail: principal?.verifiedEmail,
-  });
+  const artifact = await loadHtmlOrReject(
+    loadArtifact(artifactId, {
+      includeUnlisted: true,
+      viewerUserId: principal?.userId,
+      viewerEmail: principal?.verifiedEmail,
+    }),
+  );
+
+  if (artifact instanceof Response) {
+    return artifact;
+  }
 
   if (!artifact) {
     return NextResponse.json({ error: 'Artifact not found.' }, { status: 404 });

@@ -561,6 +561,7 @@ components:
       properties:
         title:
           type: string
+          maxLength: 200
         description:
           type: string
         html:
@@ -694,8 +695,11 @@ components:
           type: string
         authorName:
           type: string
+          description: Used with an API key. Signed-in sessions use the account name.
         role:
-          $ref: '#/components/schemas/ActorRole'
+          type: string
+          enum: [human, agent]
+          description: Used with an API key, and defaults to agent. Signed-in sessions are always human.
         status:
           $ref: '#/components/schemas/ReviewThreadStatus'
         requestedChange:
@@ -721,8 +725,11 @@ components:
           type: string
         authorName:
           type: string
+          description: Used with an API key. Signed-in sessions use the account name.
         role:
-          $ref: '#/components/schemas/ActorRole'
+          type: string
+          enum: [human, agent]
+          description: Used with an API key, and defaults to agent. Signed-in sessions are always human.
     UpdateReviewThreadStatusInput:
       type: object
       required: [status]

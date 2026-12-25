@@ -191,15 +191,7 @@ export interface UpdateArtifactVisibilityRequest {
 }
 
 export function createDocscnApiClient(credentials: DocscnCredentials) {
-  async function apiFetch<T>(
-    path: string,
-    init: RequestInit = {},
-    options: { requireAuth?: boolean } = {},
-  ) {
-    if (options.requireAuth) {
-      requireApiKey(credentials, 'This operation');
-    }
-
+  async function apiFetch<T>(path: string, init: RequestInit = {}) {
     const response = await fetch(`${credentials.baseUrl}${path}`, {
       ...init,
       headers: {
@@ -296,10 +288,10 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
     },
 
     async listArtifactShares(artifactIdOrSlug: string) {
+      requireApiKey(credentials, 'Listing artifact shares');
+
       const result = await apiFetch<SharesResponse>(
         `/api/artifacts/${encodeURIComponent(artifactIdOrSlug)}/shares`,
-        {},
-        { requireAuth: true },
       );
 
       return result.shares ?? [];
@@ -317,7 +309,6 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
             role: input.role ?? 'viewer',
           }),
         },
-        { requireAuth: true },
       );
 
       if (!result.share) {
@@ -336,7 +327,6 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
           method: 'DELETE',
           body: JSON.stringify({ email: input.email }),
         },
-        { requireAuth: true },
       );
 
       return { ok: true };
@@ -351,7 +341,6 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
           method: 'PATCH',
           body: JSON.stringify({ visibility: input.visibility }),
         },
-        { requireAuth: true },
       );
 
       if (!result.artifact) {
@@ -404,7 +393,6 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
             handoffId: input.handoffId,
           }),
         },
-        { requireAuth: true },
       );
 
       if (!result.revision) {
@@ -485,7 +473,6 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
             anchor: input.anchor,
           }),
         },
-        { requireAuth: true },
       );
 
       if (!result.thread) {
@@ -508,7 +495,6 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
             role: 'agent',
           }),
         },
-        { requireAuth: true },
       );
 
       if (!result.comment) {
@@ -527,7 +513,6 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
           method: 'PATCH',
           body: JSON.stringify({ status: input.status }),
         },
-        { requireAuth: true },
       );
 
       if (!result.thread) {
@@ -558,7 +543,6 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
           method: 'POST',
           body: JSON.stringify({ receipts }),
         },
-        { requireAuth: true },
       );
 
       const completedIds = [
@@ -577,11 +561,7 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
     async getMe() {
       requireApiKey(credentials, 'Reading caller identity');
 
-      const result = await apiFetch<MeResponse>(
-        '/api/me',
-        {},
-        { requireAuth: true },
-      );
+      const result = await apiFetch<MeResponse>('/api/me', {});
 
       if (!result.principal) {
         throw new Error('Identity response did not include a principal.');
@@ -593,7 +573,3 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
 }
 
 export type DocscnApiClient = ReturnType<typeof createDocscnApiClient>;
-
-export async function claimSavedAnonymousArtifacts(client: DocscnApiClient) {
-  return client.claimArtifacts();
-}

@@ -23,7 +23,7 @@ test('renders embedded assets and keeps page state in comment mode', async ({
 
   const published = await publishArtifact(context.request, {
     title,
-    html: `<!doctype html><html><head><script src="https://cdn.example.com/lib.js"></script></head><body><h1>${title}</h1><img alt="pixel" src="${pixel}"><button onclick="this.textContent = Number(this.textContent) + 1">0</button></body></html>`,
+    html: `<!doctype html><html><head><script src="https://cdn.example.com/lib.js"></script></head><body><h1>${title}</h1><img alt="pixel" src="${pixel}"><button onclick="this.textContent = Number(this.textContent) + 1">0</button><script>document.documentElement.dataset.markup = '<body></body>';</script></body></html>`,
   });
 
   const page = await context.newPage();
@@ -38,6 +38,10 @@ test('renders embedded assets and keeps page state in comment mode', async ({
   const frame = page.frameLocator('iframe');
   await expect(frame.getByRole('heading', { name: title })).toBeVisible();
   await expect(frame.locator('html')).toHaveAttribute('data-cdn', 'loaded');
+  await expect(frame.locator('html')).toHaveAttribute(
+    'data-markup',
+    '<body></body>',
+  );
   await expect
     .poll(() =>
       frame

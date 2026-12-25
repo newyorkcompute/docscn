@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Removed nine old example pages from `examples/artifacts/`. The templates in
+  `examples/artifacts/html-effectiveness/` are unchanged
+
+### Fixed
+
+- An artifact whose HTML could not be read from storage showed a blank page. The
+  page now says so, and the API answers 503
+- An artifact with `</body>` inside one of its own scripts was broken by the
+  comment tools
+- Comments from an account without a name appeared under the name "Sid", and
+  commenters could post as `agent` or `system`. Sessions now always post as
+  the signed-in person, and only API keys can post as an agent
+- `POST /api/artifacts` stored any `source` value and titles of any length, and
+  a NUL character in a title caused a server error
+- The install script installed a download it could not verify when `SHA256SUMS`
+  was missing
+- A failure while publishing, commenting, or claiming could leave part of the
+  change saved
+- Rate-limit entries stayed in memory until a restart
+
+## [0.4.0] - 2026-12-24
+
 ### Added
 
 - Cloudflare Workers support, with artifact HTML in R2 (`npm run cloudflare:deploy`)
@@ -117,5 +141,6 @@ artifacts.
 - CLI login failures when `DATABASE_URL` was missing or Postgres was not ready
 - macOS CLI release binaries built on native runners for code signing compatibility
 
-[Unreleased]: https://github.com/newyorkcompute/docscn/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/newyorkcompute/docscn/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/newyorkcompute/docscn/compare/v0.3.0...v0.4.0
 [0.1.0]: https://github.com/newyorkcompute/docscn/releases/tag/v0.1.0

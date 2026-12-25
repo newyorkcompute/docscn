@@ -1,6 +1,4 @@
 .home-page {
-  --home-ink: color-mix(in oklch, var(--foreground) 88%, transparent);
-  --home-paper: color-mix(in oklch, var(--card) 92%, var(--background));
   --home-blueprint: color-mix(in oklch, var(--primary) 22%, transparent);
   --home-rule: color-mix(in oklch, var(--border) 70%, transparent);
   --home-grid: color-mix(in oklch, var(--border) 38%, transparent);
@@ -490,10 +488,6 @@
 
 .home-delay-4 {
   animation-delay: 0.28s;
-}
-
-.home-delay-5 {
-  animation-delay: 0.35s;
 }
 
 @media (prefers-reduced-motion: reduce) {

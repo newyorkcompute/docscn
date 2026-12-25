@@ -43,24 +43,6 @@ import {
 
 export { docscnCliVersion };
 
-export const commands = [
-  'artifact',
-  'comment',
-  'handoff',
-  'help',
-  'login',
-  'publish',
-  'revise',
-  'share',
-  'template',
-  'thread',
-  'update',
-  'version',
-  'whoami',
-] as const;
-
-export type DocscnCommand = (typeof commands)[number];
-
 const handoffPollIntervalMs = 5000;
 const cliVisibilityOptions = ['public', 'unlisted', 'private'] as const;
 const cliArtifactKinds = [
@@ -379,10 +361,6 @@ async function resolvePublishTarget(args: string[]): Promise<PublishTarget> {
   const { apiKey, apiKeySource } = resolveApiKey(args, config, baseUrl);
 
   return { apiKey, apiKeySource, baseUrl };
-}
-
-async function resolveOptionalTarget(args: string[]): Promise<PublishTarget> {
-  return resolvePublishTarget(args);
 }
 
 async function parsePublishOptions(args: string[]): Promise<CliPublishOptions> {
@@ -1072,7 +1050,7 @@ export async function getArtifactFromCli(args: string[]) {
     throw new Error('Missing artifact id or slug.');
   }
 
-  const target = await resolveOptionalTarget(args);
+  const target = await resolvePublishTarget(args);
   const isJson = hasFlag(args, '--json');
   const result = await apiFetchOptional<ArtifactResponse>(
     target,
@@ -1103,7 +1081,7 @@ export async function getArtifactFeedbackFromCli(args: string[]) {
     throw new Error('Missing artifact id or slug.');
   }
 
-  const target = await resolveOptionalTarget(args);
+  const target = await resolvePublishTarget(args);
   const revisionId = parseFlagValue(args, '--revision');
   const query = revisionId
     ? `?revisionId=${encodeURIComponent(revisionId)}`

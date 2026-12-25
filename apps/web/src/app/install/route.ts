@@ -69,10 +69,8 @@ verify_checksum() {
   asset_name="$2"
   sums_path="$3"
 
-  [ -f "$sums_path" ] || return 0
-
   expected="$(grep "  $asset_name$" "$sums_path" | awk '{print $1}' || true)"
-  [ -n "$expected" ] || return 0
+  [ -n "$expected" ] || fail "SHA256SUMS does not list $asset_name"
 
   if command_exists sha256sum; then
     actual="$(sha256sum "$binary_path" | awk '{print $1}')"
@@ -102,7 +100,8 @@ trap 'rm -rf "$tmp_dir"' EXIT
 info "Installing docscn CLI for $platform/$arch"
 
 download "$release_url/$asset" "$tmp_dir/docscn"
-download "$release_url/SHA256SUMS" "$tmp_dir/SHA256SUMS" || true
+download "$release_url/SHA256SUMS" "$tmp_dir/SHA256SUMS" ||
+  fail "Could not download SHA256SUMS to verify $asset"
 verify_checksum "$tmp_dir/docscn" "$asset" "$tmp_dir/SHA256SUMS"
 
 chmod +x "$tmp_dir/docscn"

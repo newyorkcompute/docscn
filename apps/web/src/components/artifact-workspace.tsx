@@ -197,7 +197,8 @@ export function ArtifactWorkspace({
   shares: ArtifactShare[];
   threads: ReviewThread[];
   artifactId: string;
-  currentHtml: string;
+  /** Missing when storage could not return it. */
+  currentHtml?: string;
 }) {
   const router = useRouter();
   const [selectedRevisionId, setSelectedRevisionId] = useState(
@@ -206,9 +207,6 @@ export function ArtifactWorkspace({
   const [earlierHtml, setEarlierHtml] = useState<Record<string, string>>({});
   const [reviewTitle, setReviewTitle] = useState('');
   const [reviewBody, setReviewBody] = useState('');
-  const [requestedChange, setRequestedChange] = useState('');
-  const [anchorLabel, setAnchorLabel] = useState('');
-  const reviewAuthor = 'Sid';
   const reviewStatus: ReviewThreadStatus = 'needs-revision';
   const [activeDrawerView, setActiveDrawerView] = useState<
     'review' | 'revisions'
@@ -494,7 +492,6 @@ export function ArtifactWorkspace({
       x: clampPercent(documentPoint.x),
       y: clampPercent(documentPoint.y),
     });
-    setAnchorLabel(label);
     setActiveDrawerView('review');
     setIsReviewOpen(false);
     setActiveThreadPopoverId(undefined);
@@ -520,12 +517,10 @@ export function ArtifactWorkspace({
       elementLabel: annotation.elementLabel,
       rect: annotation.rect,
     });
-    setAnchorLabel(label);
     setReviewTitle(
       annotation.kind === 'text' ? 'Text comment' : 'Element comment',
     );
     setReviewBody('');
-    setRequestedChange('');
     setActiveDrawerView('review');
     setIsReviewOpen(false);
     setActiveThreadPopoverId(undefined);
@@ -533,16 +528,10 @@ export function ArtifactWorkspace({
     setShowCommentPins(true);
   }
 
-  async function refreshAfterAction() {
-    router.refresh();
-  }
-
   function cancelPendingComment() {
     setPendingAnchor(undefined);
     setReviewBody('');
     setReviewTitle('');
-    setRequestedChange('');
-    setAnchorLabel('');
     setActionError(undefined);
     setAnnotationMode('idle');
   }
@@ -551,11 +540,7 @@ export function ArtifactWorkspace({
     event.preventDefault();
     const body = reviewBody.trim();
     const title =
-      reviewTitle.trim() ||
-      pendingAnchor?.label ||
-      anchorLabel.trim() ||
-      'Pinned comment';
-    const isPinComposer = event.currentTarget.dataset['source'] === 'pin';
+      reviewTitle.trim() || pendingAnchor?.label || 'Pinned comment';
 
     if (!artifact || !selectedRevision || !body) {
       return;
@@ -577,18 +562,8 @@ export function ArtifactWorkspace({
           revisionId: selectedRevision.id,
           title,
           body,
-          authorName: reviewAuthor,
           status: reviewStatus,
-          requestedChange: requestedChange.trim(),
           anchor: pendingAnchor,
-          anchorLabel: pendingAnchor?.label ?? anchorLabel,
-          anchorKind: pendingAnchor?.kind,
-          anchorSelector: pendingAnchor?.selector,
-          anchorQuote: pendingAnchor?.quote,
-          anchorElementLabel: pendingAnchor?.elementLabel,
-          anchorRect: pendingAnchor?.rect,
-          anchorX: pendingAnchor?.x,
-          anchorY: pendingAnchor?.y,
         }),
       });
 
@@ -598,11 +573,9 @@ export function ArtifactWorkspace({
 
       setReviewTitle('');
       setReviewBody('');
-      setRequestedChange('');
-      setAnchorLabel('');
       setPendingAnchor(undefined);
-      setIsReviewOpen(isPinComposer ? false : isReviewOpen);
-      await refreshAfterAction();
+      setIsReviewOpen(false);
+      router.refresh();
     } catch (error) {
       setActionError(
         error instanceof Error ? error.message : 'Review action failed.',
@@ -632,8 +605,6 @@ export function ArtifactWorkspace({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           body,
-          authorName: reviewAuthor,
-          role: 'human',
         }),
       });
 
@@ -642,7 +613,7 @@ export function ArtifactWorkspace({
       }
 
       setCommentBodies((current) => ({ ...current, [threadId]: '' }));
-      await refreshAfterAction();
+      router.refresh();
     } catch (error) {
       setActionError(
         error instanceof Error ? error.message : 'Comment failed.',
@@ -675,7 +646,7 @@ export function ArtifactWorkspace({
         throw new Error('Could not update thread status.');
       }
 
-      await refreshAfterAction();
+      router.refresh();
     } catch (error) {
       setActionError(
         error instanceof Error ? error.message : 'Thread status update failed.',
@@ -776,8 +747,6 @@ export function ArtifactWorkspace({
         setPendingAnchor(undefined);
         setReviewBody('');
         setReviewTitle('');
-        setRequestedChange('');
-        setAnchorLabel('');
         setActionError(undefined);
         setAnnotationMode('idle');
         return;
@@ -878,7 +847,9 @@ export function ArtifactWorkspace({
             className="grid h-full place-items-center text-sm text-muted-foreground"
             role="status"
           >
-            Loading v{selectedRevision.version}...
+            {selectedRevision.id === artifact.currentRevisionId
+              ? 'This artifact could not be loaded. Try again in a few minutes.'
+              : `Loading v${selectedRevision.version}...`}
           </p>
         ) : (
           <ArtifactFrame
@@ -887,7 +858,6 @@ export function ArtifactWorkspace({
             className="h-full rounded-none border-0 shadow-none"
             html={selectedHtml}
             iframeClassName="h-screen min-h-screen"
-            showChrome={false}
             title={artifact.metadata.title}
             focusAnchor={focusedArtifactAnchor}
             highlightedAnchor={highlightedAnchor}
@@ -1096,7 +1066,6 @@ export function ArtifactWorkspace({
           <ThemeToggle
             className="h-9 rounded-full px-3 text-white hover:bg-white/10 hover:text-white"
             iconClassName="h-5 w-5 [stroke-width:2.2]"
-            showLabel={false}
             variant="ghost"
           />
         </ToolbarTip>
@@ -1350,7 +1319,6 @@ export function ArtifactWorkspace({
       !isReviewOpen ? (
         <form
           className="fixed z-50 w-[min(340px,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-neutral-950/95 p-4 text-white shadow-2xl shadow-black/30 backdrop-blur-xl"
-          data-source="pin"
           style={{
             left: `${pendingPopoverPoint.x}%`,
             top: `${pendingPopoverPoint.y}%`,
@@ -1362,9 +1330,7 @@ export function ArtifactWorkspace({
         >
           <div className="mb-3 flex items-center justify-between gap-3">
             <p className="truncate font-mono text-xs text-white/60">
-              {getAnchorSummary(pendingAnchor) ||
-                anchorLabel ||
-                pendingAnchor.label}
+              {getAnchorSummary(pendingAnchor) || pendingAnchor.label}
             </p>
             <button
               className="rounded-full px-2 py-1 text-xs text-white/55 hover:bg-white/10 hover:text-white"

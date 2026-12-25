@@ -177,14 +177,6 @@ export interface ClaimArtifactsResult {
   }>;
 }
 
-export interface CreateRevisionInput {
-  artifactId: string;
-  html: string;
-  summary: string;
-  author: Actor;
-  source: IntegrationSource;
-}
-
 export interface SubmitRevisionInput {
   artifactId: string;
   html: string;

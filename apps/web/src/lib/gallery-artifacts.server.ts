@@ -1,5 +1,5 @@
 import type { Artifact } from '@docscn/sdk';
-import { exampleArtifacts, getExampleArtifact } from './example-artifacts';
+import { getExampleArtifact } from './example-artifacts';
 import { readExampleArtifactHtml } from './example-artifacts.server';
 
 const galleryAuthor = {
@@ -8,10 +8,6 @@ const galleryAuthor = {
   role: 'agent' as const,
   avatarFallback: 'dg',
 };
-
-export function isGalleryArtifact(artifact: Artifact) {
-  return artifact.metadata.tags.includes('starter-demo');
-}
 
 export async function findGalleryArtifact(
   idOrSlug: string,
@@ -53,5 +49,3 @@ export async function findGalleryArtifact(
     ],
   };
 }
-
-export const galleryExampleIds = exampleArtifacts.map((example) => example.id);
