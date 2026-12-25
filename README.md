@@ -139,6 +139,14 @@ docker compose up -d
 Open `http://localhost:3000`. See [docs/self-hosting.md](./docs/self-hosting.md)
 for a public domain with HTTPS, email, updates, and backups.
 
+To run it on Vercel with a Neon Postgres database:
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fnewyorkcompute%2Fdocscn&project-name=docscn&repository-name=docscn&env=BETTER_AUTH_SECRET&envDescription=A%20random%20secret%20of%20at%20least%2032%20characters.%20Generate%20one%20with%3A%20openssl%20rand%20-base64%2048&envLink=https%3A%2F%2Fgithub.com%2Fnewyorkcompute%2Fdocscn%2Fblob%2Fmain%2Fdocs%2Fself-hosting.md%23production-on-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+
+It also runs on
+[Cloudflare Workers](./docs/self-hosting.md#production-on-cloudflare), with
+storage in R2.
+
 ## Local development with Postgres and storage
 
 To work on docscn with Docker Postgres and S3-compatible storage:
