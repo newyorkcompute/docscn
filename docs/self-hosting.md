@@ -4,6 +4,99 @@ This guide covers running docscn in production with persistent Postgres, object
 storage, and Better Auth. For local development, see
 [CONTRIBUTING.md](../CONTRIBUTING.md).
 
+## Quick start with Docker
+
+You need Docker with Compose 2.24 or newer. This starts docscn with its own
+Postgres and storage:
+
+```bash
+mkdir docscn && cd docscn
+curl -fsSLO https://raw.githubusercontent.com/newyorkcompute/docscn/main/selfhost/compose.yml
+docker compose up -d
+```
+
+Open `http://localhost:3000` and create an account. The first start generates
+random passwords and applies database migrations. If the prebuilt image is not
+available, Compose builds it from source, which takes a few minutes.
+
+Settings go in a `.env` file next to `compose.yml`. Run `docker compose up -d`
+again after changing it.
+
+### Put it on a domain
+
+Point your domain's DNS at the server, open ports 80 and 443, and set:
+
+```bash
+DOCSCN_PUBLIC_URL=https://docs.example.com
+COMPOSE_PROFILES=https
+```
+
+This adds a [Caddy](https://caddyserver.com) container that gets and renews the
+HTTPS certificate. If you already run a reverse proxy, leave out
+`COMPOSE_PROFILES` and forward to `127.0.0.1:3000`. The proxy must set
+`X-Forwarded-Host`, `X-Forwarded-Proto`, and `X-Forwarded-For`.
+
+### Settings
+
+| Variable            | Default                 | Description                                                 |
+| ------------------- | ----------------------- | ----------------------------------------------------------- |
+| `DOCSCN_PUBLIC_URL` | `http://localhost:3000` | The exact URL people open. Sign-in fails from any other URL |
+| `DOCSCN_PORT`       | `3000`                  | Port on the host                                            |
+| `DOCSCN_BIND`       | `127.0.0.1`             | Set to `0.0.0.0` to accept connections from other machines  |
+| `DOCSCN_VERSION`    | `latest`                | Image tag, for example `sha-` and a full commit hash        |
+| `COMPOSE_PROFILES`  |                         | Set to `https` for automatic HTTPS                          |
+
+[Email](#email) settings go in the same file. Private sharing needs them.
+
+To use docscn from other machines on a trusted local network without HTTPS, set
+`DOCSCN_BIND=0.0.0.0` and `DOCSCN_PUBLIC_URL=http://<server-ip>:3000`. Copy
+buttons do not work there, because browsers only allow them over HTTPS or on
+`localhost`.
+
+### Update
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Migrations run when the new version starts. Back up first.
+
+### Back up and restore
+
+```bash
+docker compose exec -T postgres pg_dump -U docscn --clean --if-exists docscn > docscn.sql
+docker compose exec -T storage tar -C /data -cf - docscn-artifacts > docscn-artifacts.tar
+```
+
+To restore, including on a new server, start docscn once and then run:
+
+```bash
+docker compose stop app
+docker compose exec -T postgres psql -U docscn -q docscn < docscn.sql
+docker compose exec -T storage tar -C /data -xf - < docscn-artifacts.tar
+docker compose start app
+```
+
+`docker compose down` keeps your data. `docker compose down --volumes` deletes
+it.
+
+### Use your own Postgres or bucket
+
+The image runs without Compose too. It needs the
+[environment variables](#environment-variables) below:
+
+```bash
+docker run -d -p 127.0.0.1:3000:3000 --env-file docscn.env ghcr.io/newyorkcompute/docscn
+```
+
+`BETTER_AUTH_SECRET`, `DATABASE_URL`, `S3_SECRET_ACCESS_KEY`, and `SMTP_URL` can
+also be read from files by adding `_FILE` to the name, for example
+`DATABASE_URL_FILE=/run/secrets/database_url`. `GET /api/health` returns 200
+once the app can reach its database.
+
+The rest of this guide covers running docscn without the Compose file.
+
 ## Overview
 
 docscn needs three durable services in production:
@@ -25,7 +118,6 @@ The app also expects a public HTTPS URL for browser auth and CLI device login.
 
 Optional but recommended:
 
-- Docker Compose for co-located Postgres and S3-compatible storage
 - A reverse proxy or managed platform that terminates TLS
 
 ## Environment variables
@@ -92,7 +184,6 @@ Managed Postgres works the same way as self-hosted Postgres. Common options:
 - Supabase
 - RDS
 - Cloud SQL
-- Docker Compose Postgres from this repo
 
 ## Object storage setup
 
@@ -110,9 +201,8 @@ include:
 - VersityGW
 - Tigris
 
-For storage on your own infrastructure, the repo's `docker-compose.yml` is a
-reasonable starting point. With other providers, create the
-bucket before publishing artifacts.
+Create the bucket before publishing artifacts. The Docker setup does this for
+you.
 
 ## Email
 
@@ -212,16 +302,9 @@ curl -sI https://docscn.example.com | head -1
 Make sure the platform exposes the same public URL you set in
 `NEXT_PUBLIC_APP_URL` and `BETTER_AUTH_URL`.
 
-### Docker Compose infrastructure + app on a VM
+### Without Docker on a VM
 
-A common self-hosted layout:
-
-1. Run Postgres and storage with `docker compose up -d postgres storage`
-2. Run migrations with production `DATABASE_URL`
-3. Build and start the Next.js app with the same env vars
-4. Put Caddy, nginx, or another reverse proxy in front of the app
-
-Example migration and startup flow:
+With Postgres, a bucket, and a reverse proxy already running:
 
 ```bash
 cp .env.example .env.production
@@ -289,12 +372,19 @@ npm run claims:cleanup -- --dry-run
 npm run claims:cleanup
 ```
 
+With Docker:
+
+```bash
+docker compose exec app node cleanup-expired-artifact-claims.mjs
+```
+
 Schedule the non-dry-run command with your platform scheduler or cron using the
 same `DATABASE_URL` as the web app.
 
 ## Backups
 
-Back up both persistence layers:
+With Docker, see [Back up and restore](#back-up-and-restore). Otherwise, back up
+both persistence layers:
 
 - **Postgres:** regular logical or managed backups of users, artifacts, threads,
   and API key metadata

@@ -1,0 +1,75 @@
+name: Docker image
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  self-host:
+    name: Self-host smoke test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Build image
+        run: docker build -t ghcr.io/newyorkcompute/docscn .
+
+      - name: Start, publish, restart, and read back
+        run: node scripts/selfhost-smoke.mjs
+
+      - name: Show container logs
+        if: failure()
+        run: docker compose -f selfhost/compose.yml logs
+
+  publish:
+    name: Publish image
+    needs: self-host
+    if: github.event_name == 'push' && github.repository == 'newyorkcompute/docscn'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          labels: |
+            org.opencontainers.image.source=https://github.com/newyorkcompute/docscn
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=MIT
+          tags: |
+            ghcr.io/newyorkcompute/docscn:latest
+            ghcr.io/newyorkcompute/docscn:sha-${{ github.sha }}

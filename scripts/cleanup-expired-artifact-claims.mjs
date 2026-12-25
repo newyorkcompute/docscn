@@ -2,6 +2,7 @@
 
 import { readFile } from 'node:fs/promises';
 import postgres from 'postgres';
+import './container-env.mjs';
 
 async function readEnvLocal() {
   try {
