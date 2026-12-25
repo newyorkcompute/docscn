@@ -14,6 +14,9 @@
     "mcp": "nx build mcp && node dist/packages/mcp/src/index.js",
     "build": "nx run-many -t build -p web,db,storage,sdk,cli,mcp,config",
     "start": "node scripts/start-web.mjs",
+    "cloudflare:build": "node scripts/cloudflare.mjs build",
+    "cloudflare:preview": "node scripts/cloudflare.mjs preview",
+    "cloudflare:deploy": "node scripts/cloudflare.mjs deploy",
     "build:cli:release": "node scripts/build-cli-release.mjs",
     "lint": "nx run-many -t lint -p web,web-e2e,ui,db,storage,sdk,cli,mcp,config",
     "ci:affected": "node scripts/ci-affected.mjs",
@@ -83,6 +86,7 @@
     "@nx/next": "22.7.12",
     "@nx/playwright": "22.7.12",
     "@nx/react": "22.7.12",
+    "@opennextjs/cloudflare": "^1.21.2",
     "@playwright/test": "^1.60.0",
     "@swc-node/register": "~1.11.1",
     "@swc/cli": "~0.8.0",
@@ -113,7 +117,8 @@
     "tailwindcss": "^4.3.0",
     "tslib": "^2.3.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.59.4"
+    "typescript-eslint": "^8.59.4",
+    "wrangler": "^4.177.0"
   },
   "nx": {},
   "overrides": {

@@ -4,10 +4,10 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import { getRequestScope, type ObjectBucket } from '@docscn/config';
 
 export interface ArtifactObjectRef {
   key: string;
-  bucket: string;
 }
 
 export interface ArtifactStorage {
@@ -60,13 +60,51 @@ function createS3Client(config: S3StorageConfig) {
   });
 }
 
+const htmlContentType = 'text/html; charset=utf-8';
+
+function revisionKey(artifactId: string, revisionId: string) {
+  return `artifacts/${artifactId}/revisions/${revisionId}.html`;
+}
+
+function createBucketStorage(bucket: ObjectBucket): ArtifactStorage {
+  return {
+    async getHtml(key) {
+      const object = await bucket.get(key);
+
+      if (!object) {
+        throw new Error(`Artifact object ${key} was not found.`);
+      }
+
+      return object.text();
+    },
+    async putHtml({ artifactId, revisionId, html }) {
+      const key = revisionKey(artifactId, revisionId);
+
+      await bucket.put(key, html, {
+        httpMetadata: { contentType: htmlContentType },
+      });
+
+      return { key };
+    },
+    async deleteHtml(key) {
+      await bucket.delete(key);
+    },
+  };
+}
+
 let storageClient: ArtifactStorage | null = null;
 
 export function isObjectStorageConfigured() {
-  return Boolean(getS3StorageConfig());
+  return Boolean(getRequestScope()?.artifactBucket ?? getS3StorageConfig());
 }
 
 export function getArtifactStorage(): ArtifactStorage | undefined {
+  const bucket = getRequestScope()?.artifactBucket;
+
+  if (bucket) {
+    return createBucketStorage(bucket);
+  }
+
   const config = getS3StorageConfig();
 
   if (!config) {
@@ -100,21 +138,18 @@ export function getArtifactStorage(): ArtifactStorage | undefined {
         return response.Body.transformToString();
       },
       async putHtml({ artifactId, revisionId, html }) {
-        const key = `artifacts/${artifactId}/revisions/${revisionId}.html`;
+        const key = revisionKey(artifactId, revisionId);
 
         await s3.send(
           new PutObjectCommand({
             Bucket: config.bucket,
             Key: key,
             Body: html,
-            ContentType: 'text/html; charset=utf-8',
+            ContentType: htmlContentType,
           }),
         );
 
-        return {
-          key,
-          bucket: config.bucket,
-        };
+        return { key };
       },
     };
   }

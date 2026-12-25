@@ -1,0 +1,19 @@
+{
+  // Cloudflare Workers settings. See docs/self-hosting.md.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "docscn",
+  "main": "apps/web/worker.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "apps/web/.open-next/assets",
+    "binding": "ASSETS",
+  },
+  "r2_buckets": [{ "binding": "ARTIFACTS", "bucket_name": "docscn-artifacts" }],
+  // Recommended: pools database connections close to Postgres. Create one with
+  // `npx wrangler hyperdrive create docscn --connection-string="postgres://..."`.
+  // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<hyperdrive id>" }],
+  "observability": { "enabled": true },
+  // Keep variables that were set in the Cloudflare dashboard.
+  "keep_vars": true,
+}

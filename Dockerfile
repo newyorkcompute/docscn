@@ -30,7 +30,6 @@ COPY --from=build --chown=node:node --exclude=node_modules/@img --exclude=node_m
   /repo/apps/web/.next/standalone/ ./
 COPY --from=build --chown=node:node /repo/apps/web/.next/static apps/web/.next/static
 COPY --from=build --chown=node:node /repo/apps/web/public apps/web/public
-COPY --from=build --chown=node:node /repo/examples/artifacts examples/artifacts
 COPY --from=build --chown=node:node /repo/packages/db/drizzle migrations
 COPY --from=build --chown=node:node /out/ ./
 USER node
