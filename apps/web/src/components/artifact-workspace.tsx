@@ -6,14 +6,13 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  Bot,
   Clock3,
-  CheckCircle2,
   Copy,
   Eye,
   EyeOff,
@@ -21,13 +20,13 @@ import {
   MessageCircle,
   MousePointer2,
   MessageSquareText,
-  MoreVertical,
   Settings2,
   Share2,
   Type,
   X,
 } from 'lucide-react';
 import type {
+  AgentFeedbackContext,
   AgentHandoff,
   ArtifactAccessRole,
   ArtifactOutline,
@@ -47,7 +46,6 @@ import {
 import { Badge, Button, Card, Eyebrow, Shell, cn } from '@docscn/ui';
 import {
   AgentHandoffPanel,
-  HandoffBadge,
   isActiveHandoff,
   useHandoffs,
 } from './agent-handoff';
@@ -58,6 +56,12 @@ import {
   type ArtifactAnnotationMode,
   type ArtifactViewportState,
 } from './artifact-frame';
+import {
+  ArtifactThreadCard,
+  getAnchorSummary,
+  ToolbarTip,
+  type ThreadCardActions,
+} from './artifact-thread-card';
 import { ArtifactSettingsDialog } from './artifact-settings-dialog';
 import { MentionText, MentionTextarea } from './mention-textarea';
 import { ShareDialog } from './share-dialog';
@@ -167,64 +171,6 @@ function getPopoverPoint(
     x: Math.min(Math.max(point.x, 4), 96),
     y: Math.min(Math.max(point.y, 6), 94),
   };
-}
-
-function getAnchorSummary(anchor?: ReviewAnchor) {
-  if (!anchor) {
-    return undefined;
-  }
-
-  if (anchor.kind === 'text' && anchor.quote) {
-    return `"${anchor.quote.slice(0, 120)}${anchor.quote.length > 120 ? '...' : ''}"`;
-  }
-
-  if (anchor.kind === 'element') {
-    return anchor.elementLabel || anchor.selector || anchor.label;
-  }
-
-  return anchor.label;
-}
-
-function getInitials(name?: string) {
-  return (
-    name
-      ?.split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join('') || 'A'
-  );
-}
-
-function formatCommentTime(value: string) {
-  return new Date(value).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  });
-}
-
-function ToolbarTip({
-  align = 'center',
-  children,
-  label,
-}: {
-  align?: 'center' | 'right';
-  children: React.ReactNode;
-  label: string;
-}) {
-  return (
-    <div className="group relative flex">
-      {children}
-      <span
-        className={cn(
-          'pointer-events-none absolute bottom-full mb-2 whitespace-nowrap rounded-full border border-white/10 bg-neutral-950 px-2.5 py-1 text-xs text-white opacity-0 shadow-lg shadow-black/20 transition group-hover:opacity-100 group-focus-within:opacity-100',
-          align === 'right' ? 'right-0' : 'left-1/2 -translate-x-1/2',
-        )}
-      >
-        {label}
-      </span>
-    </div>
-  );
 }
 
 export function ArtifactWorkspace({
@@ -367,21 +313,6 @@ export function ArtifactWorkspace({
     [canRevise, peopleNames],
   );
 
-  const feedbackBundle = useMemo(() => {
-    if (!artifact || !selectedRevision) {
-      return undefined;
-    }
-
-    return buildAgentFeedbackContext(artifact, selectedRevision.id, threads);
-  }, [artifact, selectedRevision, threads]);
-
-  const feedbackJson = feedbackBundle
-    ? formatAgentFeedbackJson(feedbackBundle)
-    : '';
-
-  const feedbackPrompt = feedbackBundle
-    ? formatAgentFeedbackPrompt(feedbackBundle)
-    : '';
   const isPrivateViewer =
     accessRole === 'viewer' && artifact?.metadata.visibility === 'private';
   const lockedCommentTitle = isPrivateViewer
@@ -432,8 +363,16 @@ export function ArtifactWorkspace({
     }
   }
 
-  async function copyFeedback(value: string, label: string) {
-    await navigator.clipboard.writeText(value);
+  async function copyFeedback(
+    label: string,
+    format: (context: AgentFeedbackContext) => string,
+  ) {
+    const context =
+      artifact &&
+      selectedRevision &&
+      buildAgentFeedbackContext(artifact, selectedRevision.id, threads);
+
+    await navigator.clipboard.writeText(context ? format(context) : '');
     setCopiedBundle(label);
     window.setTimeout(() => setCopiedBundle(undefined), 1600);
   }
@@ -784,6 +723,37 @@ export function ArtifactWorkspace({
       status: 'canceled',
     });
   }
+
+  const latestThreadCardActions: ThreadCardActions = {
+    addComment,
+    copyThreadLink,
+    highlightThreadOnArtifact,
+    sendToAgent,
+    setDraft: (threadId, value) =>
+      setCommentBodies((current) => ({ ...current, [threadId]: value })),
+    setMenuOpen: (threadId, isOpen) =>
+      setActiveThreadMenuId(isOpen ? threadId : undefined),
+    updateThreadStatus,
+  };
+  const threadCardActionsRef = useRef(latestThreadCardActions);
+
+  useEffect(() => {
+    threadCardActionsRef.current = latestThreadCardActions;
+  });
+
+  // Keeps its identity, so typing or scrolling does not render every card.
+  const [threadCardActions] = useState<ThreadCardActions>(() => ({
+    addComment: (...args) => threadCardActionsRef.current.addComment(...args),
+    copyThreadLink: (...args) =>
+      threadCardActionsRef.current.copyThreadLink(...args),
+    highlightThreadOnArtifact: (...args) =>
+      threadCardActionsRef.current.highlightThreadOnArtifact(...args),
+    sendToAgent: (...args) => threadCardActionsRef.current.sendToAgent(...args),
+    setDraft: (...args) => threadCardActionsRef.current.setDraft(...args),
+    setMenuOpen: (...args) => threadCardActionsRef.current.setMenuOpen(...args),
+    updateThreadStatus: (...args) =>
+      threadCardActionsRef.current.updateThreadStatus(...args),
+  }));
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -1481,7 +1451,9 @@ export function ArtifactWorkspace({
                         size="sm"
                         type="button"
                         variant="ghost"
-                        onClick={() => copyFeedback(feedbackPrompt, 'prompt')}
+                        onClick={() =>
+                          copyFeedback('prompt', formatAgentFeedbackPrompt)
+                        }
                       >
                         <Copy className="h-3 w-3" />
                         {copiedBundle === 'prompt' ? 'Copied' : 'Agent prompt'}
@@ -1496,7 +1468,9 @@ export function ArtifactWorkspace({
                         size="sm"
                         type="button"
                         variant="ghost"
-                        onClick={() => copyFeedback(feedbackJson, 'json')}
+                        onClick={() =>
+                          copyFeedback('json', formatAgentFeedbackJson)
+                        }
                       >
                         <Copy className="h-3 w-3" />
                         {copiedBundle === 'json' ? 'Copied' : 'JSON'}
@@ -1566,287 +1540,35 @@ export function ArtifactWorkspace({
                         : 'No remaining threads. This artifact is ready for the next revision.'}
                     </p>
                   ) : (
-                    visibleThreadEntries.map(({ thread, index }) => {
-                      const firstComment = thread.comments[0];
-
-                      return (
-                        <div
-                          className={cn(
-                            'rounded-2xl border border-border bg-card p-4 shadow-sm transition',
-                            thread.id === activeThreadId &&
-                              'border-primary/40 ring-4 ring-primary/10',
-                            thread.status === 'resolved' && 'opacity-70',
-                          )}
-                          id={`thread-${thread.id}`}
-                          key={thread.id}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <span className="grid h-7 w-7 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-                                  {index + 1}
-                                </span>
-                                <Badge
-                                  tone={
-                                    thread.status === 'resolved'
-                                      ? 'success'
-                                      : thread.status === 'needs-revision'
-                                        ? 'warning'
-                                        : 'muted'
-                                  }
-                                >
-                                  {thread.status}
-                                </Badge>
-                                {thread.status === 'resolved' ? null : (
-                                  <HandoffBadge
-                                    handoff={getThreadHandoff(thread.id)}
-                                  />
-                                )}
-                              </div>
-                              <h3 className="mt-3 text-sm font-medium leading-5">
-                                {thread.title}
-                              </h3>
-                            </div>
-                            <div className="relative flex items-center gap-1">
-                              <ToolbarTip
-                                align="right"
-                                label={
-                                  thread.status === 'resolved'
-                                    ? 'Reopen this thread'
-                                    : 'Mark this thread resolved'
-                                }
-                              >
-                                <input
-                                  aria-label={
-                                    thread.status === 'resolved'
-                                      ? 'Reopen thread'
-                                      : 'Resolve thread'
-                                  }
-                                  checked={thread.status === 'resolved'}
-                                  className="h-4 w-4 rounded border-border accent-primary"
-                                  disabled={
-                                    pendingAction ===
-                                      `status-${thread.id}-resolved` ||
-                                    pendingAction === `status-${thread.id}-open`
-                                  }
-                                  type="checkbox"
-                                  onChange={(event) =>
-                                    updateThreadStatus(
-                                      thread.id,
-                                      event.currentTarget.checked
-                                        ? 'resolved'
-                                        : 'open',
-                                    )
-                                  }
-                                />
-                              </ToolbarTip>
-                              <ToolbarTip
-                                align="right"
-                                label="More comment actions"
-                              >
-                                <button
-                                  aria-expanded={
-                                    activeThreadMenuId === thread.id
-                                  }
-                                  aria-label="More comment actions"
-                                  className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
-                                  type="button"
-                                  onClick={() =>
-                                    setActiveThreadMenuId((current) =>
-                                      current === thread.id
-                                        ? undefined
-                                        : thread.id,
-                                    )
-                                  }
-                                >
-                                  <MoreVertical className="h-4 w-4" />
-                                </button>
-                              </ToolbarTip>
-                              {activeThreadMenuId === thread.id ? (
-                                <div className="app-popover absolute right-6 top-12 z-10 w-56 overflow-hidden rounded-xl p-1 text-sm text-popover-foreground shadow-xl">
-                                  <button
-                                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-secondary"
-                                    type="button"
-                                    onClick={() =>
-                                      highlightThreadOnArtifact(thread, index)
-                                    }
-                                  >
-                                    <MousePointer2 className="h-4 w-4 text-muted-foreground" />
-                                    Highlight on artifact
-                                  </button>
-                                  {canRevise &&
-                                  sendableThreads.includes(thread) ? (
-                                    <button
-                                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-secondary"
-                                      disabled={pendingAction === 'handoff'}
-                                      type="button"
-                                      onClick={async () => {
-                                        setActiveThreadMenuId(undefined);
-                                        await sendToAgent([thread.id]);
-                                      }}
-                                    >
-                                      <Bot className="h-4 w-4 text-muted-foreground" />
-                                      Send to agent
-                                    </button>
-                                  ) : null}
-                                  {thread.status !== 'resolved' ? (
-                                    <button
-                                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-secondary"
-                                      disabled={
-                                        pendingAction ===
-                                        `status-${thread.id}-resolved`
-                                      }
-                                      type="button"
-                                      onClick={async () => {
-                                        setActiveThreadMenuId(undefined);
-                                        await updateThreadStatus(
-                                          thread.id,
-                                          'resolved',
-                                        );
-                                      }}
-                                    >
-                                      <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
-                                      Mark resolved
-                                    </button>
-                                  ) : (
-                                    <button
-                                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-secondary"
-                                      disabled={
-                                        pendingAction ===
-                                        `status-${thread.id}-open`
-                                      }
-                                      type="button"
-                                      onClick={async () => {
-                                        setActiveThreadMenuId(undefined);
-                                        await updateThreadStatus(
-                                          thread.id,
-                                          'open',
-                                        );
-                                      }}
-                                    >
-                                      <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
-                                      Re-open
-                                    </button>
-                                  )}
-                                  {thread.status !== 'needs-revision' ? (
-                                    <button
-                                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-secondary"
-                                      disabled={
-                                        pendingAction ===
-                                        `status-${thread.id}-needs-revision`
-                                      }
-                                      type="button"
-                                      onClick={async () => {
-                                        setActiveThreadMenuId(undefined);
-                                        await updateThreadStatus(
-                                          thread.id,
-                                          'needs-revision',
-                                        );
-                                      }}
-                                    >
-                                      <MessageSquareText className="h-4 w-4 text-muted-foreground" />
-                                      Needs revision
-                                    </button>
-                                  ) : null}
-                                  <button
-                                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-secondary"
-                                    type="button"
-                                    onClick={async () => {
-                                      setActiveThreadMenuId(undefined);
-                                      await copyThreadLink(thread.id);
-                                    }}
-                                  >
-                                    <Copy className="h-4 w-4 text-muted-foreground" />
-                                    {copiedBundle === `thread-${thread.id}`
-                                      ? 'Copied link'
-                                      : 'Get link to this comment'}
-                                  </button>
-                                </div>
-                              ) : null}
-                            </div>
-                          </div>
-
-                          {thread.anchor ? (
-                            <p className="mt-4 rounded-xl bg-secondary/45 p-3 text-xs leading-5 text-muted-foreground">
-                              {getAnchorSummary(thread.anchor)}
-                            </p>
-                          ) : null}
-                          {thread.requestedChange ? (
-                            <p className="mt-3 rounded-xl bg-primary/10 p-3 text-xs leading-5 text-muted-foreground">
-                              {thread.requestedChange}
-                            </p>
-                          ) : null}
-
-                          <div className="mt-4 space-y-4">
-                            {thread.comments.map((comment) => (
-                              <div className="flex gap-3" key={comment.id}>
-                                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-secondary text-xs font-medium text-secondary-foreground">
-                                  {getInitials(comment.author.name)}
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                    <p className="text-sm font-medium">
-                                      {comment.author.name}
-                                    </p>
-                                    <span className="text-xs text-muted-foreground">
-                                      {formatCommentTime(comment.createdAt)}
-                                    </span>
-                                  </div>
-                                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                                    <MentionText
-                                      names={mentionNames}
-                                      text={comment.body}
-                                    />
-                                  </p>
-                                </div>
-                              </div>
-                            ))}
-                            {!firstComment ? (
-                              <p className="text-sm text-muted-foreground">
-                                No comments in this thread yet.
-                              </p>
-                            ) : null}
-                          </div>
-
-                          <div className="mt-4 flex items-end gap-2 rounded-2xl border border-border bg-background px-3 py-2">
-                            <MentionTextarea
-                              className="min-h-8 w-full resize-none bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground"
-                              disabled={!canComment}
-                              placeholder={
-                                canComment
-                                  ? 'Reply or add others with @'
-                                  : lockedReplyPlaceholder
-                              }
-                              names={mentionNames}
-                              value={commentBodies[thread.id] ?? ''}
-                              wrapperClassName="flex-1"
-                              onValueChange={(value) =>
-                                setCommentBodies((current) => ({
-                                  ...current,
-                                  [thread.id]: value,
-                                }))
-                              }
-                            />
-                            <Button
-                              className="h-8 rounded-full px-3 text-xs"
-                              disabled={
-                                !canComment ||
-                                !commentBodies[thread.id]?.trim() ||
-                                pendingAction === `comment-${thread.id}`
-                              }
-                              size="sm"
-                              type="button"
-                              variant="outline"
-                              onClick={() => addComment(thread.id)}
-                            >
-                              {pendingAction === `comment-${thread.id}`
-                                ? 'Adding...'
-                                : 'Reply'}
-                            </Button>
-                          </div>
-                        </div>
-                      );
-                    })
+                    visibleThreadEntries.map(({ thread, index }) => (
+                      <ArtifactThreadCard
+                        actions={threadCardActions}
+                        canComment={canComment}
+                        canSendToAgent={
+                          canRevise && sendableThreads.includes(thread)
+                        }
+                        draft={commentBodies[thread.id] ?? ''}
+                        handoff={getThreadHandoff(thread.id)}
+                        index={index}
+                        isActive={thread.id === activeThreadId}
+                        isLinkCopied={copiedBundle === `thread-${thread.id}`}
+                        isMenuOpen={activeThreadMenuId === thread.id}
+                        key={thread.id}
+                        mentionNames={mentionNames}
+                        pendingAction={
+                          pendingAction === 'handoff' ||
+                          pendingAction?.includes(thread.id)
+                            ? pendingAction
+                            : undefined
+                        }
+                        replyPlaceholder={
+                          canComment
+                            ? 'Reply or add others with @'
+                            : lockedReplyPlaceholder
+                        }
+                        thread={thread}
+                      />
+                    ))
                   )}
                 </div>
               </section>

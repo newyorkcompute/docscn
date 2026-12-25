@@ -92,7 +92,8 @@ sharing, and revisions work the same way.
 
 1. CLI sends the path and SHA-256 of every file to `POST /api/sites`
 2. The server answers `409` with the hashes it does not have, and the CLI
-   uploads those files one by one with `PUT /api/site-blobs/{sha256}`
+   uploads those files in batches with `POST /api/site-blobs`, or one at a time
+   with `PUT /api/site-blobs/{sha256}`
 3. The CLI sends the first request again. The server reads the Markdown, checks
    links, and saves pages, files, and the revision in one transaction
 4. `/sites/[slug]/...` renders a page's Markdown on request and sanitizes it,

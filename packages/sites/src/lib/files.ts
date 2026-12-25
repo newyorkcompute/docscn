@@ -4,6 +4,8 @@ export const siteLimits = {
   files: 1000,
   /** Serverless hosts such as Vercel reject request bodies over 4.5 MB. */
   fileBytes: 4 * mebibyte,
+  batchFiles: 100,
+  batchBytes: 4 * mebibyte,
   pageBytes: mebibyte,
   totalBytes: 50 * mebibyte,
   pathLength: 512,

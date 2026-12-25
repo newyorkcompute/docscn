@@ -794,7 +794,7 @@
           },
           "missing": {
             "type": "array",
-            "description": "Upload these with `PUT /api/site-blobs/{sha256}`, then send the same request again.",
+            "description": "Upload these with `POST /api/site-blobs` or `PUT /api/site-blobs/{sha256}`, then send the same request again.",
             "items": {
               "type": "string"
             }
@@ -1589,6 +1589,110 @@
           },
           "404": {
             "description": "Docs site not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/site-blobs": {
+      "post": {
+        "tags": ["Docs sites"],
+        "summary": "Upload many files for a docs site",
+        "description": "Takes up to 100 files and 4 MB in one request. Files are stored once per account.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["files"],
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["sha256s"],
+                  "properties": {
+                    "sha256s": {
+                      "type": "array",
+                      "description": "SHA-256 of each file, in the order sent.",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request has no files",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "The request has no Content-Length header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Too many files or too much data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "The account has no docs site storage left",
             "content": {
               "application/json": {
                 "schema": {

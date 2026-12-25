@@ -859,6 +859,7 @@ await symlink(htmlPath, join(docsFolder, 'linked.md'));
 
 const siteRequests = [];
 const uploadedBlobs = new Map();
+let takesBatches = true;
 const siteServer = createServer(async (request, response) => {
   const chunks = [];
   for await (const chunk of request) {
@@ -872,6 +873,26 @@ const siteServer = createServer(async (request, response) => {
   if (request.method === 'PUT') {
     uploadedBlobs.set(request.url.split('/').at(-1), body.toString());
     response.statusCode = 201;
+    response.end('{}');
+    return;
+  }
+
+  if (request.url === '/api/site-blobs') {
+    if (takesBatches) {
+      const form = await new Response(body, {
+        headers: { 'content-type': request.headers['content-type'] },
+      }).formData();
+
+      for (const file of form.getAll('files')) {
+        const content = await file.text();
+        uploadedBlobs.set(
+          createHash('sha256').update(content).digest('hex'),
+          content,
+        );
+      }
+    }
+
+    response.statusCode = takesBatches ? 201 : 404;
     response.end('{}');
     return;
   }
@@ -916,6 +937,17 @@ try {
     /Skipped 2 unsupported files: build\.sh, linked\.md/,
   );
   assert.ok(publishLogs.includes(`${siteHost}/sites/home-12345678`));
+  assert.deepEqual([...uploadedBlobs.values()].sort(), ['# Home', '# Setup']);
+  assert.deepEqual(siteRequests, [
+    'POST /api/sites',
+    'POST /api/site-blobs',
+    'POST /api/sites',
+  ]);
+
+  // Older servers only take one file per request.
+  takesBatches = false;
+  uploadedBlobs.clear();
+  await captureLogs(() => runDocscnCli(['publish', docsFolder, ...siteArgs]));
   assert.deepEqual([...uploadedBlobs.values()].sort(), ['# Home', '# Setup']);
 
   siteRequests.length = 0;

@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { saveSiteBlob } from '@docscn/db';
+import { saveSiteBlobs } from '@docscn/db';
 import { siteLimits } from '@docscn/sites';
 import { getRequestPrincipal, hasBearerToken } from '../../../../lib/publisher';
 import {
+  createStorageFullResponse,
   getSiteStorageLimitBytes,
   rejectSitePublisher,
   sha256Pattern,
@@ -49,19 +50,13 @@ export async function PUT(
   }
 
   const storageLimitBytes = getSiteStorageLimitBytes();
-  const saved = await saveSiteBlob({
+  const saved = await saveSiteBlobs({
     ownerUserId: principal.userId,
-    sha256,
-    bytes,
+    blobs: [{ sha256, bytes }],
     storageLimitBytes,
   });
 
   return saved
     ? Response.json({ sha256 }, { status: 201 })
-    : Response.json(
-        {
-          error: `Your docs sites use all ${storageLimitBytes / 1024 / 1024} MB of your storage.`,
-        },
-        { status: 507 },
-      );
+    : createStorageFullResponse(storageLimitBytes);
 }

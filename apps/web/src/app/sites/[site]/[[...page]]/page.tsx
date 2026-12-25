@@ -1,14 +1,6 @@
-import '../../sites.css';
-import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import {
-  canMutateArtifact,
-  listArtifactShares,
-  listSiteFilePaths,
-  listSitePages,
-  readSiteFile,
-} from '@docscn/db';
+import { listSiteFilePaths, readSiteFile } from '@docscn/db';
 import {
   buildSiteNavigation,
   createSiteLinkIndex,
@@ -17,10 +9,9 @@ import {
   renderSitePage,
 } from '@docscn/sites';
 import { EmailVerificationNotice } from '../../../../components/email-verification-notice';
-import { SiteViewer } from '../../../../components/site-viewer';
+import { SitePageContent } from '../../../../components/site-page-content';
 import { getVerifiedEmail } from '../../../../lib/email-verification';
-import { getServerSession } from '../../../../lib/session';
-import { findSite } from '../../../../lib/sites';
+import { loadSite } from '../../../../lib/site-loader';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,26 +27,14 @@ function decodeSegment(segment: string) {
   }
 }
 
-const loadPage = cache(async (siteSlug: string, route: string) => {
-  const session = await getServerSession();
-  const site = await findSite(siteSlug, {
-    userId: session?.user.id,
-    verifiedEmail: getVerifiedEmail(session?.user),
-  });
-
-  if (!site) {
-    return { session };
-  }
-
-  const pages = await listSitePages(site.currentRevisionId);
+async function loadPage(siteSlug: string, route: string) {
+  const loaded = await loadSite(siteSlug);
 
   return {
-    session,
-    site,
-    pages,
-    page: pages.find((candidate) => candidate.route === route),
+    ...loaded,
+    page: loaded.pages.find((candidate) => candidate.route === route),
   };
-});
+}
 
 async function resolveParams(params: SitePageProps['params']) {
   const { site, page = [] } = await params;
@@ -109,8 +88,7 @@ export default async function SitePage({ params }: SitePageProps) {
     );
   }
 
-  const navigation = buildSiteNavigation(pages);
-  const readingOrder = flattenSiteNavigation(navigation);
+  const readingOrder = flattenSiteNavigation(buildSiteNavigation(pages));
 
   if (!page) {
     // Links copied from a repository often end in the file name.
@@ -125,11 +103,9 @@ export default async function SitePage({ params }: SitePageProps) {
     redirect(getSitePageHref(site.slug, target.route));
   }
 
-  const isOwner = canMutateArtifact(site, session?.user.id);
-  const [file, filePaths, shares] = await Promise.all([
+  const [file, filePaths] = await Promise.all([
     readSiteFile(site.currentRevisionId, page.path),
     listSiteFilePaths(site.currentRevisionId),
-    isOwner ? listArtifactShares(site.id) : [],
   ]);
 
   if (!file) {
@@ -145,20 +121,11 @@ export default async function SitePage({ params }: SitePageProps) {
   const position = readingOrder.findIndex((item) => item.route === route);
 
   return (
-    <SiteViewer
-      isOwner={isOwner}
-      navigation={navigation}
+    <SitePageContent
       next={readingOrder[position + 1]}
-      page={{ ...rendered, route, title: page.title }}
+      page={{ ...rendered, title: page.title }}
       previous={readingOrder[position - 1]}
-      shares={shares}
-      site={{
-        id: site.id,
-        slug: site.slug,
-        title: site.metadata.title,
-        visibility: site.metadata.visibility,
-        ownerLabel: site.metadata.author.name,
-      }}
+      siteSlug={site.slug}
     />
   );
 }

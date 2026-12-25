@@ -69,8 +69,18 @@ test('publishes a docs site people can browse and search', async ({
       name: 'Setup',
     }),
   ).toHaveAttribute('aria-current', 'page');
+
+  // A new page opens at its top, also from links at the end of a long page.
+  await page.setViewportSize({ width: 1280, height: 300 });
   await page.getByRole('link', { name: `Previous ${title}` }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(
+    page.getByRole('navigation', { name: 'Pages' }).getByRole('link', {
+      name: title,
+    }),
+  ).toHaveAttribute('aria-current', 'page');
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   await page.getByRole('button', { name: 'Search docs' }).click();
   await page.getByRole('combobox', { name: 'Search docs' }).fill('flux');

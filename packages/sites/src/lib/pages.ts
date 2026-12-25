@@ -5,6 +5,7 @@ import {
   isHeading,
   parseMarkdown,
   splitFrontmatter,
+  type Frontmatter,
   type SitePageSection,
 } from './markdown';
 import { humanizeSegment } from './navigation';
@@ -67,9 +68,56 @@ export function assignRoutes(paths: string[]): Map<string, string> {
 
 export class SitePageError extends Error {}
 
-/** Reads every page of a site and checks the links between its files. */
+/** What a page's own Markdown says, whatever site or path it belongs to. */
+export interface ParsedSitePage {
+  frontmatter: Frontmatter;
+  frontmatterError?: string;
+  heading?: string;
+  /** Every link and image address, in order. */
+  urls: string[];
+  sections: SitePageSection[];
+}
+
+/** Parsing takes most of the time that publishing a site needs. */
+export function parseSitePage(path: string, source: string): ParsedSitePage {
+  const { body, frontmatter, error } = splitFrontmatter(source);
+  let tree;
+
+  try {
+    tree = parseMarkdown(body);
+  } catch {
+    throw new SitePageError(`${path} could not be parsed as Markdown.`);
+  }
+
+  const urls: string[] = [];
+  let heading: string | undefined;
+
+  visit(tree, 'element', (node) => {
+    if (isHeading(node) && node.tagName === 'h1') {
+      heading ??= toString(node).trim() || undefined;
+    }
+
+    for (const name of ['href', 'src']) {
+      const url = node.properties[name];
+
+      if (typeof url === 'string') {
+        urls.push(url);
+      }
+    }
+  });
+
+  return {
+    frontmatter,
+    frontmatterError: error,
+    heading,
+    urls,
+    sections: getSections(tree),
+  };
+}
+
+/** Assembles the pages of a site and checks the links between its files. */
 export function buildSitePages(input: {
-  markdown: Array<{ path: string; source: string }>;
+  markdown: Array<{ path: string; page: ParsedSitePage }>;
   filePaths: string[];
 }): { pages: SitePage[]; warnings: string[] } {
   const routes = assignRoutes(input.markdown.map((file) => file.path));
@@ -79,51 +127,29 @@ export function buildSitePages(input: {
     input.filePaths,
   );
 
-  const pages = input.markdown.map(({ path, source }): SitePage => {
-    const { body, frontmatter, error } = splitFrontmatter(source);
-
-    if (error) {
-      warnings.push(`${path}: ${error}`);
+  const pages = input.markdown.map(({ path, page }): SitePage => {
+    if (page.frontmatterError) {
+      warnings.push(`${path}: ${page.frontmatterError}`);
     }
 
-    let tree;
-
-    try {
-      tree = parseMarkdown(body);
-    } catch {
-      throw new SitePageError(`${path} could not be parsed as Markdown.`);
+    for (const url of page.urls) {
+      if (resolveSiteLink(path, url, index).kind === 'missing') {
+        warnings.push(`${path}: "${url}" does not match a published file.`);
+      }
     }
 
     const route = routes.get(path) as string;
-    let heading: string | undefined;
-
-    visit(tree, 'element', (node) => {
-      if (isHeading(node) && node.tagName === 'h1') {
-        heading ??= toString(node).trim() || undefined;
-      }
-
-      for (const name of ['href', 'src']) {
-        const url = node.properties[name];
-
-        if (
-          typeof url === 'string' &&
-          resolveSiteLink(path, url, index).kind === 'missing'
-        ) {
-          warnings.push(`${path}: "${url}" does not match a published file.`);
-        }
-      }
-    });
 
     return {
       path,
       route,
       title:
-        frontmatter.title ??
-        heading ??
+        page.frontmatter.title ??
+        page.heading ??
         (route ? humanizeSegment(route.split('/').at(-1) as string) : 'Home'),
-      description: frontmatter.description,
-      order: frontmatter.order,
-      sections: getSections(tree),
+      description: page.frontmatter.description,
+      order: page.frontmatter.order,
+      sections: page.sections,
     };
   });
 

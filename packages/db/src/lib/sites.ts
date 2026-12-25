@@ -22,6 +22,7 @@ import {
   sitePages,
 } from './schema';
 
+const storageConcurrency = 16;
 /** Uploads that no site uses yet may belong to a publish in progress. */
 const unusedBlobGraceMs = 24 * 60 * 60 * 1000;
 
@@ -107,22 +108,46 @@ async function deleteUnusedSiteBlobs(ownerUserId: string) {
   }
 }
 
-/** Returns false when the owner has no storage left for this file. */
-export async function saveSiteBlob(input: {
+async function forEachConcurrently<T>(
+  items: T[],
+  callback: (item: T) => Promise<void> | undefined,
+) {
+  const queue = [...items];
+
+  await Promise.all(
+    Array.from({ length: storageConcurrency }, async () => {
+      for (let item = queue.shift(); item; item = queue.shift()) {
+        await callback(item);
+      }
+    }),
+  );
+}
+
+/** Returns false when the owner has no storage left for these files. */
+export async function saveSiteBlobs(input: {
   ownerUserId: string;
-  sha256: string;
-  bytes: Uint8Array;
+  blobs: Array<{ sha256: string; bytes: Uint8Array }>;
   storageLimitBytes: number;
 }): Promise<boolean> {
-  const { ownerUserId, sha256, bytes, storageLimitBytes } = input;
-  const [existing] = await findSiteBlobs(ownerUserId, [sha256]);
+  const { ownerUserId, storageLimitBytes } = input;
+  const blobs = new Map(input.blobs.map((blob) => [blob.sha256, blob.bytes]));
 
-  if (existing) {
+  for (const { sha256 } of await findSiteBlobs(ownerUserId, [
+    ...blobs.keys(),
+  ])) {
+    blobs.delete(sha256);
+  }
+
+  if (!blobs.size) {
     return true;
   }
 
+  const newBytes = [...blobs.values()].reduce(
+    (total, bytes) => total + bytes.length,
+    0,
+  );
   const hasRoom = async () =>
-    (await getSiteStorageUsed(ownerUserId)) + bytes.length <= storageLimitBytes;
+    (await getSiteStorageUsed(ownerUserId)) + newBytes <= storageLimitBytes;
 
   if (!(await hasRoom())) {
     await deleteUnusedSiteBlobs(ownerUserId);
@@ -132,31 +157,49 @@ export async function saveSiteBlob(input: {
     }
   }
 
-  const id = `blob-${randomUUID()}`;
   const storage = getArtifactStorage();
-  const objectKey = storage ? `site-blobs/${id}` : null;
+  const rows = [...blobs].map(([sha256, bytes]) => {
+    const id = `blob-${randomUUID()}`;
 
-  if (storage && objectKey) {
-    await storage.putBytes(objectKey, bytes);
+    return {
+      id,
+      sha256,
+      bytes,
+      objectKey: storage ? `site-blobs/${id}` : null,
+    };
+  });
+
+  if (storage) {
+    await forEachConcurrently(rows, ({ objectKey, bytes }) =>
+      objectKey ? storage.putBytes(objectKey, bytes) : undefined,
+    );
   }
 
   const inserted = await getDb()
     .insert(siteBlobs)
-    .values({
-      id,
-      ownerUserId,
-      sha256,
-      size: bytes.length,
-      content: storage ? null : bytes,
-      objectKey,
-      createdAt: new Date().toISOString(),
-    })
+    .values(
+      rows.map(({ id, sha256, bytes, objectKey }) => ({
+        id,
+        ownerUserId,
+        sha256,
+        size: bytes.length,
+        content: storage ? null : bytes,
+        objectKey,
+        createdAt: new Date().toISOString(),
+      })),
+    )
     .onConflictDoNothing()
     .returning({ id: siteBlobs.id });
 
-  // Another upload of the same file finished first.
-  if (!inserted.length && storage && objectKey) {
-    await storage.deleteObject(objectKey);
+  if (storage && inserted.length < rows.length) {
+    const insertedIds = new Set(inserted.map((row) => row.id));
+
+    // Another upload of the same file finished first.
+    await forEachConcurrently(rows, ({ id, objectKey }) =>
+      objectKey && !insertedIds.has(id)
+        ? storage.deleteObject(objectKey)
+        : undefined,
+    );
   }
 
   return true;

@@ -28,11 +28,15 @@ const siteFileExtensions = new Set([
 const markdownExtensions = new Set(['markdown', 'md']);
 const ignoredDirectories = new Set(['node_modules']);
 const uploadConcurrency = 6;
+/** Matches siteLimits in packages/sites/src/lib/files.ts. */
+const batchFiles = 100;
+const batchBytes = 4 * 1024 * 1024;
 
 export interface SiteFile {
   path: string;
   sha256: string;
   localPath: string;
+  size: number;
 }
 
 export interface SiteFolder {
@@ -80,12 +84,13 @@ export async function readSiteFolder(folder: string): Promise<SiteFolder> {
         entry.isFile() &&
         siteFileExtensions.has(getExtension(entry.name))
       ) {
+        const content = await readFile(localPath);
+
         files.push({
           path,
           localPath,
-          sha256: createHash('sha256')
-            .update(await readFile(localPath))
-            .digest('hex'),
+          size: content.length,
+          sha256: createHash('sha256').update(content).digest('hex'),
         });
       } else {
         skipped.push(path);
@@ -102,17 +107,64 @@ export async function readSiteFolder(folder: string): Promise<SiteFolder> {
   return { files, skipped };
 }
 
-export async function uploadSiteFiles(
-  files: SiteFile[],
-  upload: (file: SiteFile, content: Buffer) => Promise<void>,
+function groupIntoBatches(files: SiteFile[]) {
+  const batches: SiteFile[][] = [];
+  let bytes = 0;
+
+  for (const file of files) {
+    const batch = batches[batches.length - 1];
+
+    if (batch && batch.length < batchFiles && bytes + file.size <= batchBytes) {
+      batch.push(file);
+      bytes += file.size;
+    } else {
+      batches.push([file]);
+      bytes = file.size;
+    }
+  }
+
+  return batches;
+}
+
+async function forEachConcurrently<T>(
+  items: T[],
+  callback: (item: T) => Promise<void>,
 ) {
-  const queue = [...files];
+  const queue = [...items];
 
   await Promise.all(
     Array.from({ length: uploadConcurrency }, async () => {
-      for (let file = queue.shift(); file; file = queue.shift()) {
-        await upload(file, await readFile(file.localPath));
+      for (let item = queue.shift(); item; item = queue.shift()) {
+        await callback(item);
       }
     }),
   );
+}
+
+export async function uploadSiteFiles(
+  files: SiteFile[],
+  upload: {
+    file: (file: SiteFile, content: Buffer) => Promise<void>;
+    /** Returns false when the server cannot take several files at once. */
+    batch: (files: SiteFile[], contents: Buffer[]) => Promise<boolean>;
+  },
+) {
+  const uploadFile = async (file: SiteFile) =>
+    upload.file(file, await readFile(file.localPath));
+
+  await forEachConcurrently(groupIntoBatches(files), async (batch) => {
+    if (batch.length > 1) {
+      const contents = await Promise.all(
+        batch.map((file) => readFile(file.localPath)),
+      );
+
+      if (await upload.batch(batch, contents)) {
+        return;
+      }
+    }
+
+    for (const file of batch) {
+      await uploadFile(file);
+    }
+  });
 }

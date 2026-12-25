@@ -1411,9 +1411,38 @@ assert.deepEqual(
   siteFiles.map((file) => file.sha256).sort(),
 );
 
-for (const content of Object.values(siteSources)) {
-  assert.equal((await uploadBlob(sha256(content), content)).status, 201);
-}
+const uploadBatch = (contents, key = siteKey) => {
+  const body = new FormData();
+
+  for (const content of contents) {
+    body.append('files', new Blob([content]), 'file');
+  }
+
+  return fetch(`${base}/api/site-blobs`, {
+    method: 'POST',
+    headers: key ? { authorization: `Bearer ${key}` } : {},
+    body,
+  });
+};
+const [firstContent, ...otherContents] = Object.values(siteSources);
+
+assert.equal((await uploadBatch(['x'], null)).status, 401);
+assert.equal((await uploadBatch([])).status, 400);
+assert.equal((await uploadBatch(Array(101).fill('x'))).status, 413);
+assert.equal(
+  (await uploadBatch([new Uint8Array(5 * 1024 * 1024)])).status,
+  413,
+);
+assert.equal(
+  (await uploadBlob(sha256(firstContent), firstContent)).status,
+  201,
+);
+
+// Files that are already stored, or sent twice, do no harm.
+const batchContents = [firstContent, ...otherContents, ...otherContents];
+const batchUpload = await uploadBatch(batchContents);
+assert.equal(batchUpload.status, 201);
+assert.deepEqual((await batchUpload.json()).sha256s, batchContents.map(sha256));
 
 const sitePublish = await sendSite('/api/sites', {
   files: siteFiles,
