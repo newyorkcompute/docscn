@@ -2,7 +2,7 @@ import { headers } from 'next/headers';
 import Link from 'next/link';
 import { getNotificationPreferences, listApiKeys } from '@docscn/db';
 import { Button, Card, Shell } from '@docscn/ui';
-import { auth } from '../../lib/auth';
+import { getAuth } from '../../lib/auth';
 import { canSendEmail } from '../../lib/mailer';
 import { getServerSession } from '../../lib/session';
 import { getEnabledSocialProviders } from '../../lib/social-sign-in';
@@ -29,7 +29,7 @@ export default async function SettingsPage({
   const socialProviders = getEnabledSocialProviders();
   const accounts =
     session && socialProviders.length
-      ? await auth.api.listUserAccounts({ headers: await headers() })
+      ? await getAuth().api.listUserAccounts({ headers: await headers() })
       : [];
 
   return (
