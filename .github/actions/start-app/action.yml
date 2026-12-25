@@ -1,0 +1,32 @@
+name: Start app
+description: Install dependencies, then start Postgres, storage, and the dev server (requires checkout first)
+
+runs:
+  using: composite
+  steps:
+    # Runs while dependencies are restored. `setup:local` pulls whatever is missing.
+    - name: Start pulling service images
+      run: docker compose pull --quiet postgres storage > /tmp/docker-pull.log 2>&1 &
+      shell: bash
+
+    - name: Set up workspace
+      uses: ./.github/actions/setup-node-nx
+
+    - name: Prepare persistent local stack
+      run: npm run setup:local
+      shell: bash
+
+    - name: Start web app
+      run: |
+        npm run dev:persistent > /tmp/docscn-dev.log 2>&1 &
+        for attempt in $(seq 1 60); do
+          if curl -sf http://localhost:3000 > /dev/null; then
+            echo "Web app ready"
+            exit 0
+          fi
+          sleep 2
+        done
+        echo "Web app failed to start"
+        cat /tmp/docscn-dev.log
+        exit 1
+      shell: bash
