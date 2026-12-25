@@ -1,0 +1,31 @@
+{
+  "name": "sites",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/sites/src",
+  "projectType": "library",
+  "tags": [],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/packages/sites",
+        "main": "packages/sites/src/index.ts",
+        "tsConfig": "packages/sites/tsconfig.lib.json",
+        "assets": ["packages/sites/*.md"]
+      }
+    },
+    "unit": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/scripts/sites-unit.mjs"
+      ],
+      "options": {
+        "command": "node scripts/sites-unit.mjs"
+      }
+    }
+  }
+}

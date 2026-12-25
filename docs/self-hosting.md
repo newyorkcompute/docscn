@@ -144,6 +144,9 @@ Copy `.env.example` to your deployment environment and set every value below.
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | no | Turns on GitHub sign-in. See [GitHub and Google sign-in](#github-and-google-sign-in) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Turns on Google sign-in |
 
+`DOCSCN_SITE_STORAGE_LIMIT_MB` limits how much each account can store for docs
+sites. It defaults to 500.
+
 † Needed for private sharing and password reset. See [Email](#email).
 
 \* All five `S3_*` variables must be set together. If any are missing, revision
@@ -197,6 +200,8 @@ docscn stores revision HTML at keys like:
 ```text
 artifacts/{artifactId}/revisions/{revisionId}.html
 ```
+
+Files that belong to docs sites use `site-blobs/{blobId}`.
 
 Create a bucket and credentials with read/write access. Compatible providers
 include:

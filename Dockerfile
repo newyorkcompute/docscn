@@ -11,6 +11,7 @@ COPY packages/config/package.json packages/config/
 COPY packages/db/package.json packages/db/
 COPY packages/mcp/package.json packages/mcp/
 COPY packages/sdk/package.json packages/sdk/
+COPY packages/sites/package.json packages/sites/
 COPY packages/storage/package.json packages/storage/
 COPY packages/ui/package.json packages/ui/
 RUN npm ci --no-audit --no-fund

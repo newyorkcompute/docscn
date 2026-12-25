@@ -11,7 +11,9 @@ export interface ArtifactObjectRef {
 }
 
 export interface ArtifactStorage {
-  deleteHtml(key: string): Promise<void>;
+  getBytes(key: string): Promise<Uint8Array>;
+  putBytes(key: string, bytes: Uint8Array): Promise<void>;
+  deleteObject(key: string): Promise<void>;
   getHtml(key: string): Promise<string>;
   putHtml(input: {
     artifactId: string;
@@ -67,15 +69,30 @@ function revisionKey(artifactId: string, revisionId: string) {
 }
 
 function createBucketStorage(bucket: ObjectBucket): ArtifactStorage {
+  async function getObject(key: string) {
+    const object = await bucket.get(key);
+
+    if (!object) {
+      throw new Error(`Artifact object ${key} was not found.`);
+    }
+
+    return object;
+  }
+
   return {
+    async getBytes(key) {
+      return new Uint8Array(await (await getObject(key)).arrayBuffer());
+    },
+    async putBytes(key, bytes) {
+      await bucket.put(key, bytes, {
+        httpMetadata: { contentType: 'application/octet-stream' },
+      });
+    },
+    async deleteObject(key) {
+      await bucket.delete(key);
+    },
     async getHtml(key) {
-      const object = await bucket.get(key);
-
-      if (!object) {
-        throw new Error(`Artifact object ${key} was not found.`);
-      }
-
-      return object.text();
+      return (await getObject(key)).text();
     },
     async putHtml({ artifactId, revisionId, html }) {
       const key = revisionKey(artifactId, revisionId);
@@ -85,9 +102,6 @@ function createBucketStorage(bucket: ObjectBucket): ArtifactStorage {
       });
 
       return { key };
-    },
-    async deleteHtml(key) {
-      await bucket.delete(key);
     },
   };
 }
@@ -115,12 +129,28 @@ export function getArtifactStorage(): ArtifactStorage | undefined {
     const s3 = createS3Client(config);
 
     storageClient = {
-      async deleteHtml(key: string) {
+      async getBytes(key) {
+        const response = await s3.send(
+          new GetObjectCommand({ Bucket: config.bucket, Key: key }),
+        );
+
+        return response.Body
+          ? response.Body.transformToByteArray()
+          : new Uint8Array();
+      },
+      async putBytes(key, bytes) {
         await s3.send(
-          new DeleteObjectCommand({
+          new PutObjectCommand({
             Bucket: config.bucket,
             Key: key,
+            Body: bytes,
+            ContentType: 'application/octet-stream',
           }),
+        );
+      },
+      async deleteObject(key) {
+        await s3.send(
+          new DeleteObjectCommand({ Bucket: config.bucket, Key: key }),
         );
       },
       async getHtml(key: string) {

@@ -1,9 +1,12 @@
 /** The part of Cloudflare's R2 bucket API that docscn uses. */
 export interface ObjectBucket {
-  get(key: string): Promise<{ text(): Promise<string> } | null>;
+  get(key: string): Promise<{
+    text(): Promise<string>;
+    arrayBuffer(): Promise<ArrayBuffer>;
+  } | null>;
   put(
     key: string,
-    value: string,
+    value: string | Uint8Array,
     options?: { httpMetadata?: { contentType?: string } },
   ): Promise<unknown>;
   delete(key: string): Promise<void>;
