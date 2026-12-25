@@ -55,6 +55,7 @@ const runtimeCliDeviceLogins: Array<
   typeof cliDeviceLogins.$inferSelect & { deviceCode: string }
 > = [];
 const apiKeyTokenPrefix = 'docscn_sk_';
+const lastUsedPrecisionMs = 60 * 1000;
 const cliLoginTtlMs = 10 * 60 * 1000;
 const cliLoginIntervalSeconds = 2;
 const claimTokenPrefix = 'docscn_claim_';
@@ -553,34 +554,42 @@ export async function verifyApiKey(
     return undefined;
   }
 
-  const rows = await getDb()
-    .select()
+  const [row] = await getDb()
+    .select({
+      apiKeyId: apiKeys.id,
+      userId: apiKeys.userId,
+      name: apiKeys.name,
+      lastUsedAt: apiKeys.lastUsedAt,
+      revokedAt: apiKeys.revokedAt,
+      email: user.email,
+      emailVerified: user.emailVerified,
+    })
     .from(apiKeys)
+    .innerJoin(user, eq(user.id, apiKeys.userId))
     .where(eq(apiKeys.keyHash, hashApiKey(token)))
     .limit(1);
-  const row = rows[0];
 
   if (!row || row.revokedAt) {
     return undefined;
   }
 
-  await getDb()
-    .update(apiKeys)
-    .set({ lastUsedAt: new Date().toISOString() })
-    .where(eq(apiKeys.id, row.id));
-
-  const [owner] = await getDb()
-    .select({ email: user.email, emailVerified: user.emailVerified })
-    .from(user)
-    .where(eq(user.id, row.userId))
-    .limit(1);
+  // A busy agent would otherwise write to its key on every request.
+  if (
+    !row.lastUsedAt ||
+    Date.now() - Date.parse(row.lastUsedAt) > lastUsedPrecisionMs
+  ) {
+    await getDb()
+      .update(apiKeys)
+      .set({ lastUsedAt: new Date().toISOString() })
+      .where(eq(apiKeys.id, row.apiKeyId));
+  }
 
   return {
-    apiKeyId: row.id,
+    apiKeyId: row.apiKeyId,
     userId: row.userId,
     name: row.name,
-    email: owner?.email,
-    emailVerified: owner?.emailVerified ?? false,
+    email: row.email,
+    emailVerified: row.emailVerified,
   };
 }
 
