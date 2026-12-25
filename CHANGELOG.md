@@ -9,16 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Docker image and `selfhost/compose.yml`, which run docscn with Postgres and
+  storage through one `docker compose up -d`, with optional automatic HTTPS
+- `GET /api/health` for uptime checks
 - Email verification through any SMTP provider (`SMTP_URL`, `EMAIL_FROM`)
 - Inbox with comments, replies, `@name` mentions, and agent updates, plus emails
   when SMTP is configured
 - Send review comments to an agent from the page or with `@agent`, and follow
   its status. Agents pick them up through MCP or `docscn handoff watch`
+- Production deployments on Vercel apply pending database migrations. Set
+  `DOCSCN_MIGRATE_ON_DEPLOY=false` to keep running them yourself
+- Owners can rename and delete artifacts from the dashboard, the artifact page,
+  and the API. Renaming keeps the URL
+- Password reset by email. A reset signs out every session and revokes the
+  account's API keys
+- Optional GitHub and Google sign-in, and a Connected accounts section in
+  Settings. Each provider appears once its client ID and secret are set
 
 ### Changed
 
-- **Action needed:** run `npm run db:migrate` for the new notification and
-  handoff tables
+- **Action needed:** the notification and handoff tables need a migration. Run
+  `npm run db:migrate` unless your deployment applies migrations itself
 - **Action needed:** private artifacts shared by email now open only for
   accounts with a verified email. Configure SMTP, or set
   `DOCSCN_REQUIRE_EMAIL_VERIFICATION=false` on a closed instance
@@ -27,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Sign-in did not work on a production build served over plain HTTP, such as on
+  a local network
 - Submitting a revision could resolve review threads on other artifacts
 - Artifacts could not load `data:` images, CDN scripts, or web fonts
 - Using the text or element comment tools reloaded the artifact

@@ -1278,8 +1278,8 @@
       },
       "patch": {
         "tags": ["Artifacts"],
-        "summary": "Update artifact visibility",
-        "description": "Only the artifact owner can change general access.",
+        "summary": "Rename an artifact or change its visibility",
+        "description": "Only the artifact owner can do this. Renaming keeps the slug and URL.",
         "security": [
           {
             "bearerAuth": []
@@ -1301,8 +1301,13 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["visibility"],
+                "minProperties": 1,
                 "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
                   "visibility": {
                     "$ref": "#/components/schemas/ArtifactVisibility"
                   }
@@ -1349,7 +1354,75 @@
             }
           },
           "403": {
-            "description": "Only the artifact owner can update visibility",
+            "description": "Only the artifact owner can update it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Artifact not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Artifacts"],
+        "summary": "Permanently delete an artifact",
+        "description": "Deletes the artifact with its revisions, review threads, and shares. Only the artifact owner can do this, and it cannot be undone.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "artifactIdOrSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Artifact deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the artifact owner can delete it",
             "content": {
               "application/json": {
                 "schema": {

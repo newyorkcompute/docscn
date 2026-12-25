@@ -29,7 +29,7 @@ Focus: make docscn feel like a real hosting platform, not just a viewer.
 
 - [ ] Privacy-friendly artifact page view counts ([#1](https://github.com/newyorkcompute/docscn/issues/1))
 - [ ] Public artifact discovery improvements
-- [ ] OAuth providers (GitHub, Google)
+- [x] OAuth providers (GitHub, Google)
 - [ ] Team / org ownership for shared workspaces
 - [x] MCP tools built on the existing SDK contracts
 - [x] Agent feedback bundle API, CLI command, and OpenAPI spec
@@ -44,7 +44,8 @@ Focus: scale, automation, and operator ergonomics.
 - [ ] Webhooks for publish, review, and revision events
 - [ ] Audit log for artifact access and API key usage
 - [ ] Import/export for artifacts and review history
-- [ ] Helm chart or production Docker Compose stack for the full app
+- [x] Production Docker Compose stack for the full app
+- [ ] Helm chart
 
 ## How to influence the roadmap
 

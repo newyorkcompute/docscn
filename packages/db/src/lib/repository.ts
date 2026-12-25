@@ -249,6 +249,33 @@ async function readRevisionHtml(input: {
   }
 }
 
+/** The rows are already gone, so a storage failure is logged, not thrown. */
+async function deleteStoredHtml(keys: string[]) {
+  const storage = getArtifactStorage();
+
+  if (!keys.length) {
+    return;
+  }
+
+  if (!storage) {
+    console.error('Object storage is not configured. HTML was left at:', keys);
+    return;
+  }
+
+  const results = await Promise.allSettled(
+    keys.map((key) => storage.deleteHtml(key)),
+  );
+
+  results.forEach((result, index) => {
+    if (result.status === 'rejected') {
+      console.error(
+        `Could not delete artifact HTML at ${keys[index]}:`,
+        result.reason,
+      );
+    }
+  });
+}
+
 export function createActorFromName(
   name: string,
   role: Actor['role'] = 'human',
@@ -493,6 +520,31 @@ export async function revokeApiKey(input: {
     .limit(1);
 
   return rows[0] ? mapApiKeyRow(rows[0]) : undefined;
+}
+
+/**
+ * Revokes every API key and drops CLI logins that could still create one.
+ * Password resets use this so that whoever had the account loses access.
+ */
+export async function revokeAllApiAccess(userId: string) {
+  if (!isDatabaseConfigured()) {
+    return;
+  }
+
+  const db = getDb();
+
+  await db
+    .delete(cliDeviceLogins)
+    .where(
+      and(
+        eq(cliDeviceLogins.approvedUserId, userId),
+        isNull(cliDeviceLogins.consumedAt),
+      ),
+    );
+  await db
+    .update(apiKeys)
+    .set({ revokedAt: new Date().toISOString() })
+    .where(and(eq(apiKeys.userId, userId), isNull(apiKeys.revokedAt)));
 }
 
 export async function verifyApiKey(
@@ -1058,9 +1110,11 @@ export async function removeArtifactShare(input: {
   return deleted.length > 0;
 }
 
-export async function updateArtifactVisibility(input: {
+/** Renaming keeps the slug, so links to the artifact do not break. */
+export async function updateArtifact(input: {
   artifactId: string;
-  visibility: ArtifactVisibility;
+  title?: string;
+  visibility?: ArtifactVisibility;
 }): Promise<Artifact | undefined> {
   if (!isDatabaseConfigured()) {
     const artifact = runtimeArtifacts.find(
@@ -1071,13 +1125,15 @@ export async function updateArtifactVisibility(input: {
       return undefined;
     }
 
-    artifact.metadata.visibility = input.visibility;
+    artifact.metadata.title = input.title ?? artifact.metadata.title;
+    artifact.metadata.visibility =
+      input.visibility ?? artifact.metadata.visibility;
     return artifact;
   }
 
   await getDb()
     .update(artifacts)
-    .set({ visibility: input.visibility })
+    .set({ title: input.title, visibility: input.visibility })
     .where(eq(artifacts.id, input.artifactId));
 
   const [artifactRow] = await getDb()
@@ -1096,6 +1152,63 @@ export async function updateArtifactVisibility(input: {
     .where(eq(artifactRevisions.artifactId, input.artifactId));
 
   return (await mapArtifactRows([artifactRow], revisionRows))[0];
+}
+
+function removeWhere<T>(items: T[], matches: (item: T) => boolean) {
+  for (let index = items.length - 1; index >= 0; index -= 1) {
+    if (matches(items[index] as T)) {
+      items.splice(index, 1);
+    }
+  }
+}
+
+/** Permanently deletes an artifact with its revisions, reviews, and shares. */
+export async function deleteArtifact(artifactId: string): Promise<boolean> {
+  if (!isDatabaseConfigured()) {
+    const exists = runtimeArtifacts.some(({ id }) => id === artifactId);
+
+    removeWhere(runtimeArtifacts, ({ id }) => id === artifactId);
+    removeWhere(runtimeThreads, (thread) => thread.artifactId === artifactId);
+    removeWhere(
+      runtimeArtifactClaims,
+      (claim) => claim.artifactId === artifactId,
+    );
+    removeWhere(
+      runtimeArtifactShares,
+      (share) => share.artifactId === artifactId,
+    );
+    return exists;
+  }
+
+  const deleted = await getDb().transaction(async (tx) => {
+    // Lock the artifact so a simultaneous revision cannot add a key we miss.
+    const [artifact] = await tx
+      .select({ id: artifacts.id })
+      .from(artifacts)
+      .where(eq(artifacts.id, artifactId))
+      .for('update');
+
+    if (!artifact) {
+      return undefined;
+    }
+
+    const revisions = await tx
+      .select({ htmlObjectKey: artifactRevisions.htmlObjectKey })
+      .from(artifactRevisions)
+      .where(eq(artifactRevisions.artifactId, artifactId));
+
+    await tx.delete(artifacts).where(eq(artifacts.id, artifactId));
+    return revisions;
+  });
+
+  if (!deleted) {
+    return false;
+  }
+
+  await deleteStoredHtml(
+    deleted.flatMap(({ htmlObjectKey }) => htmlObjectKey ?? []),
+  );
+  return true;
 }
 
 export async function listReviewThreads(

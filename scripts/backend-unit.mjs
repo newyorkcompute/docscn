@@ -70,6 +70,29 @@ async function markEmailVerified(emailAddress) {
   }
 }
 
+async function getPasswordResetToken(emailAddress) {
+  const databaseUrl = await getDatabaseUrl();
+
+  assert.ok(databaseUrl, 'DATABASE_URL is required to read reset tokens.');
+
+  const sql = postgres(databaseUrl, { max: 1 });
+
+  try {
+    const [row] = await sql`
+      SELECT identifier FROM verification
+      WHERE identifier LIKE 'reset-password:%'
+        AND value = (SELECT id FROM "user" WHERE email = ${emailAddress})
+      ORDER BY created_at DESC
+      LIMIT 1
+    `;
+
+    assert.ok(row, 'No password reset token was created.');
+    return row.identifier.replace('reset-password:', '');
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
 async function expireArtifactClaim(artifactId) {
   const databaseUrl = await getDatabaseUrl();
 
@@ -1128,6 +1151,107 @@ for (const emailEnabled of [false, true]) {
 
 for (const path of ['/api/notifications', '/api/handoffs']) {
   assert.equal((await fetch(`${base}${path}`)).status, 401);
+}
+
+const renamed = await jsonFetch(`/api/artifacts/${artifactSlug}`, {
+  method: 'PATCH',
+  headers: authHeaders(apiKey),
+  body: JSON.stringify({ title: '  Renamed artifact  ' }),
+});
+assert.equal(renamed.payload.artifact.metadata.title, 'Renamed artifact');
+assert.equal(renamed.payload.artifact.metadata.visibility, 'private');
+assert.equal(renamed.payload.artifact.slug, artifactSlug);
+
+for (const body of [{}, { title: '   ' }, { title: 'x'.repeat(201) }]) {
+  const invalidUpdate = await fetch(`${base}/api/artifacts/${artifactSlug}`, {
+    method: 'PATCH',
+    headers: authHeaders(apiKey),
+    body: JSON.stringify(body),
+  });
+  assert.equal(invalidUpdate.status, 400);
+}
+
+for (const [headers, status] of [
+  [authHeaders(invitedApiKey), 403],
+  [{ 'content-type': 'application/json' }, 401],
+]) {
+  for (const init of [
+    { method: 'PATCH', body: JSON.stringify({ title: 'Not yours' }) },
+    { method: 'DELETE' },
+  ]) {
+    const blocked = await fetch(`${base}/api/artifacts/${artifactSlug}`, {
+      ...init,
+      headers,
+    });
+    assert.equal(blocked.status, status);
+  }
+}
+
+await jsonFetch(`/api/artifacts/${artifactSlug}`, {
+  method: 'DELETE',
+  headers: authHeaders(apiKey),
+});
+const deletedArtifact = await fetch(`${base}/api/artifacts/${artifactSlug}`, {
+  headers: authHeaders(apiKey),
+});
+assert.equal(deletedArtifact.status, 404);
+const outsiderArtifactAfterDelete = await jsonFetch(
+  `/api/artifacts/${outsiderArtifact.payload.result.slug}`,
+  { headers: authHeaders(invitedApiKey) },
+);
+assert.equal(outsiderArtifactAfterDelete.payload.artifact.revisions.length, 2);
+
+const newPassword = 'backend-api-new-password';
+await jsonFetch('/api/auth/request-password-reset', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', origin: base },
+  body: JSON.stringify({ email }),
+});
+const resetToken = await getPasswordResetToken(email);
+// A login that was approved before the reset must not create a key after it.
+const pendingLogin = await jsonFetch('/api/cli/auth/start', { method: 'POST' });
+await jsonFetch('/api/cli/auth/approve', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', cookie },
+  body: JSON.stringify({ userCode: pendingLogin.payload.userCode }),
+});
+await jsonFetch('/api/auth/reset-password', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', origin: base },
+  body: JSON.stringify({ newPassword, token: resetToken }),
+});
+const reusedResetToken = await fetch(`${base}/api/auth/reset-password`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', origin: base },
+  body: JSON.stringify({ newPassword: password, token: resetToken }),
+});
+assert.equal(reusedResetToken.status, 400);
+
+const [oldKey, oldSession, oldLogin, otherKey] = await Promise.all([
+  fetch(`${base}/api/me`, { headers: authHeaders(apiKey) }),
+  fetch(`${base}/api/me`, { headers: { cookie } }),
+  fetch(`${base}/api/cli/auth/poll`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ deviceCode: pendingLogin.payload.deviceCode }),
+  }),
+  fetch(`${base}/api/me`, { headers: authHeaders(invitedApiKey) }),
+]);
+assert.equal(oldKey.status, 401);
+assert.equal(oldSession.status, 401);
+assert.equal((await oldLogin.json()).token, undefined);
+assert.equal(otherKey.status, 200);
+
+for (const [candidate, status] of [
+  [password, 401],
+  [newPassword, 200],
+]) {
+  const signIn = await fetch(`${base}/api/auth/sign-in/email`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: base },
+    body: JSON.stringify({ email, password: candidate }),
+  });
+  assert.equal(signIn.status, status);
 }
 
 const openApi = await jsonFetch('/openapi.json');
