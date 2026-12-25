@@ -164,6 +164,7 @@ npm run dev:persistent
 npm run doctor
 npm run test:backend
 npm run test:mcp:integration
+npm run test:migrations
 npm run smoke:agent
 ```
 

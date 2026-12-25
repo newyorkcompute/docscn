@@ -14,6 +14,7 @@ import {
   MousePointer2,
   MessageSquareText,
   MoreVertical,
+  Settings2,
   Share2,
   Type,
   X,
@@ -40,6 +41,7 @@ import {
   type ArtifactAnnotationMode,
   type ArtifactViewportState,
 } from './artifact-frame';
+import { ArtifactSettingsDialog } from './artifact-settings-dialog';
 import { ShareDialog } from './share-dialog';
 import { ThemeToggle } from './theme-toggle';
 
@@ -259,6 +261,7 @@ export function ArtifactWorkspace({
     useState<ArtifactAnnotationMode>('idle');
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [showCommentPins, setShowCommentPins] = useState(true);
   const [viewportRequestId, setViewportRequestId] = useState(0);
   const [artifactViewport, setArtifactViewport] =
@@ -940,6 +943,28 @@ export function ArtifactWorkspace({
             </Button>
           </ToolbarTip>
         ) : null}
+        {canRevise ? (
+          <ToolbarTip align="right" label="Rename or delete">
+            <Button
+              aria-label="Open artifact settings"
+              className={cn(
+                'h-9 rounded-full px-3 text-white hover:bg-white/10 hover:text-white',
+                isSettingsOpen && 'bg-white/15',
+              )}
+              size="sm"
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setAnnotationMode('idle');
+                setActiveThreadPopoverId(undefined);
+                setActiveThreadMenuId(undefined);
+                setIsSettingsOpen(true);
+              }}
+            >
+              <Settings2 className="h-[18px] w-[18px]" />
+            </Button>
+          </ToolbarTip>
+        ) : null}
         <ToolbarTip align="right" label="Theme">
           <ThemeToggle
             className="h-9 rounded-full px-3 text-white hover:bg-white/10 hover:text-white"
@@ -996,6 +1021,16 @@ export function ArtifactWorkspace({
             router.refresh();
           }}
           onClose={() => setIsShareOpen(false)}
+        />
+      ) : null}
+
+      {isSettingsOpen ? (
+        <ArtifactSettingsDialog
+          artifactId={artifact.id}
+          artifactTitle={artifact.metadata.title}
+          onClose={() => setIsSettingsOpen(false)}
+          onDeleted={() => router.push('/dashboard')}
+          onRenamed={() => router.refresh()}
         />
       ) : null}
 

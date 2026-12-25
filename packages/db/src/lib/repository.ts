@@ -1,5 +1,15 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { and, count, desc, eq, inArray, isNull, max, or } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  max,
+  notExists,
+  or,
+} from 'drizzle-orm';
 import type {
   Actor,
   ApiKey,
@@ -39,6 +49,8 @@ import {
   cliDeviceLogins,
   reviewComments,
   reviewThreads,
+  siteBlobs,
+  siteFiles,
   user,
 } from './schema';
 import {
@@ -246,6 +258,36 @@ async function readRevisionHtml(input: {
   } catch {
     return input.html;
   }
+}
+
+/** The rows are already gone, so a storage failure is logged, not thrown. */
+async function deleteStoredObjects(keys: string[]) {
+  const storage = getArtifactStorage();
+
+  if (!keys.length) {
+    return;
+  }
+
+  if (!storage) {
+    console.error(
+      'Object storage is not configured. Files were left at:',
+      keys,
+    );
+    return;
+  }
+
+  const results = await Promise.allSettled(
+    keys.map((key) => storage.deleteObject(key)),
+  );
+
+  results.forEach((result, index) => {
+    if (result.status === 'rejected') {
+      console.error(
+        `Could not delete the stored file at ${keys[index]}:`,
+        result.reason,
+      );
+    }
+  });
 }
 
 export function createActorFromName(
@@ -492,6 +534,31 @@ export async function revokeApiKey(input: {
     .limit(1);
 
   return rows[0] ? mapApiKeyRow(rows[0]) : undefined;
+}
+
+/**
+ * Revokes every API key and drops CLI logins that could still create one.
+ * Password resets use this so that whoever had the account loses access.
+ */
+export async function revokeAllApiAccess(userId: string) {
+  if (!isDatabaseConfigured()) {
+    return;
+  }
+
+  const db = getDb();
+
+  await db
+    .delete(cliDeviceLogins)
+    .where(
+      and(
+        eq(cliDeviceLogins.approvedUserId, userId),
+        isNull(cliDeviceLogins.consumedAt),
+      ),
+    );
+  await db
+    .update(apiKeys)
+    .set({ revokedAt: new Date().toISOString() })
+    .where(and(eq(apiKeys.userId, userId), isNull(apiKeys.revokedAt)));
 }
 
 export async function verifyApiKey(
@@ -1057,9 +1124,11 @@ export async function removeArtifactShare(input: {
   return deleted.length > 0;
 }
 
-export async function updateArtifactVisibility(input: {
+/** Renaming keeps the slug, so links to the artifact do not break. */
+export async function updateArtifact(input: {
   artifactId: string;
-  visibility: ArtifactVisibility;
+  title?: string;
+  visibility?: ArtifactVisibility;
 }): Promise<Artifact | undefined> {
   if (!isDatabaseConfigured()) {
     const artifact = runtimeArtifacts.find(
@@ -1070,13 +1139,15 @@ export async function updateArtifactVisibility(input: {
       return undefined;
     }
 
-    artifact.metadata.visibility = input.visibility;
+    artifact.metadata.title = input.title ?? artifact.metadata.title;
+    artifact.metadata.visibility =
+      input.visibility ?? artifact.metadata.visibility;
     return artifact;
   }
 
   await getDb()
     .update(artifacts)
-    .set({ visibility: input.visibility })
+    .set({ title: input.title, visibility: input.visibility })
     .where(eq(artifacts.id, input.artifactId));
 
   const [artifactRow] = await getDb()
@@ -1095,6 +1166,95 @@ export async function updateArtifactVisibility(input: {
     .where(eq(artifactRevisions.artifactId, input.artifactId));
 
   return (await mapArtifactRows([artifactRow], revisionRows))[0];
+}
+
+function removeWhere<T>(items: T[], matches: (item: T) => boolean) {
+  for (let index = items.length - 1; index >= 0; index -= 1) {
+    if (matches(items[index] as T)) {
+      items.splice(index, 1);
+    }
+  }
+}
+
+/** Permanently deletes an artifact with its revisions, reviews, and shares. */
+export async function deleteArtifact(artifactId: string): Promise<boolean> {
+  if (!isDatabaseConfigured()) {
+    const exists = runtimeArtifacts.some(({ id }) => id === artifactId);
+
+    removeWhere(runtimeArtifacts, ({ id }) => id === artifactId);
+    removeWhere(runtimeThreads, (thread) => thread.artifactId === artifactId);
+    removeWhere(
+      runtimeArtifactClaims,
+      (claim) => claim.artifactId === artifactId,
+    );
+    removeWhere(
+      runtimeArtifactShares,
+      (share) => share.artifactId === artifactId,
+    );
+    return exists;
+  }
+
+  const deleted = await getDb().transaction(async (tx) => {
+    // Lock the artifact so a simultaneous revision cannot add a key we miss.
+    const [artifact] = await tx
+      .select({ id: artifacts.id })
+      .from(artifacts)
+      .where(eq(artifacts.id, artifactId))
+      .for('update');
+
+    if (!artifact) {
+      return undefined;
+    }
+
+    const revisions = await tx
+      .select({ htmlObjectKey: artifactRevisions.htmlObjectKey })
+      .from(artifactRevisions)
+      .where(eq(artifactRevisions.artifactId, artifactId));
+
+    const blobs = await tx
+      .selectDistinct({ id: siteFiles.blobId })
+      .from(siteFiles)
+      .innerJoin(
+        artifactRevisions,
+        eq(artifactRevisions.id, siteFiles.revisionId),
+      )
+      .where(eq(artifactRevisions.artifactId, artifactId));
+
+    await tx.delete(artifacts).where(eq(artifacts.id, artifactId));
+
+    // The owner's other docs sites may use the same files.
+    const deletedBlobs = blobs.length
+      ? await tx
+          .delete(siteBlobs)
+          .where(
+            and(
+              inArray(
+                siteBlobs.id,
+                blobs.map((blob) => blob.id),
+              ),
+              notExists(
+                tx
+                  .select({ id: siteFiles.blobId })
+                  .from(siteFiles)
+                  .where(eq(siteFiles.blobId, siteBlobs.id)),
+              ),
+            ),
+          )
+          .returning({ objectKey: siteBlobs.objectKey })
+      : [];
+
+    return [
+      ...revisions.map((revision) => revision.htmlObjectKey),
+      ...deletedBlobs.map((blob) => blob.objectKey),
+    ].filter((key) => key !== null);
+  });
+
+  if (!deleted) {
+    return false;
+  }
+
+  await deleteStoredObjects(deleted);
+  return true;
 }
 
 export async function listReviewThreads(

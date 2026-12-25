@@ -126,9 +126,22 @@ npm run typecheck
 npm run format
 ```
 
-## Self-hosted quick start
+## Self-hosting
 
-For local development with Docker Postgres and S3-compatible storage:
+Run your own docscn, with Postgres and storage included. You need Docker:
+
+```bash
+mkdir docscn && cd docscn
+curl -fsSLO https://raw.githubusercontent.com/newyorkcompute/docscn/main/selfhost/compose.yml
+docker compose up -d
+```
+
+Open `http://localhost:3000`. See [docs/self-hosting.md](./docs/self-hosting.md)
+for a public domain with HTTPS, email, updates, and backups.
+
+## Local development with Postgres and storage
+
+To work on docscn with Docker Postgres and S3-compatible storage:
 
 ```bash
 npm install
@@ -159,8 +172,6 @@ npm run db:studio      # open Drizzle Studio using .env.local
 npm run dev:persistent # run Next.js with .env.local loaded explicitly
 ```
 
-For production deployment, see [docs/self-hosting.md](./docs/self-hosting.md).
-
 docscn is designed to run locally with replaceable open-source infrastructure:
 Postgres for metadata, S3-compatible storage for artifact HTML, and Better
 Auth for sessions. The app is safe to run without configured services: if
@@ -185,8 +196,8 @@ The core stack is intentionally OSS-friendly and provider-portable:
 
 - **App/runtime:** Next.js, React, Tailwind CSS, Nx, and shadcn-inspired local UI
   primitives.
-- **Auth:** Better Auth with local Postgres tables. OAuth providers can be added
-  later without changing artifact ownership.
+- **Auth:** Better Auth with local Postgres tables. GitHub and Google
+  sign-in turn on when their credentials are set.
 - **Database:** Postgres via Drizzle ORM. Local Docker Postgres works the same
   way as Neon, Supabase, RDS, or another Postgres-compatible host.
 - **Object storage:** S3-compatible adapter. Local VersityGW can be swapped for
@@ -209,7 +220,7 @@ Copy `.env.example` to `.env.local` when wiring real services.
 - Public template library (Thariq Shihipar HTML-effectiveness collection) with
   CLI `template list` / `template get` and a `/templates` browser.
 - Dashboard with AI-native artifact examples and a getting-started empty state.
-- Better Auth email/password foundation with owner-aware artifact publishing.
+- Email/password sign-in, optional GitHub and Google sign-in, and owner-aware artifact publishing.
 - Anonymous unlisted publishing with automatic recovery for 90 days after
   sign-in, plus hashed API keys for owned agent and CLI publishing through
   `Authorization: Bearer`.
@@ -222,6 +233,7 @@ Copy `.env.example` to `.env.local` when wiring real services.
 - Artifact metadata: title, description, author/agent, date, visibility, source.
 - Visibility rules: public artifacts are listed, unlisted artifacts are direct
   link shareable, and private artifacts require ownership or an email invite.
+- Owners can rename an artifact without changing its URL, or delete it.
 - Review threads, revision history, and collaboration metadata around each artifact.
 - Figma-style comment pins over the artifact viewer for review context.
 - SDK contracts shaped for publish APIs, MCP tools, skills, and agents.

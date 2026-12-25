@@ -11,7 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Docs sites: `docscn publish <folder>` turns Markdown and images into a site
   with navigation and search. Needs the `0008_docs_sites` migration
+- Docker image and `selfhost/compose.yml`, which run docscn with Postgres and
+  storage through one `docker compose up -d`, with optional automatic HTTPS
+- `GET /api/health` for uptime checks
 - Email verification through any SMTP provider (`SMTP_URL`, `EMAIL_FROM`)
+- Production deployments on Vercel apply pending database migrations. Set
+  `DOCSCN_MIGRATE_ON_DEPLOY=false` to keep running them yourself
+- Owners can rename and delete artifacts from the dashboard, the artifact page,
+  and the API. Renaming keeps the URL
+- Password reset by email. A reset signs out every session and revokes the
+  account's API keys
+- Optional GitHub and Google sign-in, and a Connected accounts section in
+  Settings. Each provider appears once its client ID and secret are set
 
 ### Changed
 
@@ -23,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Sign-in did not work on a production build served over plain HTTP, such as on
+  a local network
 - Submitting a revision could resolve review threads on other artifacts
 - Artifacts could not load `data:` images, CDN scripts, or web fonts
 - Using the text or element comment tools reloaded the artifact

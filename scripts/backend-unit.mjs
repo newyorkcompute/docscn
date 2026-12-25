@@ -71,6 +71,29 @@ async function markEmailVerified(emailAddress) {
   }
 }
 
+async function getPasswordResetToken(emailAddress) {
+  const databaseUrl = await getDatabaseUrl();
+
+  assert.ok(databaseUrl, 'DATABASE_URL is required to read reset tokens.');
+
+  const sql = postgres(databaseUrl, { max: 1 });
+
+  try {
+    const [row] = await sql`
+      SELECT identifier FROM verification
+      WHERE identifier LIKE 'reset-password:%'
+        AND value = (SELECT id FROM "user" WHERE email = ${emailAddress})
+      ORDER BY created_at DESC
+      LIMIT 1
+    `;
+
+    assert.ok(row, 'No password reset token was created.');
+    return row.identifier.replace('reset-password:', '');
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
 async function expireArtifactClaim(artifactId) {
   const databaseUrl = await getDatabaseUrl();
 
@@ -791,6 +814,107 @@ const reopened = await jsonFetch(
 );
 assert.equal(reopened.payload.thread.status, 'open');
 
+const renamed = await jsonFetch(`/api/artifacts/${artifactSlug}`, {
+  method: 'PATCH',
+  headers: authHeaders(apiKey),
+  body: JSON.stringify({ title: '  Renamed artifact  ' }),
+});
+assert.equal(renamed.payload.artifact.metadata.title, 'Renamed artifact');
+assert.equal(renamed.payload.artifact.metadata.visibility, 'private');
+assert.equal(renamed.payload.artifact.slug, artifactSlug);
+
+for (const body of [{}, { title: '   ' }, { title: 'x'.repeat(201) }]) {
+  const invalidUpdate = await fetch(`${base}/api/artifacts/${artifactSlug}`, {
+    method: 'PATCH',
+    headers: authHeaders(apiKey),
+    body: JSON.stringify(body),
+  });
+  assert.equal(invalidUpdate.status, 400);
+}
+
+for (const [headers, status] of [
+  [authHeaders(invitedApiKey), 403],
+  [{ 'content-type': 'application/json' }, 401],
+]) {
+  for (const init of [
+    { method: 'PATCH', body: JSON.stringify({ title: 'Not yours' }) },
+    { method: 'DELETE' },
+  ]) {
+    const blocked = await fetch(`${base}/api/artifacts/${artifactSlug}`, {
+      ...init,
+      headers,
+    });
+    assert.equal(blocked.status, status);
+  }
+}
+
+await jsonFetch(`/api/artifacts/${artifactSlug}`, {
+  method: 'DELETE',
+  headers: authHeaders(apiKey),
+});
+const deletedArtifact = await fetch(`${base}/api/artifacts/${artifactSlug}`, {
+  headers: authHeaders(apiKey),
+});
+assert.equal(deletedArtifact.status, 404);
+const outsiderArtifactAfterDelete = await jsonFetch(
+  `/api/artifacts/${outsiderArtifact.payload.result.slug}`,
+  { headers: authHeaders(invitedApiKey) },
+);
+assert.equal(outsiderArtifactAfterDelete.payload.artifact.revisions.length, 2);
+
+const newPassword = 'backend-api-new-password';
+await jsonFetch('/api/auth/request-password-reset', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', origin: base },
+  body: JSON.stringify({ email }),
+});
+const resetToken = await getPasswordResetToken(email);
+// A login that was approved before the reset must not create a key after it.
+const pendingLogin = await jsonFetch('/api/cli/auth/start', { method: 'POST' });
+await jsonFetch('/api/cli/auth/approve', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', cookie },
+  body: JSON.stringify({ userCode: pendingLogin.payload.userCode }),
+});
+await jsonFetch('/api/auth/reset-password', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', origin: base },
+  body: JSON.stringify({ newPassword, token: resetToken }),
+});
+const reusedResetToken = await fetch(`${base}/api/auth/reset-password`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', origin: base },
+  body: JSON.stringify({ newPassword: password, token: resetToken }),
+});
+assert.equal(reusedResetToken.status, 400);
+
+const [oldKey, oldSession, oldLogin, otherKey] = await Promise.all([
+  fetch(`${base}/api/me`, { headers: authHeaders(apiKey) }),
+  fetch(`${base}/api/me`, { headers: { cookie } }),
+  fetch(`${base}/api/cli/auth/poll`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ deviceCode: pendingLogin.payload.deviceCode }),
+  }),
+  fetch(`${base}/api/me`, { headers: authHeaders(invitedApiKey) }),
+]);
+assert.equal(oldKey.status, 401);
+assert.equal(oldSession.status, 401);
+assert.equal((await oldLogin.json()).token, undefined);
+assert.equal(otherKey.status, 200);
+
+for (const [candidate, status] of [
+  [password, 401],
+  [newPassword, 200],
+]) {
+  const signIn = await fetch(`${base}/api/auth/sign-in/email`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: base },
+    body: JSON.stringify({ email, password: candidate }),
+  });
+  assert.equal(signIn.status, status);
+}
+
 const openApi = await jsonFetch('/openapi.json');
 assert.equal(openApi.payload.openapi, '3.1.0');
 assert.ok(openApi.payload.paths['/api/artifacts/{artifactIdOrSlug}/feedback']);
@@ -828,6 +952,10 @@ assert.match(frameCsp, /^sandbox allow-scripts allow-forms;/);
 assert.doesNotMatch(frameCsp, /allow-same-origin|default-src 'self'/);
 
 // Docs sites
+const siteCookie = await createSignedInCookie({
+  emailAddress: `backend-site-owner-${Date.now()}@docscn.local`,
+});
+const siteKey = await createApiKeyViaCliAuth(siteCookie);
 const siteSources = {
   'index.md': `# Site ${Date.now()}\n\n[Setup](guide/setup.md) [broken](nope.md) ![logo](logo.svg)`,
   'guide/setup.md': '# Setup\n\n## Install\n\nCalibrate the flux capacitor.',
@@ -840,13 +968,13 @@ const listSiteFiles = (sources) =>
     path,
     sha256: sha256(content),
   }));
-const sendSite = (path, body, key = apiKey) =>
+const sendSite = (path, body, key = siteKey) =>
   fetch(`${base}${path}`, {
     method: 'POST',
     headers: key ? authHeaders(key) : { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
-const uploadBlob = (hash, content, key = apiKey) =>
+const uploadBlob = (hash, content, key = siteKey) =>
   fetch(`${base}/api/site-blobs/${hash}`, {
     method: 'PUT',
     headers: key ? { authorization: `Bearer ${key}` } : {},
@@ -900,7 +1028,10 @@ assert.deepEqual(site.warnings, [
 ]);
 
 const readAsOwner = (path) =>
-  fetch(`${base}${path}`, { headers: { cookie }, redirect: 'manual' });
+  fetch(`${base}${path}`, {
+    headers: { cookie: siteCookie },
+    redirect: 'manual',
+  });
 const siteUrls = [
   site.url,
   `${site.url}/guide/setup`,
@@ -939,9 +1070,9 @@ for (const [from, to] of [
 const otherCookie = await createSignedInCookie({
   emailAddress: `backend-sites-${Date.now()}@docscn.local`,
 });
-const otherKey = await createApiKeyViaCliAuth(otherCookie);
+const otherSiteKey = await createApiKeyViaCliAuth(otherCookie);
 assert.equal(
-  (await sendSite('/api/sites', { files: siteFiles }, otherKey)).status,
+  (await sendSite('/api/sites', { files: siteFiles }, otherSiteKey)).status,
   409,
 );
 
@@ -956,7 +1087,7 @@ assert.equal(
     await sendSite(
       revisionPath,
       { files: changedFiles, summary: 'x' },
-      otherKey,
+      otherSiteKey,
     )
   ).status,
   404,
@@ -985,5 +1116,25 @@ const htmlRevision = await sendSite(`/api/artifacts/${site.slug}/revisions`, {
   authorName: 'x',
 });
 assert.equal(htmlRevision.status, 400);
+
+// Deleting a site keeps the files that another site still uses.
+const secondSite = await (
+  await sendSite('/api/sites', { files: changedFiles })
+).json();
+const deleteSite = (id) =>
+  fetch(`${base}/api/artifacts/${id}`, {
+    method: 'DELETE',
+    headers: authHeaders(siteKey),
+  });
+assert.equal((await deleteSite(site.artifactId)).status, 200);
+assert.equal((await readAsOwner(siteUrls[2])).status, 404);
+assert.equal((await readAsOwner(secondSite.result.url)).status, 200);
+const afterFirstDelete = await sendSite('/api/sites', { files: siteFiles });
+assert.deepEqual((await afterFirstDelete.json()).missing, [
+  siteFiles[1].sha256,
+]);
+assert.equal((await deleteSite(secondSite.result.artifactId)).status, 200);
+const afterLastDelete = await sendSite('/api/sites', { files: siteFiles });
+assert.equal((await afterLastDelete.json()).missing.length, siteFiles.length);
 
 console.log('backend api ok');

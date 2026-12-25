@@ -6,22 +6,33 @@ import { useRouter } from 'next/navigation';
 import { Button, Card, Shell } from '@docscn/ui';
 import { authClient } from '../lib/auth-client';
 import { sanitizeCallbackUrl } from '../lib/safe-callback-url';
+import {
+  getSocialSignInErrorMessage,
+  type SocialProvider,
+} from '../lib/social-sign-in';
+import { SocialProviderButton } from './social-provider-button';
 
 interface AuthFormProps {
   callbackURL?: string;
   mode: 'sign-in' | 'sign-up';
+  socialError?: string;
+  socialProviders: SocialProvider[];
 }
 
 export function AuthForm({
   callbackURL: callbackURLProp,
   mode,
+  socialError,
+  socialProviders,
 }: AuthFormProps) {
   const callbackURL = sanitizeCallbackUrl(callbackURLProp);
   const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    getSocialSignInErrorMessage(socialError) ?? null,
+  );
   const [isPending, setIsPending] = useState(false);
   const isSignUp = mode === 'sign-up';
 
@@ -75,9 +86,29 @@ export function AuthForm({
           {isSignUp ? 'Create your docscn account' : 'Sign in to docscn'}
         </h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Use email/password locally. OAuth and orgs can layer in later without
-          changing artifact ownership.
+          Publish pages, collect feedback, and open what people share with you.
         </p>
+
+        {socialProviders.length ? (
+          <>
+            <div className="mt-8 grid gap-3">
+              {socialProviders.map((provider) => (
+                <SocialProviderButton
+                  action="sign-in"
+                  callbackURL={callbackURL}
+                  errorCallbackURL={`/sign-in?callbackURL=${encodeURIComponent(callbackURL)}`}
+                  key={provider.id}
+                  provider={provider}
+                />
+              ))}
+            </div>
+            <div className="mt-6 flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
+              or use your email
+              <span className="h-px flex-1 bg-border" />
+            </div>
+          </>
+        ) : null}
 
         <form className="mt-8 grid gap-4" onSubmit={onSubmit}>
           {isSignUp ? (
@@ -113,6 +144,14 @@ export function AuthForm({
               value={password}
             />
           </label>
+          {isSignUp ? null : (
+            <Link
+              className="justify-self-start text-sm text-primary hover:underline"
+              href="/forgot-password"
+            >
+              Forgot password?
+            </Link>
+          )}
 
           {error ? (
             <p className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
