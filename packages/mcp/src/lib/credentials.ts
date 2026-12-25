@@ -32,12 +32,27 @@ export function getConfigPath() {
 }
 
 export async function readCliConfig(): Promise<DocscnCliConfig | undefined> {
+  const configPath = getConfigPath();
+  let text: string;
+
   try {
-    return JSON.parse(
-      await readFile(getConfigPath(), 'utf8'),
-    ) as DocscnCliConfig;
+    text = await readFile(configPath, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return undefined;
+    }
+
+    throw error;
+  }
+
+  try {
+    return JSON.parse(text) as DocscnCliConfig;
   } catch {
-    return undefined;
+    // Treating this as an empty config would let the next save erase the API
+    // key and recovery receipts. The parser's message can quote the key.
+    throw new Error(
+      `${configPath} is not valid JSON. Fix it, or move it away and run "docscn login" again.`,
+    );
   }
 }
 
@@ -64,12 +79,15 @@ export function findProfileForHost(
 }
 
 export async function resolveDocscnCredentials(): Promise<DocscnCredentials> {
-  const config = await readCliConfig();
+  const hasEnvCredentials =
+    process.env['DOCSCN_URL'] && process.env['DOCSCN_API_KEY'];
+  const config = hasEnvCredentials ? undefined : await readCliConfig();
   const baseUrl = normalizeHost(
     process.env['DOCSCN_URL'] ?? config?.defaultHost ?? 'http://localhost:3000',
   );
   const apiKey =
-    process.env['DOCSCN_API_KEY'] ?? findProfileForHost(config, baseUrl)?.apiKey;
+    process.env['DOCSCN_API_KEY'] ??
+    findProfileForHost(config, baseUrl)?.apiKey;
 
   return { apiKey, baseUrl };
 }

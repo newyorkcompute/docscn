@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -73,7 +74,13 @@ async function createApiKeyViaCliAuth(cookie) {
 
   await jsonFetch('/api/cli/auth/approve', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', cookie, origin: base },
+    headers: {
+      'content-type': 'application/json',
+      cookie,
+      origin: base,
+      // Approvals are limited per IP.
+      'x-forwarded-for': `cli-login-${randomUUID()}`,
+    },
     body: JSON.stringify({ userCode: start.payload.userCode.toLowerCase() }),
   });
 

@@ -10,22 +10,26 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Every job uses Ubuntu 24.04 so that they can share one node_modules cache.
+# Playwright 1.60 has no Chromium build for 26.04, which ubuntu-latest now uses.
 jobs:
   static-checks:
     name: Static checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       # `next build` uses NODE_ENV=production; real deploys must set this secret.
       BETTER_AUTH_SECRET: ci-github-actions-build-placeholder-32-chars-min
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up workspace
         uses: ./.github/actions/setup-node-nx
+        with:
+          save-dependencies: 'true'
 
       - name: Lint affected projects
         run: npm run ci:affected:lint -- --base="$NX_BASE" --head="$NX_HEAD"
@@ -44,11 +48,11 @@ jobs:
 
   unit-tests:
     name: Unit tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -60,7 +64,7 @@ jobs:
 
   unit-coverage:
     name: Unit coverage
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
@@ -68,7 +72,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -88,7 +92,7 @@ jobs:
 
       - name: Update PR coverage comment
         if: success()
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           script: |
             const fs = require('node:fs');
@@ -135,11 +139,11 @@ jobs:
 
   cloudflare-build:
     name: Cloudflare build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -152,41 +156,21 @@ jobs:
       - name: Bundle the Worker
         run: npx wrangler deploy --dry-run
 
-  integration-and-e2e:
-    name: Integration and E2E
-    # Playwright 1.60 has no Chromium build for Ubuntu 26.04, which ubuntu-latest now uses.
+  integration:
+    name: Integration
     runs-on: ubuntu-24.04
-    needs: [static-checks, unit-tests]
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Set up workspace
-        uses: ./.github/actions/setup-node-nx
-
-      - name: Prepare persistent local stack
-        run: npm run setup:local
+      - name: Start app
+        uses: ./.github/actions/start-app
 
       - name: Run migration tests
         run: npm run test:migrations
-
-      - name: Start web app
-        run: |
-          npm run dev:persistent > /tmp/docscn-dev.log 2>&1 &
-          echo $! > /tmp/docscn-dev.pid
-          for attempt in $(seq 1 60); do
-            if curl -sf http://localhost:3000 > /dev/null; then
-              echo "Web app ready"
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "Web app failed to start"
-          cat /tmp/docscn-dev.log
-          exit 1
 
       - name: Run backend API tests
         run: npm run test:backend
@@ -194,14 +178,28 @@ jobs:
       - name: Run MCP integration tests
         run: npm run test:mcp:integration
 
-      - name: Restore Playwright browsers
-        uses: actions/cache@v4
+  e2e:
+    name: E2E
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Start app
+        uses: ./.github/actions/start-app
+
+      - name: Restore Playwright browser
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-headless-${{ runner.os }}-${{ hashFiles('node_modules/playwright-core/browsers.json') }}
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+      # The runner image already has the system libraries that Chromium needs.
+      - name: Install Playwright browser
+        run: npx playwright install --only-shell chromium
 
       - name: Run Playwright E2E tests
         run: npm run test:e2e
@@ -214,9 +212,17 @@ jobs:
           path: playwright-report/
           if-no-files-found: ignore
 
-      - name: Stop web app
-        if: always()
-        run: |
-          if [ -f /tmp/docscn-dev.pid ]; then
-            kill "$(cat /tmp/docscn-dev.pid)" || true
-          fi
+  # The main branch ruleset requires this check by name. It must also run when a
+  # job above fails, because GitHub counts a skipped required check as passed.
+  integration-and-e2e:
+    name: Integration and E2E
+    needs: [integration, e2e]
+    if: always()
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Require both jobs to pass
+        run: test "$INTEGRATION" = success && test "$E2E" = success
+        env:
+          INTEGRATION: ${{ needs.integration.result }}
+          E2E: ${{ needs.e2e.result }}
