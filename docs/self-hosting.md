@@ -3,7 +3,7 @@
 This guide covers running docscn in production with
 [Docker](#quick-start-with-docker), [Vercel](#production-on-vercel),
 [Cloudflare Workers](#production-on-cloudflare), or any server with Node.js. For local development, see
-[CONTRIBUTING.md](../CONTRIBUTING.md).
+[CONTRIBUTING.md](https://github.com/newyorkcompute/docscn/blob/main/CONTRIBUTING.md).
 
 ## Quick start with Docker
 
@@ -521,7 +521,7 @@ artifacts with missing HTML if revisions were stored in S3.
 - Restrict database and bucket access to the app runtime only
 - Review artifact visibility defaults before exposing a public instance
 
-Report security issues privately through [SECURITY.md](../SECURITY.md).
+Report security issues privately through [SECURITY.md](https://github.com/newyorkcompute/docscn/blob/main/SECURITY.md).
 
 ## Troubleshooting
 
@@ -562,5 +562,5 @@ after the database is fully ready.
 ## Related docs
 
 - [Architecture](./architecture.md)
-- [Contributing](../CONTRIBUTING.md)
-- [Security policy](../SECURITY.md)
+- [Contributing](https://github.com/newyorkcompute/docscn/blob/main/CONTRIBUTING.md)
+- [Security policy](https://github.com/newyorkcompute/docscn/blob/main/SECURITY.md)
