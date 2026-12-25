@@ -33,7 +33,8 @@ docscn whoami
 
 ## Updating
 
-Installed release binaries can update themselves from GitHub Releases:
+Installed release binaries can update themselves from GitHub Releases. Version
+0.3.0 and older have no `update` command, so rerun the installer once instead:
 
 ```bash
 docscn update --check
@@ -45,7 +46,7 @@ docscn update
 or roll back, pass a tag or version:
 
 ```bash
-docscn update --version v0.3.0
+docscn update --version v0.4.0
 ```
 
 Defaults:
