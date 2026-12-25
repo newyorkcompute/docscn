@@ -12,6 +12,7 @@ import { getDb } from './client';
 import {
   createActorFromName,
   createPublishedArtifact,
+  deleteStoredObjects,
   insertNextRevision,
 } from './repository';
 import {
@@ -99,13 +100,10 @@ async function deleteUnusedSiteBlobs(ownerUserId: string) {
       ),
     )
     .returning({ objectKey: siteBlobs.objectKey });
-  const storage = getArtifactStorage();
 
-  for (const { objectKey } of deleted) {
-    if (storage && objectKey) {
-      await storage.deleteObject(objectKey);
-    }
-  }
+  await deleteStoredObjects(
+    deleted.flatMap(({ objectKey }) => (objectKey ? [objectKey] : [])),
+  );
 }
 
 async function forEachConcurrently<T>(
