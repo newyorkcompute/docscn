@@ -16,6 +16,7 @@ import {
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from './mailer';
+import { getSocialAuthOptions } from './social-sign-in';
 
 const localDevSecret =
   'docscn-local-development-secret-change-before-production';
@@ -44,14 +45,18 @@ function resolveAuthSecret() {
   );
 }
 
-const isProduction = process.env.NODE_ENV === 'production';
+// Browsers drop `Secure` cookies on plain HTTP, such as a self-hosted instance
+// on a local network.
+const useSecureCookies =
+  process.env.NODE_ENV === 'production' &&
+  !getAppOrigin().startsWith('http://');
 
 export const auth = betterAuth({
   baseURL: getAppOrigin(),
   secret: resolveAuthSecret(),
   advanced: {
     defaultCookieAttributes: {
-      secure: isProduction,
+      secure: useSecureCookies,
       sameSite: 'lax',
     },
   },
@@ -66,6 +71,10 @@ export const auth = betterAuth({
         },
       })
     : undefined,
+  ...getSocialAuthOptions(),
+  onAPIError: {
+    errorURL: new URL('/sign-in', getAppOrigin()).toString(),
+  },
   emailAndPassword: {
     enabled: true,
     // Without email, Better Auth rejects the request instead of claiming that
