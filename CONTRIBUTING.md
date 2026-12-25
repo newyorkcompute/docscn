@@ -184,8 +184,9 @@ Open a PR against `main` and fill out
 
 CI runs its jobs at the same time on pull requests: static checks (affected
 lint/build, formatting, OpenAPI sync), affected unit tests, unit coverage, a
-Cloudflare build, and integration with Playwright E2E (Postgres, S3 storage, dev
-server, API/MCP tests, then browser tests).
+Cloudflare build, integration tests (migrations, API, MCP), and Playwright E2E.
+The last two each start their own Postgres, S3 storage, and dev server, and the
+required "Integration and E2E" check passes when both do.
 
 Caching in [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
 

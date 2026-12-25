@@ -154,8 +154,30 @@ jobs:
       - name: Bundle the Worker
         run: npx wrangler deploy --dry-run
 
-  integration-and-e2e:
-    name: Integration and E2E
+  integration:
+    name: Integration
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Start app
+        uses: ./.github/actions/start-app
+
+      - name: Run migration tests
+        run: npm run test:migrations
+
+      - name: Run backend API tests
+        run: npm run test:backend
+
+      - name: Run MCP integration tests
+        run: npm run test:mcp:integration
+
+  e2e:
+    name: E2E
     # Playwright 1.60 has no Chromium build for Ubuntu 26.04, which ubuntu-latest now uses.
     runs-on: ubuntu-24.04
 
@@ -165,39 +187,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Runs while dependencies are restored. `setup:local` pulls whatever is missing.
-      - name: Start pulling service images
-        run: docker compose pull --quiet postgres storage > /tmp/docker-pull.log 2>&1 &
-
-      - name: Set up workspace
-        uses: ./.github/actions/setup-node-nx
-
-      - name: Prepare persistent local stack
-        run: npm run setup:local
-
-      - name: Run migration tests
-        run: npm run test:migrations
-
-      - name: Start web app
-        run: |
-          npm run dev:persistent > /tmp/docscn-dev.log 2>&1 &
-          echo $! > /tmp/docscn-dev.pid
-          for attempt in $(seq 1 60); do
-            if curl -sf http://localhost:3000 > /dev/null; then
-              echo "Web app ready"
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "Web app failed to start"
-          cat /tmp/docscn-dev.log
-          exit 1
-
-      - name: Run backend API tests
-        run: npm run test:backend
-
-      - name: Run MCP integration tests
-        run: npm run test:mcp:integration
+      - name: Start app
+        uses: ./.github/actions/start-app
 
       - name: Restore Playwright browser
         uses: actions/cache@v4
@@ -220,9 +211,17 @@ jobs:
           path: playwright-report/
           if-no-files-found: ignore
 
-      - name: Stop web app
-        if: always()
-        run: |
-          if [ -f /tmp/docscn-dev.pid ]; then
-            kill "$(cat /tmp/docscn-dev.pid)" || true
-          fi
+  # The main branch ruleset requires this check by name. It must also run when a
+  # job above fails, because GitHub counts a skipped required check as passed.
+  integration-and-e2e:
+    name: Integration and E2E
+    needs: [integration, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Require both jobs to pass
+        run: test "$INTEGRATION" = success && test "$E2E" = success
+        env:
+          INTEGRATION: ${{ needs.integration.result }}
+          E2E: ${{ needs.e2e.result }}
