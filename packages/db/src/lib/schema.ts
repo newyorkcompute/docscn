@@ -27,40 +27,48 @@ export const user = pgTable('user', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
 });
 
-export const session = pgTable('session', {
-  id: text('id').primaryKey(),
-  userId: text('user_id')
-    .notNull()
-    .references(() => user.id, { onDelete: 'cascade' }),
-  token: text('token').notNull().unique(),
-  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-  ipAddress: text('ip_address'),
-  userAgent: text('user_agent'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
-});
+export const session = pgTable(
+  'session',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    token: text('token').notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('session_user_id_idx').on(table.userId)],
+);
 
-export const account = pgTable('account', {
-  id: text('id').primaryKey(),
-  userId: text('user_id')
-    .notNull()
-    .references(() => user.id, { onDelete: 'cascade' }),
-  accountId: text('account_id').notNull(),
-  providerId: text('provider_id').notNull(),
-  accessToken: text('access_token'),
-  refreshToken: text('refresh_token'),
-  accessTokenExpiresAt: timestamp('access_token_expires_at', {
-    withTimezone: true,
-  }),
-  refreshTokenExpiresAt: timestamp('refresh_token_expires_at', {
-    withTimezone: true,
-  }),
-  scope: text('scope'),
-  idToken: text('id_token'),
-  password: text('password'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
-});
+export const account = pgTable(
+  'account',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    accountId: text('account_id').notNull(),
+    providerId: text('provider_id').notNull(),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    accessTokenExpiresAt: timestamp('access_token_expires_at', {
+      withTimezone: true,
+    }),
+    refreshTokenExpiresAt: timestamp('refresh_token_expires_at', {
+      withTimezone: true,
+    }),
+    scope: text('scope'),
+    idToken: text('id_token'),
+    password: text('password'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('account_user_id_idx').on(table.userId)],
+);
 
 export const verification = pgTable('verification', {
   id: text('id').primaryKey(),
@@ -71,27 +79,31 @@ export const verification = pgTable('verification', {
   updatedAt: timestamp('updated_at', { withTimezone: true }),
 });
 
-export const apiKeys = pgTable('api_keys', {
-  id: text('id').primaryKey(),
-  userId: text('user_id')
-    .notNull()
-    .references(() => user.id, { onDelete: 'cascade' }),
-  name: text('name').notNull(),
-  keyPrefix: text('key_prefix').notNull(),
-  keyHash: text('key_hash').notNull().unique(),
-  createdAt: timestamp('created_at', {
-    mode: 'string',
-    withTimezone: true,
-  }).notNull(),
-  lastUsedAt: timestamp('last_used_at', {
-    mode: 'string',
-    withTimezone: true,
-  }),
-  revokedAt: timestamp('revoked_at', {
-    mode: 'string',
-    withTimezone: true,
-  }),
-});
+export const apiKeys = pgTable(
+  'api_keys',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    keyPrefix: text('key_prefix').notNull(),
+    keyHash: text('key_hash').notNull().unique(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+    }).notNull(),
+    lastUsedAt: timestamp('last_used_at', {
+      mode: 'string',
+      withTimezone: true,
+    }),
+    revokedAt: timestamp('revoked_at', {
+      mode: 'string',
+      withTimezone: true,
+    }),
+  },
+  (table) => [index('api_keys_user_id_idx').on(table.userId)],
+);
 
 export const cliDeviceLogins = pgTable('cli_device_logins', {
   id: text('id').primaryKey(),
@@ -118,25 +130,29 @@ export const cliDeviceLogins = pgTable('cli_device_logins', {
   }),
 });
 
-export const artifacts = pgTable('artifacts', {
-  id: text('id').primaryKey(),
-  slug: text('slug').notNull().unique(),
-  title: text('title').notNull(),
-  description: text('description').notNull(),
-  author: jsonb('author').$type<Actor>().notNull(),
-  createdAt: timestamp('created_at', {
-    mode: 'string',
-    withTimezone: true,
-  }).notNull(),
-  visibility: text('visibility').$type<ArtifactVisibility>().notNull(),
-  kind: text('kind').$type<ArtifactKind>().notNull(),
-  tags: jsonb('tags').$type<string[]>().notNull(),
-  source: text('source').$type<IntegrationSource>().notNull(),
-  currentRevisionId: text('current_revision_id').notNull(),
-  ownerUserId: text('owner_user_id').references(() => user.id, {
-    onDelete: 'set null',
-  }),
-});
+export const artifacts = pgTable(
+  'artifacts',
+  {
+    id: text('id').primaryKey(),
+    slug: text('slug').notNull().unique(),
+    title: text('title').notNull(),
+    description: text('description').notNull(),
+    author: jsonb('author').$type<Actor>().notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+    }).notNull(),
+    visibility: text('visibility').$type<ArtifactVisibility>().notNull(),
+    kind: text('kind').$type<ArtifactKind>().notNull(),
+    tags: jsonb('tags').$type<string[]>().notNull(),
+    source: text('source').$type<IntegrationSource>().notNull(),
+    currentRevisionId: text('current_revision_id').notNull(),
+    ownerUserId: text('owner_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+  },
+  (table) => [index('artifacts_owner_user_id_idx').on(table.ownerUserId)],
+);
 
 export const artifactClaims = pgTable('artifact_claims', {
   artifactId: text('artifact_id')
@@ -183,47 +199,62 @@ export const artifactShares = pgTable(
   ],
 );
 
-export const artifactRevisions = pgTable('artifact_revisions', {
-  id: text('id').primaryKey(),
-  artifactId: text('artifact_id')
-    .notNull()
-    .references(() => artifacts.id, { onDelete: 'cascade' }),
-  version: integer('version').notNull(),
-  summary: text('summary').notNull(),
-  html: text('html').notNull(),
-  htmlObjectKey: text('html_object_key'),
-  createdAt: timestamp('created_at', {
-    mode: 'string',
-    withTimezone: true,
-  }).notNull(),
-  author: jsonb('author').$type<Actor>().notNull(),
-  changeRequestIds: jsonb('change_request_ids').$type<string[]>().notNull(),
-});
+export const artifactRevisions = pgTable(
+  'artifact_revisions',
+  {
+    id: text('id').primaryKey(),
+    artifactId: text('artifact_id')
+      .notNull()
+      .references(() => artifacts.id, { onDelete: 'cascade' }),
+    version: integer('version').notNull(),
+    summary: text('summary').notNull(),
+    html: text('html').notNull(),
+    htmlObjectKey: text('html_object_key'),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+    }).notNull(),
+    author: jsonb('author').$type<Actor>().notNull(),
+    changeRequestIds: jsonb('change_request_ids').$type<string[]>().notNull(),
+  },
+  (table) => [index('artifact_revisions_artifact_id_idx').on(table.artifactId)],
+);
 
-export const reviewThreads = pgTable('review_threads', {
-  id: text('id').primaryKey(),
-  artifactId: text('artifact_id')
-    .notNull()
-    .references(() => artifacts.id, { onDelete: 'cascade' }),
-  revisionId: text('revision_id')
-    .notNull()
-    .references(() => artifactRevisions.id, { onDelete: 'cascade' }),
-  status: text('status').$type<ReviewThreadStatus>().notNull(),
-  title: text('title').notNull(),
-  anchor: jsonb('anchor').$type<ReviewAnchor>(),
-  requestedChange: text('requested_change'),
-});
+export const reviewThreads = pgTable(
+  'review_threads',
+  {
+    id: text('id').primaryKey(),
+    artifactId: text('artifact_id')
+      .notNull()
+      .references(() => artifacts.id, { onDelete: 'cascade' }),
+    revisionId: text('revision_id')
+      .notNull()
+      .references(() => artifactRevisions.id, { onDelete: 'cascade' }),
+    status: text('status').$type<ReviewThreadStatus>().notNull(),
+    title: text('title').notNull(),
+    anchor: jsonb('anchor').$type<ReviewAnchor>(),
+    requestedChange: text('requested_change'),
+  },
+  (table) => [
+    index('review_threads_artifact_id_idx').on(table.artifactId),
+    index('review_threads_revision_id_idx').on(table.revisionId),
+  ],
+);
 
-export const reviewComments = pgTable('review_comments', {
-  id: text('id').primaryKey(),
-  threadId: text('thread_id')
-    .notNull()
-    .references(() => reviewThreads.id, { onDelete: 'cascade' }),
-  body: text('body').notNull(),
-  author: jsonb('author').$type<Actor>().notNull(),
-  createdAt: timestamp('created_at', {
-    mode: 'string',
-    withTimezone: true,
-  }).notNull(),
-  role: text('role').$type<Actor['role']>().notNull(),
-});
+export const reviewComments = pgTable(
+  'review_comments',
+  {
+    id: text('id').primaryKey(),
+    threadId: text('thread_id')
+      .notNull()
+      .references(() => reviewThreads.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    author: jsonb('author').$type<Actor>().notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+    }).notNull(),
+    role: text('role').$type<Actor['role']>().notNull(),
+  },
+  (table) => [index('review_comments_thread_id_idx').on(table.threadId)],
+);
