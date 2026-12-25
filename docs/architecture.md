@@ -137,7 +137,8 @@ expired claim row, not the artifact.
 
 ## Local infrastructure
 
-Docker Compose provides:
+`docker-compose.yml` provides services for development (`selfhost/compose.yml`
+runs the whole app instead):
 
 - Postgres on `localhost:5433`
 - S3-compatible storage (VersityGW) on `localhost:9000`
