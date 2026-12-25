@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `GET /api/artifacts` and the MCP tool `list_artifacts` no longer return
+  revision HTML. Fetch one artifact, or one revision, to read it
 - **Action needed:** private artifacts shared by email now open only for
   accounts with a verified email. Configure SMTP, or set
   `DOCSCN_REQUIRE_EMAIL_VERIFICATION=false` on a closed instance

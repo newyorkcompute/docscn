@@ -97,6 +97,7 @@ Folders become navigation, \`index.md\` or \`README.md\` is a folder's page, and
 | GET/POST/DELETE | \`/api/artifacts/{id}/shares\` body \`{ email, role }\` or \`{ email }\` | Owner |
 | GET | \`/api/artifacts/{id}/feedback\` ?\`revisionId=\` | Optional |
 | POST | \`/api/artifacts/{id}/revisions\` | Owner |
+| GET | \`/api/artifacts/{id}/revisions/{revisionId}\` | Optional |
 | POST | \`/api/artifacts/{id}/threads\` | Owner |
 | POST | \`/api/review-threads/{id}/comments\` | Owner |
 | PATCH | \`/api/review-threads/{id}\` body \`{ status }\` | Owner |

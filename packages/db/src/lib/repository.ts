@@ -4,6 +4,7 @@ import {
   count,
   desc,
   eq,
+  getTableColumns,
   inArray,
   isNull,
   max,
@@ -16,7 +17,9 @@ import type {
   ApiKeyPrincipal,
   Artifact,
   ArtifactAccessRole,
+  ArtifactOutline,
   ArtifactRevision,
+  ArtifactRevisionOutline,
   ArtifactShare,
   ArtifactShareRole,
   ArtifactSummary,
@@ -37,7 +40,7 @@ import type {
   SubmitRevisionInput,
   UpdateReviewThreadStatusInput,
 } from '@docscn/sdk';
-import { slugifyArtifactTitle } from '@docscn/sdk';
+import { slugifyArtifactTitle, toArtifactOutline } from '@docscn/sdk';
 import { getArtifactStorage } from '@docscn/storage';
 import { getDb, isDatabaseConfigured } from './client';
 import {
@@ -108,7 +111,7 @@ function canViewArtifactVisibility(
 }
 
 function canViewArtifact(
-  artifact: Artifact,
+  artifact: ArtifactOutline,
   options: ArtifactAccessContext = {},
 ) {
   return canViewArtifactVisibility(
@@ -129,7 +132,7 @@ function canViewArtifactRow(
 }
 
 export function canMutateArtifact(
-  artifact: Artifact,
+  artifact: ArtifactOutline,
   viewerUserId?: string | null,
 ) {
   return Boolean(artifact.ownerUserId && artifact.ownerUserId === viewerUserId);
@@ -411,33 +414,50 @@ function mapArtifactMetadata(
   };
 }
 
+function mapArtifactRow(
+  artifact: typeof artifacts.$inferSelect,
+): Omit<Artifact, 'revisions'> {
+  return {
+    id: artifact.id,
+    slug: artifact.slug,
+    ownerUserId: artifact.ownerUserId ?? undefined,
+    currentRevisionId: artifact.currentRevisionId,
+    metadata: mapArtifactMetadata(artifact),
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const { html: _html, ...revisionOutlineColumns } =
+  getTableColumns(artifactRevisions);
+
+function mapRevisionRow(
+  revision: Omit<typeof artifactRevisions.$inferSelect, 'html'>,
+): ArtifactRevisionOutline {
+  return {
+    id: revision.id,
+    version: revision.version,
+    summary: revision.summary,
+    htmlObjectKey: revision.htmlObjectKey ?? undefined,
+    createdAt: revision.createdAt,
+    author: revision.author,
+    changeRequestIds: revision.changeRequestIds,
+  };
+}
+
 async function mapArtifactRows(
   artifactRows: (typeof artifacts.$inferSelect)[],
   revisionRows: (typeof artifactRevisions.$inferSelect)[],
 ): Promise<Artifact[]> {
   return Promise.all(
     artifactRows.map(async (artifact) => ({
-      id: artifact.id,
-      slug: artifact.slug,
-      ownerUserId: artifact.ownerUserId ?? undefined,
-      currentRevisionId: artifact.currentRevisionId,
-      metadata: mapArtifactMetadata(artifact),
+      ...mapArtifactRow(artifact),
       revisions: await Promise.all(
         revisionRows
           .filter((revision) => revision.artifactId === artifact.id)
           .sort((a, b) => a.version - b.version)
           .map<Promise<ArtifactRevision>>(async (revision) => ({
-            id: revision.id,
-            version: revision.version,
-            summary: revision.summary,
-            html: await readRevisionHtml({
-              html: revision.html,
-              htmlObjectKey: revision.htmlObjectKey,
-            }),
-            htmlObjectKey: revision.htmlObjectKey ?? undefined,
-            createdAt: revision.createdAt,
-            author: revision.author,
-            changeRequestIds: revision.changeRequestIds,
+            ...mapRevisionRow(revision),
+            html: await readRevisionHtml(revision),
           })),
       ),
     })),
@@ -795,9 +815,10 @@ function buildListArtifactsVisibilityFilter(
   return or(...conditions)!;
 }
 
+/** Lists artifacts without HTML, which can add up to many megabytes. */
 export async function listArtifacts(
   options: ArtifactAccessOptions = {},
-): Promise<Artifact[]> {
+): Promise<ArtifactOutline[]> {
   const sharedArtifactIds = await getSharedArtifactIds(options.viewerEmail);
   const accessContext: ArtifactAccessContext = {
     ...options,
@@ -805,9 +826,9 @@ export async function listArtifacts(
   };
 
   if (!isDatabaseConfigured()) {
-    return [...runtimeArtifacts, ...getMockArtifacts()].filter((artifact) =>
-      canViewArtifact(artifact, accessContext),
-    );
+    return [...runtimeArtifacts, ...getMockArtifacts()]
+      .filter((artifact) => canViewArtifact(artifact, accessContext))
+      .map(toArtifactOutline);
   }
 
   const db = getDb();
@@ -823,16 +844,27 @@ export async function listArtifacts(
   }
 
   const revisionRows = await db
-    .select()
+    .select(revisionOutlineColumns)
     .from(artifactRevisions)
     .where(
       inArray(
         artifactRevisions.artifactId,
         visibleArtifactRows.map((artifact) => artifact.id),
       ),
-    );
+    )
+    .orderBy(artifactRevisions.version);
+  const revisionsByArtifact = new Map<string, ArtifactRevisionOutline[]>();
 
-  return mapArtifactRows(visibleArtifactRows, revisionRows);
+  for (const row of revisionRows) {
+    const revisions = revisionsByArtifact.get(row.artifactId) ?? [];
+    revisions.push(mapRevisionRow(row));
+    revisionsByArtifact.set(row.artifactId, revisions);
+  }
+
+  return visibleArtifactRows.map((artifact) => ({
+    ...mapArtifactRow(artifact),
+    revisions: revisionsByArtifact.get(artifact.id) ?? [],
+  }));
 }
 
 /** Artifacts the user owns or was invited to, newest first, without HTML. */
@@ -880,10 +912,13 @@ export async function listWorkspaceArtifacts(viewer: {
   }));
 }
 
-export async function findArtifact(
+/** Finds an artifact that the viewer may open: in memory, or as its row. */
+async function findVisibleArtifact(
   idOrSlug: string,
-  options: ArtifactAccessOptions = { includeUnlisted: true },
-): Promise<Artifact | undefined> {
+  options: ArtifactAccessOptions,
+): Promise<
+  { inMemory: Artifact } | { row: typeof artifacts.$inferSelect } | undefined
+> {
   const runtimeArtifact = runtimeArtifacts.find(
     (artifact) => artifact.id === idOrSlug || artifact.slug === idOrSlug,
   );
@@ -900,7 +935,7 @@ export async function findArtifact(
         ? new Set([runtimeArtifact.id])
         : undefined,
     })
-      ? runtimeArtifact
+      ? { inMemory: runtimeArtifact }
       : undefined;
   }
 
@@ -915,12 +950,11 @@ export async function findArtifact(
         ...options,
         sharedArtifactIds: mockShare ? new Set([mockArtifact.id]) : undefined,
       })
-      ? mockArtifact
+      ? { inMemory: mockArtifact }
       : undefined;
   }
 
-  const db = getDb();
-  const artifactRows = await db
+  const artifactRows = await getDb()
     .select()
     .from(artifacts)
     .where(or(eq(artifacts.id, idOrSlug), eq(artifacts.slug, idOrSlug)))
@@ -946,22 +980,90 @@ export async function findArtifact(
     return undefined;
   }
 
-  const revisionRows = await db
-    .select()
-    .from(artifactRevisions)
-    .where(eq(artifactRevisions.artifactId, artifact.id));
+  return { row: artifact };
+}
 
-  const mappedArtifact = (await mapArtifactRows([artifact], revisionRows))[0];
+/** Loads the HTML of every revision. Prefer `findArtifactOutline` without it. */
+export async function findArtifact(
+  idOrSlug: string,
+  options: ArtifactAccessOptions = { includeUnlisted: true },
+): Promise<Artifact | undefined> {
+  const found = await findVisibleArtifact(idOrSlug, options);
 
-  if (!mappedArtifact) {
+  if (!found) {
     return undefined;
   }
 
-  return mappedArtifact;
+  if ('inMemory' in found) {
+    return found.inMemory;
+  }
+
+  const revisionRows = await getDb()
+    .select()
+    .from(artifactRevisions)
+    .where(eq(artifactRevisions.artifactId, found.row.id));
+
+  return (await mapArtifactRows([found.row], revisionRows))[0];
+}
+
+/** Like `findArtifact`, but reads no HTML from the database or storage. */
+export async function findArtifactOutline(
+  idOrSlug: string,
+  options: ArtifactAccessOptions = { includeUnlisted: true },
+): Promise<ArtifactOutline | undefined> {
+  const found = await findVisibleArtifact(idOrSlug, options);
+
+  if (!found) {
+    return undefined;
+  }
+
+  if ('inMemory' in found) {
+    return found.inMemory;
+  }
+
+  const revisionRows = await getDb()
+    .select(revisionOutlineColumns)
+    .from(artifactRevisions)
+    .where(eq(artifactRevisions.artifactId, found.row.id))
+    .orderBy(artifactRevisions.version);
+
+  return {
+    ...mapArtifactRow(found.row),
+    revisions: revisionRows.map(mapRevisionRow),
+  };
+}
+
+/** One revision with its HTML. The caller checks access to the artifact. */
+export async function getArtifactRevision(
+  artifactId: string,
+  revisionId: string,
+): Promise<ArtifactRevision | undefined> {
+  if (!isDatabaseConfigured()) {
+    const artifact =
+      runtimeArtifacts.find((candidate) => candidate.id === artifactId) ??
+      getMockArtifactById(artifactId);
+
+    return artifact?.revisions.find((revision) => revision.id === revisionId);
+  }
+
+  const [row] = await getDb()
+    .select()
+    .from(artifactRevisions)
+    .where(
+      and(
+        eq(artifactRevisions.id, revisionId),
+        eq(artifactRevisions.artifactId, artifactId),
+      ),
+    )
+    .limit(1);
+
+  return row
+    ? { ...mapRevisionRow(row), html: await readRevisionHtml(row) }
+    : undefined;
 }
 
 export async function getArtifactAccessRole(
-  artifact: Artifact,
+  artifact: ArtifactOutline,
   options: ArtifactAccessOptions = {},
 ): Promise<ArtifactAccessRole | undefined> {
   if (artifact.ownerUserId && artifact.ownerUserId === options.viewerUserId) {
@@ -986,7 +1088,7 @@ export async function getArtifactAccessRole(
 }
 
 export async function canCommentOnArtifact(
-  artifact: Artifact,
+  artifact: ArtifactOutline,
   options: ArtifactAccessOptions = {},
 ) {
   if (!options.viewerUserId) {
@@ -1700,7 +1802,7 @@ export async function insertNextRevision(
 export async function createArtifactRevision(
   input: SubmitRevisionInput,
 ): Promise<ArtifactRevision | undefined> {
-  const artifact = await findArtifact(input.artifactId, {
+  const artifact = await findArtifactOutline(input.artifactId, {
     viewerUserId: input.actorUserId,
   });
 

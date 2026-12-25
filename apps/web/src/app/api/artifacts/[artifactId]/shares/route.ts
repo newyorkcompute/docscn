@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import {
   canMutateArtifact,
-  findArtifact,
+  findArtifactOutline,
   listArtifactShares,
   removeArtifactShare,
   upsertArtifactShare,
@@ -38,7 +38,7 @@ async function getOwnedArtifact(request: Request, artifactId: string) {
     };
   }
 
-  const artifact = await findArtifact(artifactId, {
+  const artifact = await findArtifactOutline(artifactId, {
     includeUnlisted: true,
     viewerUserId: principal.userId,
     viewerEmail: principal.verifiedEmail,
