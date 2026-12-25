@@ -1,10 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import {
-  claimSavedAnonymousArtifacts,
-  createDocscnApiClient,
-} from './client.js';
+import { createDocscnApiClient } from './client.js';
 import { resolveDocscnCredentials } from './credentials.js';
 
 export const docscnMcpVersion = '0.0.1';
@@ -212,7 +209,7 @@ export async function createDocscnMcpServer() {
 
   if (credentials.apiKey) {
     try {
-      await claimSavedAnonymousArtifacts(client);
+      await client.claimArtifacts();
     } catch {
       // Non-fatal: the host may not be reachable during MCP startup.
     }

@@ -1,2 +1,2 @@
 export * from './lib/sdk';
-export { openApiSpec, default as openApiSpecDefault } from './lib/openapi-spec';
+export { openApiSpec } from './lib/openapi-spec';

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Removed nine old example pages from `examples/artifacts/`. The templates in
+  `examples/artifacts/html-effectiveness/` are unchanged
+
 ### Fixed
 
 - An artifact whose HTML could not be read from storage showed a blank page. The
