@@ -109,9 +109,22 @@ npm run typecheck
 npm run format
 ```
 
-## Self-hosted quick start
+## Self-hosting
 
-For local development with Docker Postgres and S3-compatible storage:
+Run your own docscn, with Postgres and storage included. You need Docker:
+
+```bash
+mkdir docscn && cd docscn
+curl -fsSLO https://raw.githubusercontent.com/newyorkcompute/docscn/main/selfhost/compose.yml
+docker compose up -d
+```
+
+Open `http://localhost:3000`. See [docs/self-hosting.md](./docs/self-hosting.md)
+for a public domain with HTTPS, email, updates, and backups.
+
+## Local development with Postgres and storage
+
+To work on docscn with Docker Postgres and S3-compatible storage:
 
 ```bash
 npm install
@@ -141,8 +154,6 @@ npm run db:migrate     # apply migrations using .env.local
 npm run db:studio      # open Drizzle Studio using .env.local
 npm run dev:persistent # run Next.js with .env.local loaded explicitly
 ```
-
-For production deployment, see [docs/self-hosting.md](./docs/self-hosting.md).
 
 docscn is designed to run locally with replaceable open-source infrastructure:
 Postgres for metadata, S3-compatible storage for artifact HTML, and Better

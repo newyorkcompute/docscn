@@ -42,7 +42,8 @@ Focus: scale, automation, and operator ergonomics.
 - [ ] Webhooks for publish, review, and revision events
 - [ ] Audit log for artifact access and API key usage
 - [ ] Import/export for artifacts and review history
-- [ ] Helm chart or production Docker Compose stack for the full app
+- [x] Production Docker Compose stack for the full app
+- [ ] Helm chart
 
 ## How to influence the roadmap
 
