@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- GitHub Action that updates a docs site on every push
+  (`uses: newyorkcompute/docscn@main`). See `docs/docs-sites.md`
+
 ### Changed
 
 - Removed nine old example pages from `examples/artifacts/`. The templates in

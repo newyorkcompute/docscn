@@ -4,24 +4,11 @@ import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { createTestApiKey } from './lib/test-account.mjs';
 
 const execFileAsync = promisify(execFile);
 const base = process.env.DOCSCN_SMOKE_URL ?? 'http://localhost:3000';
 const cli = join(process.cwd(), 'dist/packages/cli/src/index.js');
-const email = `agent-smoke-${Date.now()}@docscn.local`;
-const password = 'agent-smoke-password';
-
-async function jsonFetch(url, init = {}) {
-  const response = await fetch(url, init);
-  const payload = await response.json().catch(() => null);
-
-  assert.ok(
-    response.ok,
-    `${url} failed ${response.status}: ${JSON.stringify(payload)}`,
-  );
-
-  return { response, payload };
-}
 
 async function pageFetch(url) {
   const response = await fetch(url);
@@ -33,46 +20,6 @@ async function pageFetch(url) {
   );
 
   return body;
-}
-
-async function createSignedInUser() {
-  const signUp = await jsonFetch(`${base}/api/auth/sign-up/email`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', origin: base },
-    body: JSON.stringify({
-      email,
-      password,
-      name: 'Agent Smoke',
-    }),
-  });
-  const setCookie =
-    signUp.response.headers.getSetCookie?.() ??
-    [signUp.response.headers.get('set-cookie')].filter(Boolean);
-
-  return setCookie.map((value) => value.split(';')[0]).join('; ');
-}
-
-async function createCliToken(cookie) {
-  const start = await jsonFetch(`${base}/api/cli/auth/start`, {
-    method: 'POST',
-  });
-
-  await jsonFetch(`${base}/api/cli/auth/approve`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', cookie, origin: base },
-    body: JSON.stringify({ userCode: start.payload.userCode }),
-  });
-
-  const poll = await jsonFetch(`${base}/api/cli/auth/poll`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ deviceCode: start.payload.deviceCode }),
-  });
-
-  assert.equal(poll.payload.status, 'approved');
-  assert.ok(poll.payload.token, 'poll response should include a token');
-
-  return poll.payload.token;
 }
 
 async function createCliConfig(apiKey) {
@@ -111,8 +58,7 @@ async function runCli(args, configDir) {
 }
 
 async function main() {
-  const cookie = await createSignedInUser();
-  const apiKey = await createCliToken(cookie);
+  const apiKey = await createTestApiKey(base, 'Agent Smoke');
   const configDir = await createCliConfig(apiKey);
   const artifactPath = join(configDir, 'artifact.html');
 

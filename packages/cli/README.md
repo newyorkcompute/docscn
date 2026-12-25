@@ -10,6 +10,9 @@ Bump the CLI version only in `package.json`. Dev builds read that file at
 runtime; release binaries inject the same value at bundle time via
 `scripts/build-cli-release.mjs`.
 
+After a release, set `CLI_VERSION` in the root `action.yml` to the new tag, so the
+GitHub Action uses it.
+
 ## Quick Start
 
 ```bash

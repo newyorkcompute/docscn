@@ -178,6 +178,23 @@ jobs:
       - name: Run MCP integration tests
         run: npm run test:mcp:integration
 
+      - name: Create a docs site for the publish action
+        id: docs-site
+        run: node scripts/github-action/create-test-site.mjs
+
+      - name: Publish with the action
+        id: publish-action
+        uses: ./
+        with:
+          folder: examples/docs-site
+          site: ${{ steps.docs-site.outputs.site }}
+          api-key: ${{ steps.docs-site.outputs.api-key }}
+
+      - name: Check the published site
+        run: curl -fsS "$URL" | grep -F "$(sed -n 's/^# //p' examples/docs-site/index.md)" > /dev/null
+        env:
+          URL: ${{ steps.publish-action.outputs.url }}
+
   e2e:
     name: E2E
     runs-on: ubuntu-24.04
