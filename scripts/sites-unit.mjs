@@ -24,15 +24,25 @@ await build({
 const {
   assignRoutes,
   buildSiteNavigation,
-  buildSitePages,
+  buildSitePages: assembleSitePages,
   createSiteLinkIndex,
   createSiteSearch,
   flattenSiteNavigation,
   getSiteContentType,
   isValidSitePath,
+  parseSitePage,
   renderSitePage,
   siteFileExtensions,
 } = await import(outfile);
+
+const buildSitePages = ({ markdown, filePaths }) =>
+  assembleSitePages({
+    markdown: markdown.map(({ path, source }) => ({
+      path,
+      page: parseSitePage(path, source),
+    })),
+    filePaths,
+  });
 
 // Paths and file types
 assert.ok(isValidSitePath('guide/getting started.md'));
