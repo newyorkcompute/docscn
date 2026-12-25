@@ -309,6 +309,14 @@ export interface AgentFeedbackContext {
   }>;
 }
 
+export function toArtifactOutline(artifact: Artifact): ArtifactOutline {
+  return {
+    ...artifact,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    revisions: artifact.revisions.map(({ html, ...revision }) => revision),
+  };
+}
+
 const agentFeedbackInstructions = {
   goal: 'Revise the self-contained HTML artifact using the review feedback.',
   constraints: [

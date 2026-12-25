@@ -1024,6 +1024,35 @@ export async function findArtifactOutline(
   };
 }
 
+/** One revision with its HTML. The caller checks access to the artifact. */
+export async function getArtifactRevision(
+  artifactId: string,
+  revisionId: string,
+): Promise<ArtifactRevision | undefined> {
+  if (!isDatabaseConfigured()) {
+    const artifact =
+      runtimeArtifacts.find((candidate) => candidate.id === artifactId) ??
+      getMockArtifactById(artifactId);
+
+    return artifact?.revisions.find((revision) => revision.id === revisionId);
+  }
+
+  const [row] = await getDb()
+    .select()
+    .from(artifactRevisions)
+    .where(
+      and(
+        eq(artifactRevisions.id, revisionId),
+        eq(artifactRevisions.artifactId, artifactId),
+      ),
+    )
+    .limit(1);
+
+  return row
+    ? { ...mapRevisionRow(row), html: await readRevisionHtml(row) }
+    : undefined;
+}
+
 export async function getArtifactAccessRole(
   artifact: ArtifactOutline,
   options: ArtifactAccessOptions = {},
