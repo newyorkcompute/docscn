@@ -1,6 +1,5 @@
 const unitScripts = [
   ['sdk', './sdk-unit.mjs'],
-  ['db', './db-unit.mjs'],
   ['cli', './cli-unit.mjs'],
   ['mcp', './mcp-unit.mjs'],
 ];

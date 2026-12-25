@@ -48,6 +48,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `docscn publish --visibility=private` and misspelled options were ignored, so
+  an artifact meant to be private was published as unlisted. The CLI now accepts
+  `--name=value` and stops on an unknown option or a missing value
+- The CLI and MCP server could overwrite a `~/.docscn/config.json` that was not
+  valid JSON, which lost the API key and recovery receipts. They now stop and
+  leave the file alone
 - Sign-in did not work on a production build served over plain HTTP, such as on
   a local network
 - Submitting a revision could resolve review threads on other artifacts

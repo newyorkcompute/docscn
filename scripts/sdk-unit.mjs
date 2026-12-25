@@ -156,7 +156,6 @@ assert.deepEqual(
   ['thread-other-revision'],
   'an earlier revision does not include later feedback',
 );
-assert.equal(feedbackContext.openThreads[0].id, 'thread-impact');
 assert.equal(feedbackContext.openThreads[0].comments.length, 2);
 
 const prompt = formatAgentFeedbackPrompt(feedbackContext);

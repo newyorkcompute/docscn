@@ -33,7 +33,13 @@ import {
 } from './site.js';
 import { maybeShowUpdateNotice, updateCliFromCli } from './update.js';
 import { docscnCliVersion } from './version.js';
-import { defaultDocscnHost, hasFlag, parseFlagValue } from './args.js';
+import {
+  defaultDocscnHost,
+  getPositionals,
+  hasFlag,
+  normalizeArgs,
+  parseFlagValue,
+} from './args.js';
 
 export { docscnCliVersion };
 
@@ -69,31 +75,6 @@ const cliArtifactKinds = [
 ] as const;
 const cliThreadStatusOptions = ['open', 'needs-revision', 'resolved'] as const;
 const cliShareRoleOptions = ['viewer', 'commenter'] as const;
-const valueFlags = new Set([
-  '--anchor-label',
-  '--anchor-x',
-  '--anchor-y',
-  '--api-key',
-  '--author',
-  '--body',
-  '--description',
-  '--email',
-  '--exec',
-  '--handoff',
-  '--host',
-  '--kind',
-  '--message',
-  '--output',
-  '--requested-change',
-  '--resolve',
-  '--revision',
-  '--role',
-  '--status',
-  '--summary',
-  '--title',
-  '--url',
-  '--visibility',
-]);
 
 interface CliPublishOptions {
   filePath: string;
@@ -278,25 +259,6 @@ function collectFlagValues(args: string[], name: string) {
 
     return values;
   }, []);
-}
-
-function getPositionals(args: string[]) {
-  const positionals: string[] = [];
-
-  for (let index = 0; index < args.length; index += 1) {
-    const arg = args[index];
-
-    if (arg.startsWith('-')) {
-      if (valueFlags.has(arg)) {
-        index += 1;
-      }
-      continue;
-    }
-
-    positionals.push(arg);
-  }
-
-  return positionals;
 }
 
 function inferTitleFromPath(filePath: string) {
@@ -1537,7 +1499,7 @@ export async function watchHandoffsFromCli(args: string[]) {
 }
 
 export async function runDocscnCli(args = process.argv.slice(2)) {
-  const [command, ...rest] = args;
+  const [command] = args;
 
   if (command === 'version' || command === '--version' || command === '-v') {
     console.log(`docscn ${docscnCliVersion}`);
@@ -1548,6 +1510,8 @@ export async function runDocscnCli(args = process.argv.slice(2)) {
     console.log(getCliHelp());
     return;
   }
+
+  const rest = normalizeArgs(args.slice(1));
 
   if (command === 'update') {
     await updateCliFromCli(rest);

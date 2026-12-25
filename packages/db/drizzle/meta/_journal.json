@@ -71,6 +71,13 @@
       "when": 1798161785323,
       "tag": "0009_notifications_and_handoffs",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798162893868,
+      "tag": "0010_foreign_key_indexes",
+      "breakpoints": true
     }
   ]
 }
