@@ -26,6 +26,8 @@ jobs:
 
       - name: Set up workspace
         uses: ./.github/actions/setup-node-nx
+        with:
+          save-dependencies: 'true'
 
       - name: Lint affected projects
         run: npm run ci:affected:lint -- --base="$NX_BASE" --head="$NX_HEAD"
@@ -156,13 +158,16 @@ jobs:
     name: Integration and E2E
     # Playwright 1.60 has no Chromium build for Ubuntu 26.04, which ubuntu-latest now uses.
     runs-on: ubuntu-24.04
-    needs: [static-checks, unit-tests]
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
+
+      # Runs while dependencies are restored. `setup:local` pulls whatever is missing.
+      - name: Start pulling service images
+        run: docker compose pull --quiet postgres storage > /tmp/docker-pull.log 2>&1 &
 
       - name: Set up workspace
         uses: ./.github/actions/setup-node-nx
@@ -194,14 +199,15 @@ jobs:
       - name: Run MCP integration tests
         run: npm run test:mcp:integration
 
-      - name: Restore Playwright browsers
+      - name: Restore Playwright browser
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-headless-${{ runner.os }}-${{ hashFiles('node_modules/playwright-core/browsers.json') }}
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+      # The runner image already has the system libraries that Chromium needs.
+      - name: Install Playwright browser
+        run: npx playwright install --only-shell chromium
 
       - name: Run Playwright E2E tests
         run: npm run test:e2e

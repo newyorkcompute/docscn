@@ -182,21 +182,21 @@ Open a PR against `main` and fill out
 - **Screenshots / recordings** — required for UI changes when possible
 - **Notes** — migrations, env vars, breaking changes, deferrals, follow-ups
 
-CI runs three jobs on pull requests: static checks (affected lint/build,
-formatting, OpenAPI sync) and affected unit tests in parallel, then integration
-and Playwright E2E in a single job (Postgres, S3 storage, dev server, API/MCP tests,
-then browser tests).
+CI runs its jobs at the same time on pull requests: static checks (affected
+lint/build, formatting, OpenAPI sync), affected unit tests, unit coverage, a
+Cloudflare build, and integration with Playwright E2E (Postgres, S3 storage, dev
+server, API/MCP tests, then browser tests).
 
 Caching in [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
 
-- **npm** — `actions/setup-node` restores packages from `package-lock.json`
+- **Dependencies** — `node_modules` is restored whole. Any change to
+  `package-lock.json` or a `package.json` runs `npm ci` again
 - **Nx affected** — only lint/build/unit targets for changed projects and deps
-- **Nx task cache** — `.nx/cache` is cached per CI job (`static-checks`,
-  `unit-tests`, `integration-and-e2e`) so parallel jobs each save their own task
-  outputs; restore-keys also allow a partial hit from another job in the same
-  workflow when inputs are unchanged
-- **Playwright** — browser binaries under `~/.cache/ms-playwright` are cached
-  between E2E runs
+- **Playwright** — the headless browser under `~/.cache/ms-playwright` is cached
+  until the Playwright version changes
+
+`.nx/cache` is not cached, because Nx refuses task results made on another
+machine.
 
 Locally, mirror the affected slice before opening a PR with
 `npm run ci:affected -- --base=origin/main --head=HEAD`.
