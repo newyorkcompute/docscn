@@ -536,11 +536,11 @@ assert.equal(invitedArtifact.payload.artifact.slug, artifactSlug);
 const invitedList = await jsonFetch('/api/artifacts', {
   headers: { authorization: `Bearer ${invitedApiKey}` },
 });
-assert.ok(
-  invitedList.payload.artifacts.some(
-    (candidate) => candidate.slug === artifactSlug,
-  ),
+const invitedListEntry = invitedList.payload.artifacts.find(
+  (candidate) => candidate.slug === artifactSlug,
 );
+assert.equal(invitedListEntry?.revisions.length, 1);
+assert.ok(!('html' in invitedListEntry.revisions[0]));
 
 const viewerThread = await fetch(
   `${base}/api/artifacts/${artifactSlug}/threads`,

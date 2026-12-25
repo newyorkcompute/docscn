@@ -39,7 +39,7 @@ import type {
   SubmitRevisionInput,
   UpdateReviewThreadStatusInput,
 } from '@docscn/sdk';
-import { slugifyArtifactTitle } from '@docscn/sdk';
+import { slugifyArtifactTitle, toArtifactOutline } from '@docscn/sdk';
 import { getArtifactStorage } from '@docscn/storage';
 import { getDb, isDatabaseConfigured } from './client';
 import {
@@ -809,9 +809,10 @@ function buildListArtifactsVisibilityFilter(
   return or(...conditions)!;
 }
 
+/** Lists artifacts without HTML, which can add up to many megabytes. */
 export async function listArtifacts(
   options: ArtifactAccessOptions = {},
-): Promise<Artifact[]> {
+): Promise<ArtifactOutline[]> {
   const sharedArtifactIds = await getSharedArtifactIds(options.viewerEmail);
   const accessContext: ArtifactAccessContext = {
     ...options,
@@ -819,9 +820,9 @@ export async function listArtifacts(
   };
 
   if (!isDatabaseConfigured()) {
-    return [...runtimeArtifacts, ...getMockArtifacts()].filter((artifact) =>
-      canViewArtifact(artifact, accessContext),
-    );
+    return [...runtimeArtifacts, ...getMockArtifacts()]
+      .filter((artifact) => canViewArtifact(artifact, accessContext))
+      .map(toArtifactOutline);
   }
 
   const db = getDb();
@@ -837,16 +838,27 @@ export async function listArtifacts(
   }
 
   const revisionRows = await db
-    .select()
+    .select(revisionOutlineColumns)
     .from(artifactRevisions)
     .where(
       inArray(
         artifactRevisions.artifactId,
         visibleArtifactRows.map((artifact) => artifact.id),
       ),
-    );
+    )
+    .orderBy(artifactRevisions.version);
+  const revisionsByArtifact = new Map<string, ArtifactRevisionOutline[]>();
 
-  return mapArtifactRows(visibleArtifactRows, revisionRows);
+  for (const row of revisionRows) {
+    const revisions = revisionsByArtifact.get(row.artifactId) ?? [];
+    revisions.push(mapRevisionRow(row));
+    revisionsByArtifact.set(row.artifactId, revisions);
+  }
+
+  return visibleArtifactRows.map((artifact) => ({
+    ...mapArtifactRow(artifact),
+    revisions: revisionsByArtifact.get(artifact.id) ?? [],
+  }));
 }
 
 /** Artifacts the user owns or was invited to, newest first, without HTML. */
