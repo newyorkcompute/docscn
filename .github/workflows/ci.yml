@@ -10,10 +10,12 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Every job uses Ubuntu 24.04 so that they can share one node_modules cache.
+# Playwright 1.60 has no Chromium build for 26.04, which ubuntu-latest now uses.
 jobs:
   static-checks:
     name: Static checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       # `next build` uses NODE_ENV=production; real deploys must set this secret.
       BETTER_AUTH_SECRET: ci-github-actions-build-placeholder-32-chars-min
@@ -46,7 +48,7 @@ jobs:
 
   unit-tests:
     name: Unit tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Check out repository
@@ -62,7 +64,7 @@ jobs:
 
   unit-coverage:
     name: Unit coverage
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
@@ -137,7 +139,7 @@ jobs:
 
   cloudflare-build:
     name: Cloudflare build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Check out repository
@@ -178,7 +180,6 @@ jobs:
 
   e2e:
     name: E2E
-    # Playwright 1.60 has no Chromium build for Ubuntu 26.04, which ubuntu-latest now uses.
     runs-on: ubuntu-24.04
 
     steps:
@@ -217,7 +218,7 @@ jobs:
     name: Integration and E2E
     needs: [integration, e2e]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Require both jobs to pass
