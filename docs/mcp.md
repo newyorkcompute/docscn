@@ -9,7 +9,7 @@ The docscn MCP server exposes the publish → review → revise loop to MCP clie
 | ---------------------- | ------------------------------------------------------------ | --------------------------------------- |
 | `publish_artifact`     | Publish self-contained HTML to a stable docscn URL           | Optional (anonymous unlisted supported) |
 | `list_artifacts`       | List artifacts visible to the caller                         | Optional                                |
-| `get_artifact`         | Fetch artifact metadata, revisions, and review threads       | Optional                                |
+| `get_artifact`         | Fetch metadata, revisions, threads, and the current HTML     | Optional                                |
 | `get_feedback`         | Fetch structured review threads plus a revision prompt       | Optional                                |
 | `submit_revision`      | Submit replacement HTML and optionally resolve threads       | Yes                                     |
 | `list_handoffs`        | List comments the owner sent to their agent                  | Yes                                     |

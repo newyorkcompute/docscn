@@ -25,11 +25,15 @@ export default async function ArtifactPage({
 }) {
   const { artifactId } = await params;
   const session = await getServerSession();
-  const publishedArtifact = await findArtifactOutline(artifactId, {
+  const accessOptions = {
     includeUnlisted: true,
     viewerUserId: session?.user.id,
     viewerEmail: getVerifiedEmail(session?.user),
-  });
+  };
+  const publishedArtifact = await findArtifactOutline(
+    artifactId,
+    accessOptions,
+  );
   const galleryArtifact = publishedArtifact
     ? undefined
     : await findGalleryArtifact(artifactId);
@@ -42,31 +46,28 @@ export default async function ArtifactPage({
   }
 
   const isGalleryArtifact = Boolean(galleryArtifact);
+  const canRevise = Boolean(
+    artifact && canMutateArtifact(artifact, session?.user.id),
+  );
   // Only the current revision is sent. The browser loads others when selected.
-  const [currentRevision, threads] = await Promise.all([
-    publishedArtifact
-      ? getArtifactRevision(
-          publishedArtifact.id,
-          publishedArtifact.currentRevisionId,
-        )
-      : galleryArtifact?.revisions[0],
-    artifact ? listReviewThreads(artifact.id) : [],
-  ]);
+  const [currentRevision, threads, accessRole, shares, handoffs] =
+    await Promise.all([
+      publishedArtifact
+        ? getArtifactRevision(
+            publishedArtifact.id,
+            publishedArtifact.currentRevisionId,
+          )
+        : galleryArtifact?.revisions[0],
+      artifact ? listReviewThreads(artifact.id) : [],
+      publishedArtifact
+        ? getArtifactAccessRole(publishedArtifact, accessOptions)
+        : undefined,
+      publishedArtifact && canRevise
+        ? listArtifactShares(publishedArtifact.id)
+        : [],
+      publishedArtifact ? listArtifactHandoffs(publishedArtifact.id) : [],
+    ]);
   const isAuthenticated = Boolean(session);
-  const accessOptions = {
-    includeUnlisted: true,
-    viewerUserId: session?.user.id,
-    viewerEmail: getVerifiedEmail(session?.user),
-  };
-  const [accessRole, shares] =
-    artifact && !isGalleryArtifact
-      ? await Promise.all([
-          getArtifactAccessRole(artifact, accessOptions),
-          canMutateArtifact(artifact, session?.user.id)
-            ? listArtifactShares(artifact.id)
-            : Promise.resolve([]),
-        ])
-      : [undefined, []];
   const canComment =
     isAuthenticated &&
     Boolean(artifact) &&
@@ -76,19 +77,11 @@ export default async function ArtifactPage({
       accessRole === 'commenter' ||
       (accessRole === 'viewer' && artifact?.metadata.visibility !== 'private'),
     );
-  const canRevise = Boolean(
-    artifact && canMutateArtifact(artifact, session?.user.id),
-  );
 
-  const [handoffs, mentionNames] =
-    artifact && !isGalleryArtifact
-      ? await Promise.all([
-          listArtifactHandoffs(artifact.id),
-          canComment && session
-            ? listMentionNames(artifact, session.user.id)
-            : Promise.resolve([]),
-        ])
-      : [[], []];
+  const mentionNames =
+    publishedArtifact && canComment && session
+      ? await listMentionNames(publishedArtifact, session.user.id)
+      : [];
 
   return (
     <main className="app-page">

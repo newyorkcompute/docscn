@@ -66,6 +66,7 @@ export function ExampleGallery({
                 <Link
                   href={getGalleryArtifactHref(example.id)}
                   key={example.id}
+                  prefetch={false}
                 >
                   <Card className="feature-card group flex h-full flex-col overflow-hidden">
                     {example.thumbnail ? (

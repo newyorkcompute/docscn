@@ -1,9 +1,9 @@
 import {
-  findArtifactOutline,
+  type ArtifactDetails,
+  findArtifactDetails,
   isDatabaseConfigured,
   listSiteSearchPages,
 } from '@docscn/db';
-import type { ArtifactOutline } from '@docscn/sdk';
 import { createSiteSearch, type SiteSearch } from '@docscn/sites';
 
 interface SiteViewer {
@@ -14,12 +14,12 @@ interface SiteViewer {
 export async function findSite(
   idOrSlug: string,
   viewer: SiteViewer,
-): Promise<ArtifactOutline | undefined> {
+): Promise<ArtifactDetails | undefined> {
   if (!isDatabaseConfigured()) {
     return undefined;
   }
 
-  const artifact = await findArtifactOutline(idOrSlug, {
+  const artifact = await findArtifactDetails(idOrSlug, {
     includeUnlisted: true,
     viewerUserId: viewer.userId,
     viewerEmail: viewer.verifiedEmail,

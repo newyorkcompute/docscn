@@ -1,23 +1,29 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Menu, Share2, X } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Menu, Share2, X } from 'lucide-react';
 import type { ArtifactShare, ArtifactVisibility } from '@docscn/sdk';
-import {
-  getSitePageHref,
-  type RenderedSitePage,
-  type SiteNavItem,
-} from '@docscn/sites';
+import { getSitePageHref, type SiteNavItem } from '@docscn/sites';
 import { Button, cn } from '@docscn/ui';
 import { ShareDialog } from './share-dialog';
 import { SiteSearch } from './site-search';
 import { ThemeToggle } from './theme-toggle';
 
-interface PageLink {
-  title: string;
-  route: string;
+/** The route of the page in a path such as `/sites/my-docs/guide/setup`. */
+function getCurrentRoute(pathname: string) {
+  return pathname
+    .split('/')
+    .slice(3)
+    .map((segment) => {
+      try {
+        return decodeURIComponent(segment);
+      } catch {
+        return segment;
+      }
+    })
+    .join('/');
 }
 
 function SiteNav({
@@ -65,20 +71,16 @@ function SiteNav({
   );
 }
 
-export function SiteViewer({
+export function SiteFrame({
+  children,
   isOwner,
   navigation,
-  next,
-  page,
-  previous,
   shares,
   site,
 }: {
+  children: ReactNode;
   isOwner: boolean;
   navigation: SiteNavItem[];
-  next?: PageLink;
-  page: RenderedSitePage & PageLink;
-  previous?: PageLink;
   shares: ArtifactShare[];
   site: {
     id: string;
@@ -89,10 +91,11 @@ export function SiteViewer({
   };
 }) {
   const router = useRouter();
+  const currentRoute = getCurrentRoute(usePathname());
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
 
-  useEffect(() => setIsMenuOpen(false), [page.route]);
+  useEffect(() => setIsMenuOpen(false), [currentRoute]);
 
   return (
     <div className="min-h-svh">
@@ -116,6 +119,7 @@ export function SiteViewer({
           <Link
             className="min-w-0 flex-1 truncate font-display text-lg font-semibold tracking-tight"
             href={getSitePageHref(site.slug, '')}
+            prefetch={false}
           >
             {site.title}
           </Link>
@@ -145,79 +149,16 @@ export function SiteViewer({
           id="site-navigation"
         >
           <SiteNav
-            currentRoute={page.route}
+            currentRoute={currentRoute}
             items={navigation}
             onNavigate={() => setIsMenuOpen(false)}
             siteSlug={site.slug}
           />
         </nav>
 
-        <main className={cn('min-w-0 py-8', isMenuOpen && 'hidden lg:block')}>
-          <article className="site-content mx-auto max-w-[46rem]">
-            {page.hasTitle ? null : <h1>{page.title}</h1>}
-            {/* renderSitePage sanitizes this HTML. */}
-            <div dangerouslySetInnerHTML={{ __html: page.html }} />
-          </article>
-
-          <footer className="mx-auto mt-14 max-w-[46rem] border-t border-border pt-6 text-sm">
-            <div className="flex justify-between gap-6">
-              {previous ? (
-                <Link
-                  className="site-pager"
-                  href={getSitePageHref(site.slug, previous.route)}
-                >
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <ArrowLeft className="h-3 w-3" /> Previous
-                  </span>
-                  {previous.title}
-                </Link>
-              ) : null}
-              {next ? (
-                <Link
-                  className="site-pager ml-auto text-right"
-                  href={getSitePageHref(site.slug, next.route)}
-                >
-                  <span className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
-                    Next <ArrowRight className="h-3 w-3" />
-                  </span>
-                  {next.title}
-                </Link>
-              ) : null}
-            </div>
-            <p className="mt-10 text-xs text-muted-foreground">
-              Published with{' '}
-              <Link className="underline underline-offset-4" href="/">
-                docscn
-              </Link>
-            </p>
-          </footer>
-        </main>
-
-        {page.headings.length > 1 ? (
-          <nav
-            aria-label="On this page"
-            className="sticky top-14 hidden max-h-[calc(100svh-3.5rem)] self-start overflow-y-auto py-10 text-sm xl:block"
-          >
-            <p className="mb-3 text-xs font-medium text-foreground">
-              On this page
-            </p>
-            <ul className="space-y-2 text-muted-foreground">
-              {page.headings.map((heading) => (
-                <li
-                  className={cn(heading.depth === 3 && 'pl-3')}
-                  key={heading.id}
-                >
-                  <a
-                    className="transition-colors hover:text-foreground"
-                    href={`#${encodeURIComponent(heading.id)}`}
-                  >
-                    {heading.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ) : null}
+        <div className={isMenuOpen ? 'hidden lg:contents' : 'contents'}>
+          {children}
+        </div>
       </div>
 
       {isShareOpen ? (

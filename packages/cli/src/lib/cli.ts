@@ -487,25 +487,51 @@ async function sendSite(
         .map((file) => [file.sha256, file]),
     );
 
-    await uploadSiteFiles([...files.values()], async (file, content) => {
-      const upload = await fetch(
-        `${credentials.baseUrl}/api/site-blobs/${file.sha256}`,
-        {
-          method: 'PUT',
-          headers: {
-            authorization: `Bearer ${credentials.apiKey}`,
-            'content-type': 'application/octet-stream',
-          },
-          body: new Uint8Array(content),
-        },
-      );
-
+    const authorization = `Bearer ${credentials.apiKey}`;
+    const uploadUrl = `${credentials.baseUrl}/api/site-blobs`;
+    const requireOk = async (upload: Response, name: string) => {
       if (!upload.ok) {
         const error = await readJsonResponse<ApiErrorResponse>(upload);
         throw new Error(
-          `Could not upload ${file.path}: ${error?.error ?? `request failed with ${upload.status}.`}`,
+          `Could not upload ${name}: ${error?.error ?? `request failed with ${upload.status}.`}`,
         );
       }
+    };
+
+    await uploadSiteFiles([...files.values()], {
+      file: async (file, content) => {
+        const upload = await fetch(`${uploadUrl}/${file.sha256}`, {
+          method: 'PUT',
+          headers: {
+            authorization,
+            'content-type': 'application/octet-stream',
+          },
+          body: new Uint8Array(content),
+        });
+
+        await requireOk(upload, file.path);
+      },
+      batch: async (batch, contents) => {
+        const form = new FormData();
+
+        for (const content of contents) {
+          form.append('files', new Blob([new Uint8Array(content)]), 'file');
+        }
+
+        const upload = await fetch(uploadUrl, {
+          method: 'POST',
+          headers: { authorization },
+          body: form,
+        });
+
+        // Servers from before batch uploads take one file per request.
+        if (upload.status === 404) {
+          return false;
+        }
+
+        await requireOk(upload, `${batch.length} files`);
+        return true;
+      },
     });
     ({ response, body } = await send());
   }
@@ -1047,12 +1073,13 @@ export async function getArtifactFromCli(args: string[]) {
   }
 
   const target = await resolveOptionalTarget(args);
+  const isJson = hasFlag(args, '--json');
   const result = await apiFetchOptional<ArtifactResponse>(
     target,
-    `/api/artifacts/${encodeURIComponent(artifactId)}`,
+    `/api/artifacts/${encodeURIComponent(artifactId)}${isJson ? '' : '?html=current'}`,
   );
 
-  if (hasFlag(args, '--json')) {
+  if (isJson) {
     console.log(JSON.stringify(result, null, 2));
     return;
   }

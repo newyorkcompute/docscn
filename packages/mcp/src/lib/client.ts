@@ -49,7 +49,8 @@ interface ListArtifactsResponse extends ApiErrorResponse {
 }
 
 interface GetArtifactResponse extends ApiErrorResponse {
-  artifact?: Artifact;
+  /** Only the current revision also has its `html`. */
+  artifact?: ArtifactOutline;
   threads?: ReviewThread[];
 }
 
@@ -281,7 +282,7 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
 
     async getArtifact(artifactIdOrSlug: string) {
       const result = await apiFetch<GetArtifactResponse>(
-        `/api/artifacts/${encodeURIComponent(artifactIdOrSlug)}`,
+        `/api/artifacts/${encodeURIComponent(artifactIdOrSlug)}?html=current`,
       );
 
       if (!result.artifact) {

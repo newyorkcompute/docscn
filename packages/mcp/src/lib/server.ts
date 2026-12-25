@@ -254,7 +254,7 @@ export async function createDocscnMcpServer() {
 
   server.tool(
     'get_artifact',
-    'Fetch artifact metadata, revision history, and review threads.',
+    'Fetch artifact metadata, revision history, and review threads. Only the current revision includes its HTML.',
     getArtifactShape,
     async (input) =>
       jsonToolResult(await client.getArtifact(input.artifactIdOrSlug)),

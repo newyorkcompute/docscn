@@ -1,18 +1,26 @@
-import { findSiteBlobs, isDatabaseConfigured, readSiteBlob } from '@docscn/db';
+import { setImmediate as yieldToOtherRequests } from 'node:timers/promises';
+import {
+  findSiteBlobs,
+  isDatabaseConfigured,
+  readSiteBlobs,
+  type SiteBlob,
+} from '@docscn/db';
 import {
   buildSitePages,
   getSiteContentType,
   isMarkdownPath,
   isValidSitePath,
+  parseSitePage,
   siteLimits,
   SitePageError,
+  type ParsedSitePage,
   type SitePage,
 } from '@docscn/sites';
 import type { RequestPrincipal } from './publisher';
 
 const megabyte = 1024 * 1024;
 const defaultStorageLimitMb = 500;
-const readConcurrency = 16;
+const readBatchSize = 16;
 
 export const sha256Pattern = /^[0-9a-f]{64}$/;
 
@@ -56,6 +64,13 @@ function reject(error: string, status = 400) {
   return Response.json({ error }, { status });
 }
 
+export function createStorageFullResponse(limitBytes: number) {
+  return reject(
+    `Your docs sites use all ${limitBytes / megabyte} MB of your storage.`,
+    507,
+  );
+}
+
 function parseFiles(value: unknown) {
   if (!Array.isArray(value) || !value.length) {
     return 'Send at least one file.';
@@ -93,21 +108,74 @@ function parseFiles(value: unknown) {
   return files;
 }
 
-async function mapConcurrently<T, R>(
-  items: T[],
-  callback: (item: T) => Promise<R>,
-) {
-  const results: R[] = [];
+const parsedPagesLimitBytes = 32 * megabyte;
+let parsedPagesBytes = 0;
+/**
+ * Recently parsed pages by content hash, so publishing a small change does not
+ * parse the whole site again.
+ */
+const parsedPages = new Map<string, { page: ParsedSitePage; bytes: number }>();
 
-  for (let start = 0; start < items.length; start += readConcurrency) {
-    results.push(
-      ...(await Promise.all(
-        items.slice(start, start + readConcurrency).map(callback),
-      )),
-    );
+function getParsedPage(sha256: string) {
+  const entry = parsedPages.get(sha256);
+
+  if (entry) {
+    // Re-inserting keeps the most recently used pages at the end.
+    parsedPages.delete(sha256);
+    parsedPages.set(sha256, entry);
   }
 
-  return results;
+  return entry?.page;
+}
+
+function saveParsedPage(sha256: string, page: ParsedSitePage, bytes: number) {
+  parsedPagesBytes += bytes - (parsedPages.get(sha256)?.bytes ?? 0);
+  parsedPages.delete(sha256);
+  parsedPages.set(sha256, { page, bytes });
+
+  for (const [oldest, entry] of parsedPages) {
+    if (parsedPagesBytes <= parsedPagesLimitBytes) {
+      break;
+    }
+
+    parsedPages.delete(oldest);
+    parsedPagesBytes -= entry.bytes;
+  }
+}
+
+async function readPages(files: Array<{ path: string; blob: SiteBlob }>) {
+  const pages = new Map<string, ParsedSitePage>();
+  const unread: typeof files = [];
+
+  for (const file of files) {
+    const page = getParsedPage(file.blob.sha256);
+
+    if (page) {
+      pages.set(file.path, page);
+    } else {
+      unread.push(file);
+    }
+  }
+
+  for (let start = 0; start < unread.length; start += readBatchSize) {
+    const batch = unread.slice(start, start + readBatchSize);
+    const contents = await readSiteBlobs(batch.map((file) => file.blob));
+
+    for (const { path, blob } of batch) {
+      const source = new TextDecoder().decode(contents.get(blob.id));
+      const page = parseSitePage(path, source);
+
+      pages.set(path, page);
+      saveParsedPage(blob.sha256, page, blob.size);
+      // Parsing a large site takes seconds, which would block everyone else.
+      await yieldToOtherRequests();
+    }
+  }
+
+  return files.map(({ path }) => ({
+    path,
+    page: pages.get(path) as ParsedSitePage,
+  }));
 }
 
 /**
@@ -179,12 +247,11 @@ export async function prepareSite(
     );
   }
 
-  const markdown = await mapConcurrently(markdownPaths, async (path) => ({
-    path,
-    source: new TextDecoder().decode(await readSiteBlob(getBlob(path).id)),
-  }));
-
   try {
+    const markdown = await readPages(
+      markdownPaths.map((path) => ({ path, blob: getBlob(path) })),
+    );
+
     return {
       ...buildSitePages({ markdown, filePaths: paths }),
       files: paths.map((path) => ({ path, blobId: getBlob(path).id })),

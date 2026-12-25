@@ -22,6 +22,7 @@ import {
   sitePages,
 } from './schema';
 
+const storageConcurrency = 16;
 /** Uploads that no site uses yet may belong to a publish in progress. */
 const unusedBlobGraceMs = 24 * 60 * 60 * 1000;
 
@@ -29,6 +30,8 @@ export interface SiteBlob {
   id: string;
   sha256: string;
   size: number;
+  /** Where the content is stored, or null when it is in the database. */
+  objectKey: string | null;
 }
 
 export interface SiteFileContent {
@@ -56,6 +59,7 @@ export async function findSiteBlobs(
       id: siteBlobs.id,
       sha256: siteBlobs.sha256,
       size: siteBlobs.size,
+      objectKey: siteBlobs.objectKey,
     })
     .from(siteBlobs)
     .where(
@@ -104,22 +108,46 @@ async function deleteUnusedSiteBlobs(ownerUserId: string) {
   }
 }
 
-/** Returns false when the owner has no storage left for this file. */
-export async function saveSiteBlob(input: {
+async function forEachConcurrently<T>(
+  items: T[],
+  callback: (item: T) => Promise<void> | undefined,
+) {
+  const queue = [...items];
+
+  await Promise.all(
+    Array.from({ length: storageConcurrency }, async () => {
+      for (let item = queue.shift(); item; item = queue.shift()) {
+        await callback(item);
+      }
+    }),
+  );
+}
+
+/** Returns false when the owner has no storage left for these files. */
+export async function saveSiteBlobs(input: {
   ownerUserId: string;
-  sha256: string;
-  bytes: Uint8Array;
+  blobs: Array<{ sha256: string; bytes: Uint8Array }>;
   storageLimitBytes: number;
 }): Promise<boolean> {
-  const { ownerUserId, sha256, bytes, storageLimitBytes } = input;
-  const [existing] = await findSiteBlobs(ownerUserId, [sha256]);
+  const { ownerUserId, storageLimitBytes } = input;
+  const blobs = new Map(input.blobs.map((blob) => [blob.sha256, blob.bytes]));
 
-  if (existing) {
+  for (const { sha256 } of await findSiteBlobs(ownerUserId, [
+    ...blobs.keys(),
+  ])) {
+    blobs.delete(sha256);
+  }
+
+  if (!blobs.size) {
     return true;
   }
 
+  const newBytes = [...blobs.values()].reduce(
+    (total, bytes) => total + bytes.length,
+    0,
+  );
   const hasRoom = async () =>
-    (await getSiteStorageUsed(ownerUserId)) + bytes.length <= storageLimitBytes;
+    (await getSiteStorageUsed(ownerUserId)) + newBytes <= storageLimitBytes;
 
   if (!(await hasRoom())) {
     await deleteUnusedSiteBlobs(ownerUserId);
@@ -129,31 +157,49 @@ export async function saveSiteBlob(input: {
     }
   }
 
-  const id = `blob-${randomUUID()}`;
   const storage = getArtifactStorage();
-  const objectKey = storage ? `site-blobs/${id}` : null;
+  const rows = [...blobs].map(([sha256, bytes]) => {
+    const id = `blob-${randomUUID()}`;
 
-  if (storage && objectKey) {
-    await storage.putBytes(objectKey, bytes);
+    return {
+      id,
+      sha256,
+      bytes,
+      objectKey: storage ? `site-blobs/${id}` : null,
+    };
+  });
+
+  if (storage) {
+    await forEachConcurrently(rows, ({ objectKey, bytes }) =>
+      objectKey ? storage.putBytes(objectKey, bytes) : undefined,
+    );
   }
 
   const inserted = await getDb()
     .insert(siteBlobs)
-    .values({
-      id,
-      ownerUserId,
-      sha256,
-      size: bytes.length,
-      content: storage ? null : bytes,
-      objectKey,
-      createdAt: new Date().toISOString(),
-    })
+    .values(
+      rows.map(({ id, sha256, bytes, objectKey }) => ({
+        id,
+        ownerUserId,
+        sha256,
+        size: bytes.length,
+        content: storage ? null : bytes,
+        objectKey,
+        createdAt: new Date().toISOString(),
+      })),
+    )
     .onConflictDoNothing()
     .returning({ id: siteBlobs.id });
 
-  // Another upload of the same file finished first.
-  if (!inserted.length && storage && objectKey) {
-    await storage.deleteObject(objectKey);
+  if (storage && inserted.length < rows.length) {
+    const insertedIds = new Set(inserted.map((row) => row.id));
+
+    // Another upload of the same file finished first.
+    await forEachConcurrently(rows, ({ id, objectKey }) =>
+      objectKey && !insertedIds.has(id)
+        ? storage.deleteObject(objectKey)
+        : undefined,
+    );
   }
 
   return true;
@@ -176,18 +222,37 @@ async function readBlobContent(row: {
   return storage.getBytes(row.objectKey);
 }
 
-export async function readSiteBlob(blobId: string): Promise<Uint8Array> {
-  const [row] = await getDb()
-    .select({ content: siteBlobs.content, objectKey: siteBlobs.objectKey })
-    .from(siteBlobs)
-    .where(eq(siteBlobs.id, blobId))
-    .limit(1);
+/**
+ * Reads the files at the same time, with at most one query. Returns the contents
+ * by blob id.
+ */
+export async function readSiteBlobs(
+  blobs: SiteBlob[],
+): Promise<Map<string, Uint8Array>> {
+  const idsInDatabase = blobs
+    .filter((blob) => !blob.objectKey)
+    .map((blob) => blob.id);
+  const rows = idsInDatabase.length
+    ? await getDb()
+        .select({ id: siteBlobs.id, content: siteBlobs.content })
+        .from(siteBlobs)
+        .where(inArray(siteBlobs.id, idsInDatabase))
+    : [];
+  const contents = new Map(rows.map((row) => [row.id, row.content]));
 
-  if (!row) {
-    throw new Error(`Site blob ${blobId} was not found.`);
-  }
+  return new Map(
+    await Promise.all(
+      blobs.map(async ({ id, objectKey }) => {
+        if (!objectKey && !contents.has(id)) {
+          throw new Error(`Site blob ${id} was not found.`);
+        }
 
-  return readBlobContent(row);
+        const content = contents.get(id) ?? null;
+
+        return [id, await readBlobContent({ content, objectKey })] as const;
+      }),
+    ),
+  );
 }
 
 async function insertSiteContent(
@@ -309,6 +374,10 @@ export async function listSiteFilePaths(revisionId: string): Promise<string[]> {
   return rows.map((row) => row.path);
 }
 
+function isSiteFile(revisionId: string, path: string) {
+  return and(eq(siteFiles.revisionId, revisionId), eq(siteFiles.path, path));
+}
+
 export async function readSiteFile(
   revisionId: string,
   path: string,
@@ -321,8 +390,24 @@ export async function readSiteFile(
     })
     .from(siteFiles)
     .innerJoin(siteBlobs, eq(siteBlobs.id, siteFiles.blobId))
-    .where(and(eq(siteFiles.revisionId, revisionId), eq(siteFiles.path, path)))
+    .where(isSiteFile(revisionId, path))
     .limit(1);
 
   return row && { sha256: row.sha256, bytes: await readBlobContent(row) };
+}
+
+/** Checks whether a file still has this content, without reading it. */
+export async function isSiteFileUnchanged(
+  revisionId: string,
+  path: string,
+  sha256: string,
+): Promise<boolean> {
+  const rows = await getDb()
+    .select({ sha256: siteBlobs.sha256 })
+    .from(siteFiles)
+    .innerJoin(siteBlobs, eq(siteBlobs.id, siteFiles.blobId))
+    .where(and(isSiteFile(revisionId, path), eq(siteBlobs.sha256, sha256)))
+    .limit(1);
+
+  return rows.length > 0;
 }

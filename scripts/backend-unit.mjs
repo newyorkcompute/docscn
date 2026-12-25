@@ -737,6 +737,22 @@ const fetchedRevision = await jsonFetch(revisionPath, {
   headers: authHeaders(apiKey),
 });
 assert.match(fetchedRevision.payload.revision.html, /Backend API revised/);
+const listRevisionHtml = async (query = '') => {
+  const { payload } = await jsonFetch(
+    `/api/artifacts/${artifactSlug}${query}`,
+    {
+      headers: authHeaders(apiKey),
+    },
+  );
+
+  return payload.artifact.revisions.map((item) => Boolean(item.html));
+};
+assert.deepEqual(await listRevisionHtml(), [true, true]);
+assert.deepEqual(await listRevisionHtml('?html=current'), [false, true]);
+assert.equal(
+  (await fetch(`${base}/api/artifacts/${artifactSlug}?html=current`)).status,
+  404,
+);
 // The artifact is private, and a revision only opens through its own artifact.
 assert.equal((await fetch(`${base}${revisionPath}`)).status, 404);
 assert.equal(
@@ -1395,9 +1411,38 @@ assert.deepEqual(
   siteFiles.map((file) => file.sha256).sort(),
 );
 
-for (const content of Object.values(siteSources)) {
-  assert.equal((await uploadBlob(sha256(content), content)).status, 201);
-}
+const uploadBatch = (contents, key = siteKey) => {
+  const body = new FormData();
+
+  for (const content of contents) {
+    body.append('files', new Blob([content]), 'file');
+  }
+
+  return fetch(`${base}/api/site-blobs`, {
+    method: 'POST',
+    headers: key ? { authorization: `Bearer ${key}` } : {},
+    body,
+  });
+};
+const [firstContent, ...otherContents] = Object.values(siteSources);
+
+assert.equal((await uploadBatch(['x'], null)).status, 401);
+assert.equal((await uploadBatch([])).status, 400);
+assert.equal((await uploadBatch(Array(101).fill('x'))).status, 413);
+assert.equal(
+  (await uploadBatch([new Uint8Array(5 * 1024 * 1024)])).status,
+  413,
+);
+assert.equal(
+  (await uploadBlob(sha256(firstContent), firstContent)).status,
+  201,
+);
+
+// Files that are already stored, or sent twice, do no harm.
+const batchContents = [firstContent, ...otherContents, ...otherContents];
+const batchUpload = await uploadBatch(batchContents);
+assert.equal(batchUpload.status, 201);
+assert.deepEqual((await batchUpload.json()).sha256s, batchContents.map(sha256));
 
 const sitePublish = await sendSite('/api/sites', {
   files: siteFiles,
@@ -1437,6 +1482,25 @@ const logo = await readAsOwner(`/site-files/${site.slug}/logo.svg`);
 assert.equal(logo.headers.get('content-type'), 'image/svg+xml');
 assert.match(logo.headers.get('content-security-policy'), /sandbox/);
 assert.equal(await logo.text(), siteSources['logo.svg']);
+
+const readCachedLogo = async (etag, headers = { cookie: siteCookie }) => {
+  const response = await fetch(`${base}/site-files/${site.slug}/logo.svg`, {
+    headers: { ...headers, 'if-none-match': etag },
+  });
+
+  return { status: response.status, body: await response.text() };
+};
+const logoEtag = logo.headers.get('etag');
+
+for (const etag of [logoEtag, `W/${logoEtag}`]) {
+  assert.deepEqual(await readCachedLogo(etag), { status: 304, body: '' });
+}
+
+assert.deepEqual(await readCachedLogo(`"${'0'.repeat(64)}"`), {
+  status: 200,
+  body: siteSources['logo.svg'],
+});
+assert.equal((await readCachedLogo(logoEtag, {})).status, 404);
 
 const siteSearch = await (await readAsOwner(siteUrls[3])).json();
 assert.equal(siteSearch.results[0].route, 'guide/setup');

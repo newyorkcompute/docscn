@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `DOCSCN_MIGRATE_ON_DEPLOY=false` to keep running them yourself
 - Owners can rename and delete artifacts from the dashboard, the artifact page,
   and the API. Renaming keeps the URL
+- `POST /api/site-blobs` uploads up to 100 docs site files in one request, and the
+  CLI uses it when the server supports it
 - Password reset by email. A reset signs out every session and revokes the
   account's API keys
 - Optional GitHub and Google sign-in, and a Connected accounts section in
@@ -33,10 +35,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Publishing a large docs site no longer blocks other requests, and revising one
+  only parses the pages that changed
+- Docs pages keep their navigation while you browse and open at the top at once
+- Typing and scrolling stay fast on artifacts with hundreds of review threads
 - **Action needed:** the notification and handoff tables need a migration. Run
   `npm run db:migrate` unless your deployment applies migrations itself
 - `GET /api/artifacts` and the MCP tool `list_artifacts` no longer return
   revision HTML. Fetch one artifact, or one revision, to read it
+- The MCP tool `get_artifact` returns the HTML of the current revision only.
+  `GET /api/artifacts/{id}?html=current` does the same; without it, the API
+  still returns every revision's HTML
 - **Action needed:** private artifacts shared by email now open only for
   accounts with a verified email. Configure SMTP, or set
   `DOCSCN_REQUIRE_EMAIL_VERIFICATION=false` on a closed instance
