@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -1022,5 +1029,7 @@ for (const callback of [
   });
 }
 assert.equal(await readFile(getConfigPath(), 'utf8'), brokenConfig);
+// The coverage run loads the MCP tests in this process with the same config
+await rm(getConfigPath());
 
 console.log('cli unit ok');
