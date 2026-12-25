@@ -1,7 +1,10 @@
 import { spawn } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { basename, extname } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type {
+  AgentHandoffSummary,
+  AgentHandoffTask,
   ClaimArtifactsResult,
   ArtifactKind,
   ArtifactShare,
@@ -11,6 +14,7 @@ import type {
   PublishSiteResult,
   ReviewThreadStatus,
 } from '@docscn/sdk';
+import { extractHtmlDocument, runAgentCommand } from './agent-command.js';
 import {
   findProfileForHost,
   getAnonymousClaimReceipts,
@@ -36,6 +40,7 @@ export { docscnCliVersion };
 export const commands = [
   'artifact',
   'comment',
+  'handoff',
   'help',
   'login',
   'publish',
@@ -50,6 +55,7 @@ export const commands = [
 
 export type DocscnCommand = (typeof commands)[number];
 
+const handoffPollIntervalMs = 5000;
 const cliVisibilityOptions = ['public', 'unlisted', 'private'] as const;
 const cliArtifactKinds = [
   'incident-timeline',
@@ -72,8 +78,11 @@ const valueFlags = new Set([
   '--body',
   '--description',
   '--email',
+  '--exec',
+  '--handoff',
   '--host',
   '--kind',
+  '--message',
   '--output',
   '--requested-change',
   '--resolve',
@@ -682,10 +691,6 @@ function openBrowser(url: string) {
   child.unref();
 }
 
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 function buildArtifactUrl(baseUrl: string, pathOrUrl: string) {
   return pathOrUrl.startsWith('http') ? pathOrUrl : `${baseUrl}${pathOrUrl}`;
 }
@@ -810,6 +815,10 @@ Usage:
   docscn revise <site-id-or-slug> <folder> [--summary <text>]
   docscn thread create <artifact-id-or-slug> --title <text> --body <text>
   docscn comment <thread-id> --body <text>
+  docscn handoff list [--json]
+  docscn handoff claim <handoff-id> [--json]
+  docscn handoff fail <handoff-id> --message <text>
+  docscn handoff watch --exec <command> [--once]
 
 Options:
   --api-key <key>          API key. Defaults to DOCSCN_API_KEY or ~/.docscn/config.json. Publish can run without this for unlisted view-only artifacts and saves a recovery receipt.
@@ -822,6 +831,10 @@ Options:
   --output <file>          Write template HTML to a file.
   --summary <text>         Revision summary.
   --resolve <thread-id>    Mark a thread resolved when revising. Repeatable.
+  --handoff <handoff-id>   Finish this handoff with docscn revise. Resolves its threads unless --resolve is set.
+  --exec <command>         Agent command for docscn handoff watch. It gets the comments and current HTML on stdin and must print the revised HTML.
+  --once                   Stop docscn handoff watch when no handoffs are waiting.
+  --message <text>         Reason shown to reviewers for docscn handoff fail.
   --email <email>          Email address for docscn share.
   --role <role>            Share role: viewer or commenter. Defaults to viewer.
   --remove                 Remove the email from an artifact share list.
@@ -842,7 +855,8 @@ Examples:
   docscn share artifact-slug --email reviewer@example.com --role commenter
   docscn artifact get artifact-slug --json
   docscn artifact feedback artifact-slug --json
-  docscn revise artifact-slug report.html --summary "Addressed open feedback" --resolve thread-123`;
+  docscn revise artifact-slug report.html --summary "Addressed open feedback" --resolve thread-123
+  docscn handoff watch --exec "claude -p"`;
 }
 
 export async function listTemplatesFromCli(args: string[]) {
@@ -1230,6 +1244,8 @@ export async function reviseArtifactFromCli(args: string[]) {
   }
 
   const credentials = await resolveCredentials(args);
+  const handoffId = parseFlagValue(args, '--handoff');
+  const resolvedThreadIds = collectFlagValues(args, '--resolve');
   const html = await readFile(filePath, 'utf8');
 
   if (!html.toLowerCase().includes('<html')) {
@@ -1246,7 +1262,11 @@ export async function reviseArtifactFromCli(args: string[]) {
       body: JSON.stringify({
         authorName: parseFlagValue(args, '--author') ?? 'docscn CLI',
         html,
-        resolvedThreadIds: collectFlagValues(args, '--resolve'),
+        handoffId,
+        resolvedThreadIds:
+          handoffId && !resolvedThreadIds.length
+            ? undefined
+            : resolvedThreadIds,
         source: 'cli',
         summary,
       }),
@@ -1332,6 +1352,213 @@ export async function createCommentFromCli(args: string[]) {
   }
 
   console.log(`Comment ${result.comment.id}`);
+}
+
+async function listHandoffs(credentials: Credentials) {
+  const result = await apiFetch<{ handoffs?: AgentHandoffSummary[] }>(
+    credentials,
+    '/api/handoffs',
+  );
+
+  return result?.handoffs ?? [];
+}
+
+async function claimHandoff(
+  credentials: Credentials,
+  handoffId: string,
+  agentName: string,
+) {
+  const result = await apiFetch<{ task?: AgentHandoffTask }>(
+    credentials,
+    `/api/handoffs/${encodeURIComponent(handoffId)}/claim`,
+    { method: 'POST', body: JSON.stringify({ agentName }) },
+  );
+
+  if (!result?.task) {
+    throw new Error('Claim response did not include the task.');
+  }
+
+  return result.task;
+}
+
+async function failHandoff(
+  credentials: Credentials,
+  handoffId: string,
+  message: string,
+) {
+  await apiFetch(
+    credentials,
+    `/api/handoffs/${encodeURIComponent(handoffId)}`,
+    { method: 'PATCH', body: JSON.stringify({ status: 'failed', message }) },
+  );
+}
+
+export async function listHandoffsFromCli(args: string[]) {
+  const handoffs = await listHandoffs(await resolveCredentials(args));
+
+  if (hasFlag(args, '--json')) {
+    console.log(JSON.stringify({ handoffs }, null, 2));
+    return;
+  }
+
+  if (!handoffs.length) {
+    console.log('No comments are waiting for an agent.');
+    return;
+  }
+
+  for (const handoff of handoffs) {
+    console.log(
+      `${handoff.id}  ${handoff.status}  ${handoff.artifact.title} (${handoff.threadIds.length} comment${
+        handoff.threadIds.length === 1 ? '' : 's'
+      })`,
+    );
+  }
+}
+
+export async function claimHandoffFromCli(args: string[]) {
+  const [handoffId] = getPositionals(args);
+
+  if (!handoffId) {
+    throw new Error('Usage: docscn handoff claim <handoff-id> [--json]');
+  }
+
+  const task = await claimHandoff(
+    await resolveCredentials(args),
+    handoffId,
+    parseFlagValue(args, '--author') ?? 'docscn CLI',
+  );
+
+  if (hasFlag(args, '--json')) {
+    console.log(JSON.stringify({ task }, null, 2));
+    return;
+  }
+
+  console.log(task.prompt);
+  console.log('');
+  console.log(
+    `Finish with: docscn revise ${task.artifact.slug} revised.html --summary "..." --handoff ${handoffId}`,
+  );
+}
+
+export async function failHandoffFromCli(args: string[]) {
+  const [handoffId] = getPositionals(args);
+  const message = parseFlagValue(args, '--message');
+
+  if (!handoffId || !message) {
+    throw new Error('Usage: docscn handoff fail <handoff-id> --message <text>');
+  }
+
+  await failHandoff(await resolveCredentials(args), handoffId, message);
+  console.log(`Marked ${handoffId} as failed`);
+}
+
+async function runHandoff(
+  credentials: Credentials,
+  handoffId: string,
+  options: { agentName: string; command: string; signal: AbortSignal },
+) {
+  const task = await claimHandoff(credentials, handoffId, options.agentName);
+
+  console.log(`Working on "${task.artifact.title}"`);
+
+  try {
+    const output = await runAgentCommand(
+      options.command,
+      `${task.prompt}\n\nCurrent HTML:\n\n${task.html}\n`,
+      options.signal,
+    );
+    const result = await apiFetch<RevisionResponse>(
+      credentials,
+      `/api/artifacts/${encodeURIComponent(task.artifact.id)}/revisions`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          authorName: options.agentName,
+          handoffId,
+          html: extractHtmlDocument(output),
+          source: 'cli',
+          summary: `Addressed ${task.handoff.threadIds.length} review comment${
+            task.handoff.threadIds.length === 1 ? '' : 's'
+          }.`,
+        }),
+      },
+    );
+
+    console.log(`Published version ${result?.revision?.version}`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    console.error(message);
+    // Refused when the owner canceled the handoff in the meantime.
+    await failHandoff(credentials, handoffId, message).catch(() => undefined);
+  }
+}
+
+export async function watchHandoffsFromCli(args: string[]) {
+  const command = parseFlagValue(args, '--exec');
+
+  if (!command) {
+    throw new Error(
+      'Usage: docscn handoff watch --exec <command> [--once]. For example: docscn handoff watch --exec "claude -p"',
+    );
+  }
+
+  const credentials = await resolveCredentials(args);
+  const isOnce = hasFlag(args, '--once');
+  const agentName =
+    parseFlagValue(args, '--author') ?? basename(command.split(/\s+/)[0]);
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+  console.log(`Waiting for comments sent to your agent (${agentName})...`);
+
+  try {
+    while (!controller.signal.aborted) {
+      const handoffs = await listHandoffs(credentials).catch((error) => {
+        if (isOnce) {
+          throw error;
+        }
+
+        console.error(error instanceof Error ? error.message : error);
+        return [];
+      });
+      const busyArtifactIds = new Set(
+        handoffs
+          .filter((handoff) => handoff.status === 'working')
+          .map((handoff) => handoff.artifactId),
+      );
+      const next = handoffs.find(
+        (handoff) =>
+          handoff.status === 'queued' &&
+          !busyArtifactIds.has(handoff.artifactId),
+      );
+
+      if (next) {
+        try {
+          await runHandoff(credentials, next.id, {
+            agentName,
+            command,
+            signal: controller.signal,
+          });
+          continue;
+        } catch (error) {
+          // Another agent may have claimed it first.
+          console.error(error instanceof Error ? error.message : error);
+        }
+      } else if (isOnce) {
+        return;
+      }
+
+      await sleep(handoffPollIntervalMs, undefined, {
+        signal: controller.signal,
+      }).catch(() => undefined);
+    }
+  } finally {
+    process.off('SIGINT', stop);
+    process.off('SIGTERM', stop);
+  }
 }
 
 export async function runDocscnCli(args = process.argv.slice(2)) {
@@ -1426,6 +1653,26 @@ export async function runDocscnCli(args = process.argv.slice(2)) {
 
   if (command === 'thread' && rest[0] === 'create') {
     await createThreadFromCli(rest.slice(1));
+    return;
+  }
+
+  if (command === 'handoff' && rest[0] === 'list') {
+    await listHandoffsFromCli(rest.slice(1));
+    return;
+  }
+
+  if (command === 'handoff' && rest[0] === 'claim') {
+    await claimHandoffFromCli(rest.slice(1));
+    return;
+  }
+
+  if (command === 'handoff' && rest[0] === 'fail') {
+    await failHandoffFromCli(rest.slice(1));
+    return;
+  }
+
+  if (command === 'handoff' && rest[0] === 'watch') {
+    await watchHandoffsFromCli(rest.slice(1));
     return;
   }
 

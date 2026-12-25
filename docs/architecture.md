@@ -110,6 +110,19 @@ ones are removed when an account runs out of space.
 3. Agents copy structured feedback from the sidebar or fetch via CLI/API
 4. Revisions create a new artifact revision and optionally resolve threads
 
+### Notifications and agent handoffs
+
+1. New comments, replies, resolved threads, and finished handoffs add rows to
+   `notifications` for the owner, people in the thread, and anyone mentioned
+   with `@name`. Mentions only match people who can open the artifact
+2. When SMTP is set, the same events are emailed after the response is sent.
+   People can turn the emails off in Settings
+3. The owner sends open threads to their agent, which adds an `agent_handoffs`
+   row: `queued`, `working`, then `done`, `failed`, or `canceled`
+4. An agent claims the handoff over MCP, the CLI, or the API. A revision
+   submitted with the `handoffId` finishes it and resolves its threads, except
+   threads that people commented on in the meantime
+
 ## Authentication
 
 Two principals are supported:
@@ -152,6 +165,8 @@ expired claim row, not the artifact.
 | Repository layer | `packages/db/src/lib/repository.ts`                         |
 | Artifact viewer  | `apps/web/src/components/artifact-workspace.tsx`            |
 | Iframe bridge    | `apps/web/src/components/artifact-frame.tsx`                |
+| Notifications    | `apps/web/src/lib/notify.ts`                                |
+| Agent handoffs   | `apps/web/src/lib/handoffs.ts`                              |
 | Docs sites       | `packages/sites/**`, `packages/db/src/lib/sites.ts`         |
 | CLI commands     | `packages/cli/src/lib/cli.ts`                               |
 | Agent guidance   | `apps/web/src/app/skills.md/route.ts`                       |

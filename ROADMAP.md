@@ -34,6 +34,8 @@ Focus: make docscn feel like a real hosting platform, not just a viewer.
 - [ ] Team / org ownership for shared workspaces
 - [x] MCP tools built on the existing SDK contracts
 - [x] Agent feedback bundle API, CLI command, and OpenAPI spec
+- [x] Inbox, mentions, and email notifications
+- [x] Send review comments to an agent and follow its status
 
 ## Later
 

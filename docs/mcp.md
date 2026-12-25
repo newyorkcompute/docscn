@@ -12,6 +12,9 @@ The docscn MCP server exposes the publish → review → revise loop to MCP clie
 | `get_artifact`         | Fetch artifact metadata, revisions, and review threads       | Optional                                |
 | `get_feedback`         | Fetch structured review threads plus a revision prompt       | Optional                                |
 | `submit_revision`      | Submit replacement HTML and optionally resolve threads       | Yes                                     |
+| `list_handoffs`        | List comments the owner sent to their agent                  | Yes                                     |
+| `claim_handoff`        | Start a handoff and get its comments plus the current HTML   | Yes                                     |
+| `update_handoff`       | Report progress, or finish without a revision                | Yes                                     |
 | `create_thread`        | Create a review thread with optional canvas anchor metadata  | Yes                                     |
 | `add_comment`          | Add a comment to an existing review thread                   | Yes                                     |
 | `update_thread_status` | Change thread status (artifact owner only)                   | Yes                                     |
@@ -107,6 +110,25 @@ artifacts, review artifacts, or submit revisions.
 5. `submit_revision` with updated HTML and `resolvedThreadIds` from open threads
 6. Use `create_thread` and `add_comment` when the agent should leave structured review feedback
 7. Use `list_artifacts` and `get_artifact` to find and inspect existing artifacts
+
+## Comments sent to an agent
+
+The artifact owner can press **Send to agent** in the review drawer, or mention
+`@agent` in a comment. This queues the comments and shows reviewers the status.
+docscn does not run agents, so one of yours has to pick the work up:
+
+- **MCP:** ask your agent to handle its docscn comments. It uses
+  `list_handoffs`, then `claim_handoff`, then `submit_revision` with the
+  `handoffId`.
+- **CLI:** keep `docscn handoff watch --exec "claude -p"` running. For each
+  handoff it runs the command with the comments and current HTML on stdin, then
+  publishes the HTML that the command prints. Any command that works this way
+  can be used.
+
+Review comments can come from anyone with comment access, and they become part
+of your agent's prompt. Only the owner can send them, and replies added later
+are left out, so read the comments first. Run the agent without permission to
+change files or run commands: it only needs to print HTML.
 
 ## Related docs
 
