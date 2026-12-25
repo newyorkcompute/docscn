@@ -54,7 +54,7 @@ Interactive artifacts should include export/copy (JSON, markdown, diff, settings
 
 ## Docs sites
 
-For documentation with several pages, publish a folder of Markdown and images instead of HTML. Requires login and a CLI newer than 0.3.0:
+For documentation with several pages, publish a folder of Markdown and images instead of HTML. Requires login and CLI 0.4.0 or newer (rerun the installer if the CLI has no \`update\` command):
 
     docscn publish ./docs --title "Acme docs" --host ${origin}
     docscn revise <site-slug> ./docs --host ${origin}
