@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Button } from '@docscn/ui';
 import { authClient } from '../lib/auth-client';
+import { NotificationBell } from './notification-bell';
 import { UserMenu } from './user-menu';
 
 function SiteHeaderAuthFallback() {
@@ -21,7 +22,12 @@ export function SiteHeaderAuth() {
   }
 
   if (session) {
-    return <UserMenu email={session.user.email} name={session.user.name} />;
+    return (
+      <>
+        <NotificationBell />
+        <UserMenu email={session.user.email} name={session.user.name} />
+      </>
+    );
   }
 
   return (

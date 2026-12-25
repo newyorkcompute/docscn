@@ -78,3 +78,25 @@ export async function sendPasswordResetEmail(input: {
     ].join('\n\n'),
   });
 }
+
+export async function sendNotificationEmail(input: {
+  to: string;
+  subject: string;
+  excerpt: string;
+  path: string;
+}) {
+  const origin = getAppOrigin();
+
+  await sendMail({
+    to: input.to,
+    subject: input.subject.replace(/\s+/g, ' '),
+    text: [
+      `${input.subject}:`,
+      input.excerpt,
+      `Open it: ${new URL(input.path, origin)}`,
+      `Turn these emails off in settings: ${new URL('/settings', origin)}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+  });
+}
