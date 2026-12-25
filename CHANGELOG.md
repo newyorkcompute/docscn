@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Cloudflare Workers support, with artifact HTML in R2 (`npm run cloudflare:deploy`)
+- A deploy button for Vercel. New Vercel projects no longer need
+  `BETTER_AUTH_URL` or `NEXT_PUBLIC_APP_URL`
 - Docs sites: `docscn publish <folder>` turns Markdown and images into a site
   with navigation and search. Needs the `0008_docs_sites` migration
 - Docker image and `selfhost/compose.yml`, which run docscn with Postgres and

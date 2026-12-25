@@ -32,6 +32,9 @@ if (isProduction) {
 const nextConfig = {
   output: 'standalone',
   nx: {},
+  turbopack: {
+    rules: { '*.html': { type: 'text' } },
+  },
   // Stops `next dev` from writing AGENTS.md into the working tree.
   agentRules: false,
   experimental: { agentUpgrade: false },

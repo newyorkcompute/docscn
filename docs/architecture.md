@@ -36,7 +36,7 @@ Postgres metadata      S3-compatible HTML
 | `packages/db`      | Drizzle schema, migrations, repository, mock fallback      |
 | `packages/sdk`     | Shared TypeScript contracts for artifacts and review data  |
 | `packages/sites`   | Markdown docs sites: routes, navigation, HTML, search      |
-| `packages/storage` | S3-compatible adapter for revision HTML blobs              |
+| `packages/storage` | S3 and Cloudflare R2 adapters for HTML and site files      |
 | `packages/ui`      | Shared UI primitives and styling helpers                   |
 | `packages/config`  | Shared env/config helpers                                  |
 
@@ -64,7 +64,8 @@ When `DATABASE_URL` is set and migrations have been applied:
 - Artifacts, revisions, review threads, and comments persist
 - CLI device login creates a one-time API key after browser approval
 
-When all `S3_*` variables are set, revision HTML is stored in object storage.
+When all `S3_*` variables are set, or an R2 bucket is bound on Cloudflare,
+revision HTML is stored in object storage.
 Otherwise HTML is stored inline in Postgres.
 
 ## Main request paths

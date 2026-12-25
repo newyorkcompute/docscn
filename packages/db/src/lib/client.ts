@@ -1,3 +1,4 @@
+import { getRequestScope, type RequestScope } from '@docscn/config';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from './schema';
@@ -9,6 +10,8 @@ const globalForDb = globalThis as unknown as {
   docscnSql?: Sql;
   docscnDb?: Db;
 };
+
+const requestDbs = new WeakMap<RequestScope, Db>();
 
 const databaseUrlEnvKeys = [
   'DATABASE_URL',
@@ -34,6 +37,12 @@ function createSql(databaseUrl: string) {
 }
 
 export function getDatabaseUrl() {
+  const scopedUrl = getRequestScope()?.databaseUrl;
+
+  if (scopedUrl) {
+    return scopedUrl;
+  }
+
   for (const key of databaseUrlEnvKeys) {
     const value = readEnvValue(key);
 
@@ -49,15 +58,42 @@ export function isDatabaseConfigured() {
   return Boolean(getDatabaseUrl());
 }
 
+function requireDatabaseUrl() {
+  const databaseUrl = getDatabaseUrl();
+
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL or POSTGRES_URL is not set.');
+  }
+
+  return databaseUrl;
+}
+
+function getRequestDb(scope: RequestScope) {
+  let db = requestDbs.get(scope);
+
+  if (!db) {
+    const sql = postgres(requireDatabaseUrl(), {
+      prepare: scope.preparedStatements ?? false,
+      // Workers allow six open connections per request.
+      max: 5,
+      connect_timeout: 10,
+    });
+    db = drizzle(sql, { schema });
+    requestDbs.set(scope, db);
+  }
+
+  return db;
+}
+
 export function getDb() {
+  const scope = getRequestScope();
+
+  if (scope) {
+    return getRequestDb(scope);
+  }
+
   if (!globalForDb.docscnDb) {
-    const databaseUrl = getDatabaseUrl();
-
-    if (!databaseUrl) {
-      throw new Error('DATABASE_URL or POSTGRES_URL is not set.');
-    }
-
-    const sql = createSql(databaseUrl);
+    const sql = createSql(requireDatabaseUrl());
     globalForDb.docscnSql = sql;
     globalForDb.docscnDb = drizzle(sql, { schema });
   }
