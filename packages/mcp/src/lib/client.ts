@@ -1,5 +1,8 @@
 import type {
   AgentFeedbackContext,
+  AgentHandoff,
+  AgentHandoffSummary,
+  AgentHandoffTask,
   AnonymousClaimReceipt,
   Artifact,
   ArtifactOutline,
@@ -125,7 +128,19 @@ export interface SubmitRevisionRequest {
   html: string;
   summary: string;
   resolvedThreadIds?: string[];
+  handoffId?: string;
   authorName?: string;
+}
+
+export interface ClaimHandoffRequest {
+  handoffId: string;
+  agentName?: string;
+}
+
+export interface UpdateHandoffRequest {
+  handoffId: string;
+  status?: 'done' | 'failed';
+  message?: string;
 }
 
 export interface CreateThreadRequest {
@@ -384,7 +399,8 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
             summary: input.summary,
             authorName: input.authorName ?? 'docscn MCP',
             source: 'mcp',
-            resolvedThreadIds: input.resolvedThreadIds ?? [],
+            resolvedThreadIds: input.resolvedThreadIds,
+            handoffId: input.handoffId,
           }),
         },
         { requireAuth: true },
@@ -395,6 +411,55 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
       }
 
       return result.revision;
+    },
+
+    async listHandoffs() {
+      requireApiKey(credentials, 'Listing agent handoffs');
+
+      const result = await apiFetch<{ handoffs?: AgentHandoffSummary[] }>(
+        '/api/handoffs',
+      );
+
+      return result.handoffs ?? [];
+    },
+
+    async claimHandoff(input: ClaimHandoffRequest) {
+      requireApiKey(credentials, 'Claiming agent handoffs');
+
+      const result = await apiFetch<{ task?: AgentHandoffTask }>(
+        `/api/handoffs/${encodeURIComponent(input.handoffId)}/claim`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ agentName: input.agentName ?? 'docscn MCP' }),
+        },
+      );
+
+      if (!result.task) {
+        throw new Error('Claim response did not include the task.');
+      }
+
+      return result.task;
+    },
+
+    async updateHandoff(input: UpdateHandoffRequest) {
+      requireApiKey(credentials, 'Updating agent handoffs');
+
+      const result = await apiFetch<{ handoff?: AgentHandoff }>(
+        `/api/handoffs/${encodeURIComponent(input.handoffId)}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            status: input.status,
+            message: input.message,
+          }),
+        },
+      );
+
+      if (!result.handoff) {
+        throw new Error('Handoff response did not include handoff details.');
+      }
+
+      return result.handoff;
     },
 
     async createThread(input: CreateThreadRequest) {

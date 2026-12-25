@@ -9,12 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Cloudflare Workers support, with artifact HTML in R2 (`npm run cloudflare:deploy`)
+- A deploy button for Vercel. New Vercel projects no longer need
+  `BETTER_AUTH_URL` or `NEXT_PUBLIC_APP_URL`
 - Docs sites: `docscn publish <folder>` turns Markdown and images into a site
   with navigation and search. Needs the `0008_docs_sites` migration
 - Docker image and `selfhost/compose.yml`, which run docscn with Postgres and
   storage through one `docker compose up -d`, with optional automatic HTTPS
 - `GET /api/health` for uptime checks
 - Email verification through any SMTP provider (`SMTP_URL`, `EMAIL_FROM`)
+- Inbox with comments, replies, `@name` mentions, and agent updates, plus emails
+  when SMTP is configured
+- Send review comments to an agent from the page or with `@agent`, and follow
+  its status. Agents pick them up through MCP or `docscn handoff watch`
 - Production deployments on Vercel apply pending database migrations. Set
   `DOCSCN_MIGRATE_ON_DEPLOY=false` to keep running them yourself
 - Owners can rename and delete artifacts from the dashboard, the artifact page,
@@ -26,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Action needed:** the notification and handoff tables need a migration. Run
+  `npm run db:migrate` unless your deployment applies migrations itself
 - `GET /api/artifacts` and the MCP tool `list_artifacts` no longer return
   revision HTML. Fetch one artifact, or one revision, to read it
 - **Action needed:** private artifacts shared by email now open only for

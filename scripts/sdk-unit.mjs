@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 
 const {
   buildAgentFeedbackContext,
+  findMentions,
   formatAgentFeedbackJson,
   formatAgentFeedbackPrompt,
   slugifyArtifactTitle,
+  splitMentions,
 } = await import('../dist/packages/sdk/src/lib/sdk.js');
 
 const fixtureArtifact = {
@@ -177,5 +179,21 @@ assert.match(
 const parsed = JSON.parse(formatAgentFeedbackJson(feedbackContext));
 assert.equal(parsed.artifact.slug, fixtureArtifact.slug);
 assert.equal(parsed.instructions.constraints.length, 3);
+
+const mentionNames = ['agent', 'Sam', 'Sam Lee', 'maya@example.com'];
+for (const [text, expected] of [
+  ['@sam lee and (@Agent), please look', ['Sam Lee', 'agent']],
+  ['ask @maya@example.com.', ['maya@example.com']],
+  ['mail joe@agent.com or @agents, @samantha', []],
+  ['@@Sam', ['Sam']],
+]) {
+  assert.deepEqual([...findMentions(text, mentionNames)], expected, text);
+  assert.equal(
+    splitMentions(text, mentionNames)
+      .map((part) => part.text)
+      .join(''),
+    text,
+  );
+}
 
 console.log('sdk unit ok');

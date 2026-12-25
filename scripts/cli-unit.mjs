@@ -727,6 +727,117 @@ try {
   await new Promise((resolve) => whoamiServer.close(resolve));
 }
 
+// handoff watch runs the agent command and reports what happened.
+const handoffRequests = [];
+let queuedHandoffs = [];
+const handoffServer = createServer(async (request, response) => {
+  const chunks = [];
+  for await (const chunk of request) {
+    chunks.push(chunk);
+  }
+  const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+  response.setHeader('content-type', 'application/json');
+
+  if (request.url === '/api/handoffs') {
+    response.end(JSON.stringify({ handoffs: queuedHandoffs }));
+    return;
+  }
+
+  handoffRequests.push({ method: request.method, url: request.url, body });
+
+  if (request.url.endsWith('/claim')) {
+    const [handoff] = queuedHandoffs;
+    queuedHandoffs = [];
+    response.end(
+      JSON.stringify({
+        task: {
+          handoff,
+          artifact: handoff.artifact,
+          prompt: 'Make it blue.',
+          html: '<html><body>old</body></html>',
+        },
+      }),
+    );
+    return;
+  }
+
+  response.end(JSON.stringify({ revision: { version: 2 }, handoff: {} }));
+});
+await new Promise((resolve) => handoffServer.listen(0, '127.0.0.1', resolve));
+
+const fakeAgentPath = join(configDir, 'fake-agent.mjs');
+await writeFile(
+  fakeAgentPath,
+  `let input = '';
+for await (const chunk of process.stdin) input += chunk;
+if (process.argv[2] === 'crash') process.exit(3);
+if (process.argv[2] === 'chat') console.log('I cannot do that.');
+else if (input.includes('Make it blue.') && input.includes('old'))
+  console.log('Here you go:\\n\`\`\`html\\n<!doctype html>\\n<html><body>new</body></html>\\n\`\`\`');
+`,
+);
+
+async function watchOnce(mode) {
+  handoffRequests.length = 0;
+  queuedHandoffs = [
+    {
+      id: 'handoff-unit',
+      artifactId: 'artifact-unit',
+      threadIds: ['thread-unit'],
+      status: 'queued',
+      artifact: { id: 'artifact-unit', slug: 'unit', title: 'Unit' },
+    },
+  ];
+  const originalError = console.error;
+  console.error = () => undefined;
+
+  try {
+    await captureLogs(() =>
+      runDocscnCli([
+        'handoff',
+        'watch',
+        '--once',
+        '--exec',
+        `node "${fakeAgentPath}" ${mode}`,
+        '--host',
+        `http://127.0.0.1:${handoffServer.address().port}`,
+        '--api-key',
+        'docscn_sk_unit',
+      ]),
+    );
+  } finally {
+    console.error = originalError;
+  }
+
+  return handoffRequests.at(-1);
+}
+
+try {
+  const revised = await watchOnce('ok');
+  assert.equal(revised.url, '/api/artifacts/artifact-unit/revisions');
+  assert.equal(revised.body.handoffId, 'handoff-unit');
+  assert.equal(
+    revised.body.html,
+    '<!doctype html>\n<html><body>new</body></html>',
+  );
+  assert.equal(revised.body.resolvedThreadIds, undefined);
+
+  const crashed = await watchOnce('crash');
+  assert.equal(crashed.method, 'PATCH');
+  assert.equal(crashed.body.status, 'failed');
+  assert.match(crashed.body.message, /exited with code 3/);
+
+  const chatted = await watchOnce('chat');
+  assert.match(chatted.body.message, /complete HTML document/);
+} finally {
+  await new Promise((resolve) => handoffServer.close(resolve));
+}
+
+await assertRejectsWith(
+  () => runDocscnCli(['handoff', 'watch']),
+  /--exec <command>/,
+);
+
 // A folder publishes as a docs site
 const docsFolder = join(configDir, 'docs');
 await mkdir(join(docsFolder, 'guide'), { recursive: true });

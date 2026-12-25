@@ -1,27 +1,21 @@
-import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-
-function resolveExamplesDir() {
-  const candidates = [
-    join(process.cwd(), 'examples/artifacts'),
-    join(process.cwd(), '../../examples/artifacts'),
-  ];
-
-  for (const directory of candidates) {
-    if (existsSync(join(directory, 'minimal.html'))) {
-      return directory;
-    }
-  }
-
-  throw new Error('Could not locate examples/artifacts directory.');
-}
+// Bundled instead of read from disk, because Cloudflare Workers have no access
+// to the repository's files. next.config.mjs loads .html files as text.
+const exampleFiles = import.meta.glob<string>(
+  [
+    '../../../../examples/artifacts/*.html',
+    '../../../../examples/artifacts/html-effectiveness/*.html',
+  ],
+  { import: 'default' },
+);
 
 export async function readExampleArtifactHtml(filename: string) {
-  const html = await readFile(
-    join(resolveExamplesDir(), filename),
-    'utf8',
-  );
+  const load = exampleFiles[`../../../../examples/artifacts/${filename}`];
+
+  if (!load) {
+    throw new Error(`Example artifact ${filename} was not found.`);
+  }
+
+  const html = await load();
 
   if (!html.toLowerCase().includes('<html')) {
     throw new Error(`Example artifact ${filename} must include <html>.`);

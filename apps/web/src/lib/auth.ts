@@ -1,3 +1,4 @@
+import { getRequestScope, type RequestScope } from '@docscn/config';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
@@ -45,53 +46,77 @@ function resolveAuthSecret() {
   );
 }
 
-// Browsers drop `Secure` cookies on plain HTTP, such as a self-hosted instance
-// on a local network.
-const useSecureCookies =
-  process.env.NODE_ENV === 'production' &&
-  !getAppOrigin().startsWith('http://');
+function createAuth() {
+  // Browsers drop `Secure` cookies on plain HTTP, such as a self-hosted instance
+  // on a local network.
+  const useSecureCookies =
+    process.env.NODE_ENV === 'production' &&
+    !getAppOrigin().startsWith('http://');
 
-export const auth = betterAuth({
-  baseURL: getAppOrigin(),
-  secret: resolveAuthSecret(),
-  advanced: {
-    defaultCookieAttributes: {
-      secure: useSecureCookies,
-      sameSite: 'lax',
+  return betterAuth({
+    baseURL: getAppOrigin(),
+    secret: resolveAuthSecret(),
+    advanced: {
+      defaultCookieAttributes: {
+        secure: useSecureCookies,
+        sameSite: 'lax',
+      },
     },
-  },
-  database: isDatabaseConfigured()
-    ? drizzleAdapter(getDb(), {
-        provider: 'pg',
-        schema: {
-          user,
-          session,
-          account,
-          verification,
-        },
-      })
-    : undefined,
-  ...getSocialAuthOptions(),
-  onAPIError: {
-    errorURL: new URL('/sign-in', getAppOrigin()).toString(),
-  },
-  emailAndPassword: {
-    enabled: true,
-    // Without email, Better Auth rejects the request instead of claiming that
-    // a link is on its way.
-    sendResetPassword: canSendEmail()
-      ? ({ user: recipient, token }) =>
-          sendPasswordResetEmail({ to: recipient.email, token })
+    database: isDatabaseConfigured()
+      ? drizzleAdapter(getDb(), {
+          provider: 'pg',
+          schema: {
+            user,
+            session,
+            account,
+            verification,
+          },
+        })
       : undefined,
-    revokeSessionsOnPasswordReset: true,
-    onPasswordReset: ({ user: owner }) => revokeAllApiAccess(owner.id),
-  },
-  emailVerification: {
-    sendOnSignUp: true,
-    sendVerificationEmail: ({ user: recipient, token }) =>
-      sendVerificationEmail({ to: recipient.email, token }),
-  },
-  plugins: [nextCookies()],
-});
+    ...getSocialAuthOptions(),
+    onAPIError: {
+      errorURL: new URL('/sign-in', getAppOrigin()).toString(),
+    },
+    emailAndPassword: {
+      enabled: true,
+      // Without email, Better Auth rejects the request instead of claiming that
+      // a link is on its way.
+      sendResetPassword: canSendEmail()
+        ? ({ user: recipient, token }) =>
+            sendPasswordResetEmail({ to: recipient.email, token })
+        : undefined,
+      revokeSessionsOnPasswordReset: true,
+      onPasswordReset: ({ user: owner }) => revokeAllApiAccess(owner.id),
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendVerificationEmail: ({ user: recipient, token }) =>
+        sendVerificationEmail({ to: recipient.email, token }),
+    },
+    plugins: [nextCookies()],
+  });
+}
 
-export type AuthSession = typeof auth.$Infer.Session;
+type Auth = ReturnType<typeof createAuth>;
+
+let sharedAuth: Auth | undefined;
+const requestAuths = new WeakMap<RequestScope, Auth>();
+
+export function getAuth() {
+  const scope = getRequestScope();
+
+  if (!scope) {
+    return (sharedAuth ??= createAuth());
+  }
+
+  let auth = requestAuths.get(scope);
+
+  if (!auth) {
+    auth = createAuth();
+    requestAuths.set(scope, auth);
+  }
+
+  return auth;
+}
+
+export type AuthSession = Auth['$Infer']['Session'];
