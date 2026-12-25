@@ -180,7 +180,7 @@ jobs:
 
       - name: Create a docs site for the publish action
         id: docs-site
-        run: node scripts/github-action/create-test-site.mjs >> "$GITHUB_OUTPUT"
+        run: node scripts/github-action/create-test-site.mjs
 
       - name: Publish with the action
         id: publish-action

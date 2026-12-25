@@ -1,9 +1,10 @@
 /**
  * Publishes a one-page docs site on a local server, for the CI steps that
- * update it with action.yml. Prints step outputs.
+ * update it with action.yml. Saves the address and API key as step outputs.
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { appendFile } from 'node:fs/promises';
 import { createTestApiKey } from '../lib/test-account.mjs';
 
 const base = process.env.DOCSCN_TEST_URL ?? 'http://localhost:3000';
@@ -32,5 +33,7 @@ assert.equal(publish.status, 201);
 
 const { result } = await publish.json();
 
-console.log(`site=${new URL(result.url, base)}`);
-console.log(`api-key=${apiKey}`);
+await appendFile(
+  process.env.GITHUB_OUTPUT,
+  `site=${new URL(result.url, base)}\napi-key=${apiKey}\n`,
+);
