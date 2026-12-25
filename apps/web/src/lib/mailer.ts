@@ -60,3 +60,21 @@ export async function sendVerificationEmail(input: {
     ].join('\n\n'),
   });
 }
+
+export async function sendPasswordResetEmail(input: {
+  to: string;
+  token: string;
+}) {
+  const url = new URL('/reset-password', getAppOrigin());
+  url.searchParams.set('token', input.token);
+
+  await sendMail({
+    to: input.to,
+    subject: 'Reset your docscn password',
+    text: [
+      'Choose a new password for your docscn account:',
+      url.toString(),
+      'The link expires in 1 hour. If you did not ask for this, ignore this email and your password stays the same.',
+    ].join('\n\n'),
+  });
+}

@@ -55,7 +55,7 @@ Interactive artifacts should include export/copy (JSON, markdown, diff, settings
 ## Auth and access
 
 - **Anonymous publish:** unlisted only; omit Bearer. Invalid Bearer → \`401\`.
-- **Owner features** (revise, threads, comment, private, share, visibility): session or API key required.
+- **Owner features** (revise, rename, delete, threads, comment, private, share, visibility): session or API key required.
 - **Private artifacts:** owner (+ invited emails) only. **Shares do not send email**—access applies immediately.
 - **Read:** public/unlisted readable without auth; private needs owner or invite.
 - **Limits:** HTML over 1 MB → \`413\`; anonymous publish rate limit → \`429\`. Report status + JSON \`error\`; do not retry blindly.
@@ -83,7 +83,8 @@ Interactive artifacts should include export/copy (JSON, markdown, diff, settings
 | GET | \`/api/artifacts\` | Optional |
 | POST | \`/api/artifacts\` | Optional (anonymous → unlisted) |
 | GET | \`/api/artifacts/{id}\` | Optional |
-| PATCH | \`/api/artifacts/{id}\` body \`{ visibility }\` | Owner |
+| PATCH | \`/api/artifacts/{id}\` body \`{ title, visibility }\` (either or both; the URL stays the same) | Owner |
+| DELETE | \`/api/artifacts/{id}\` permanent; only when the user asks for it | Owner |
 | GET/POST/DELETE | \`/api/artifacts/{id}/shares\` body \`{ email, role }\` or \`{ email }\` | Owner |
 | GET | \`/api/artifacts/{id}/feedback\` ?\`revisionId=\` | Optional |
 | POST | \`/api/artifacts/{id}/revisions\` | Owner |

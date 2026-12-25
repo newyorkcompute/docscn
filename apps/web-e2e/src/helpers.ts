@@ -92,6 +92,30 @@ export async function markEmailVerified(email: string) {
   }
 }
 
+export async function getPasswordResetToken(email: string) {
+  const databaseUrl = await getDatabaseUrl();
+
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL is required to read reset tokens.');
+  }
+
+  const sql = postgres(databaseUrl, { max: 1 });
+
+  try {
+    const [row] = await sql`
+      SELECT identifier FROM verification
+      WHERE identifier LIKE 'reset-password:%'
+        AND value = (SELECT id FROM "user" WHERE email = ${email})
+      ORDER BY created_at DESC
+      LIMIT 1
+    `;
+
+    return String(row?.identifier).replace('reset-password:', '');
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
 export async function publishArtifact(
   request: APIRequestContext,
   {

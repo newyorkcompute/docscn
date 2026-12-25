@@ -143,7 +143,7 @@ Copy `.env.example` to your deployment environment and set every value below.
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | no | Turns on GitHub sign-in. See [GitHub and Google sign-in](#github-and-google-sign-in) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Turns on Google sign-in |
 
-† Needed for private sharing. See [Email](#email).
+† Needed for private sharing and password reset. See [Email](#email).
 
 \* All five `S3_*` variables must be set together. If any are missing, revision
 HTML is stored inline in Postgres instead of object storage.
@@ -206,7 +206,8 @@ include:
 - Tigris
 
 Create the bucket before publishing artifacts. The Docker setup does this for
-you.
+you. The access key needs to read, write, and delete objects; deleting an
+artifact also deletes its HTML from the bucket.
 
 ## Email
 
@@ -222,6 +223,11 @@ EMAIL_FROM="docscn <noreply@example.com>"
 
 URL-encode special characters in the username and password. Accounts created
 before email was set up can request a link from **Settings**.
+
+Password reset links use the same settings. Without them, people who forget
+their password cannot get back in, and the reset page tells them so. A reset
+signs out every session and revokes the account's API keys, so CLI and agent
+users need to log in again.
 
 On a closed instance where you trust everyone who can sign up, you can skip
 verification with `DOCSCN_REQUIRE_EMAIL_VERIFICATION=false`. Do not use this

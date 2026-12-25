@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import {
   canMutateArtifact,
+  deleteArtifact,
   findArtifact,
   listReviewThreads,
-  updateArtifactVisibility,
+  updateArtifact,
 } from '@docscn/db';
 import { visibilityOptions, type ArtifactVisibility } from '@docscn/sdk';
+import { artifactTitleMaxLength } from '../../../../lib/artifact-limits';
 import { getRequestPrincipal, hasBearerToken } from '../../../../lib/publisher';
 
 export async function GET(
@@ -35,22 +37,20 @@ export async function GET(
   });
 }
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: Promise<{ artifactId: string }> },
-) {
-  const { artifactId } = await params;
+async function getOwnedArtifact(request: Request, artifactId: string) {
   const principal = await getRequestPrincipal(request);
 
   if (!principal) {
-    return NextResponse.json(
-      {
-        error: hasBearerToken(request)
-          ? 'Invalid API key.'
-          : 'Sign in to update artifact visibility.',
-      },
-      { status: 401 },
-    );
+    return {
+      response: NextResponse.json(
+        {
+          error: hasBearerToken(request)
+            ? 'Invalid API key.'
+            : 'Sign in to manage this artifact.',
+        },
+        { status: 401 },
+      ),
+    };
   }
 
   const artifact = await findArtifact(artifactId, {
@@ -60,33 +60,96 @@ export async function PATCH(
   });
 
   if (!artifact) {
-    return NextResponse.json({ error: 'Artifact not found.' }, { status: 404 });
+    return {
+      response: NextResponse.json(
+        { error: 'Artifact not found.' },
+        { status: 404 },
+      ),
+    };
   }
 
   if (!canMutateArtifact(artifact, principal.userId)) {
-    return NextResponse.json(
-      { error: 'Only the artifact owner can update visibility.' },
-      { status: 403 },
-    );
+    return {
+      response: NextResponse.json(
+        { error: 'Only the artifact owner can change or delete it.' },
+        { status: 403 },
+      ),
+    };
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
-  const visibility = body?.visibility as ArtifactVisibility;
+  return { artifact };
+}
 
-  if (!visibilityOptions.includes(visibility)) {
-    return NextResponse.json(
-      { error: 'Invalid artifact visibility.' },
-      { status: 400 },
-    );
+function parseArtifactUpdate(body: Record<string, unknown> | null) {
+  const { title, visibility } = body ?? {};
+
+  if (title === undefined && visibility === undefined) {
+    return { error: 'Send a title or visibility to update.' };
   }
 
-  const updated = await updateArtifactVisibility({
-    artifactId: artifact.id,
-    visibility,
+  if (
+    visibility !== undefined &&
+    !visibilityOptions.includes(visibility as ArtifactVisibility)
+  ) {
+    return { error: 'Invalid artifact visibility.' };
+  }
+
+  const trimmedTitle = typeof title === 'string' ? title.trim() : '';
+
+  if (
+    title !== undefined &&
+    (!trimmedTitle || trimmedTitle.length > artifactTitleMaxLength)
+  ) {
+    return {
+      error: `Enter a title of 1 to ${artifactTitleMaxLength} characters.`,
+    };
+  }
+
+  return {
+    update: {
+      title: title === undefined ? undefined : trimmedTitle,
+      visibility: visibility as ArtifactVisibility | undefined,
+    },
+  };
+}
+
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ artifactId: string }> },
+) {
+  const { artifactId } = await params;
+  const result = await getOwnedArtifact(request, artifactId);
+
+  if ('response' in result) {
+    return result.response;
+  }
+
+  const parsed = parseArtifactUpdate(await request.json().catch(() => null));
+
+  if ('error' in parsed) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+
+  const updated = await updateArtifact({
+    artifactId: result.artifact.id,
+    ...parsed.update,
   });
 
   return NextResponse.json({ artifact: updated });
+}
+
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ artifactId: string }> },
+) {
+  const { artifactId } = await params;
+  const result = await getOwnedArtifact(request, artifactId);
+
+  if ('response' in result) {
+    return result.response;
+  }
+
+  await deleteArtifact(result.artifact.id);
+
+  return NextResponse.json({ ok: true });
 }

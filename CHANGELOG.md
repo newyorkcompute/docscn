@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Email verification through any SMTP provider (`SMTP_URL`, `EMAIL_FROM`)
 - Production deployments on Vercel apply pending database migrations. Set
   `DOCSCN_MIGRATE_ON_DEPLOY=false` to keep running them yourself
+- Owners can rename and delete artifacts from the dashboard, the artifact page,
+  and the API. Renaming keeps the URL
+- Password reset by email. A reset signs out every session and revokes the
+  account's API keys
 - Optional GitHub and Google sign-in, and a Connected accounts section in
   Settings. Each provider appears once its client ID and secret are set
 
