@@ -50,21 +50,23 @@ export default async function ArtifactPage({
     artifact && canMutateArtifact(artifact, session?.user.id),
   );
   // Only the current revision is sent. The browser loads others when selected.
-  const [currentRevision, threads, accessRole, shares] = await Promise.all([
-    publishedArtifact
-      ? getArtifactRevision(
-          publishedArtifact.id,
-          publishedArtifact.currentRevisionId,
-        )
-      : galleryArtifact?.revisions[0],
-    artifact ? listReviewThreads(artifact.id) : [],
-    publishedArtifact
-      ? getArtifactAccessRole(publishedArtifact, accessOptions)
-      : undefined,
-    publishedArtifact && canRevise
-      ? listArtifactShares(publishedArtifact.id)
-      : [],
-  ]);
+  const [currentRevision, threads, accessRole, shares, handoffs] =
+    await Promise.all([
+      publishedArtifact
+        ? getArtifactRevision(
+            publishedArtifact.id,
+            publishedArtifact.currentRevisionId,
+          )
+        : galleryArtifact?.revisions[0],
+      artifact ? listReviewThreads(artifact.id) : [],
+      publishedArtifact
+        ? getArtifactAccessRole(publishedArtifact, accessOptions)
+        : undefined,
+      publishedArtifact && canRevise
+        ? listArtifactShares(publishedArtifact.id)
+        : [],
+      publishedArtifact ? listArtifactHandoffs(publishedArtifact.id) : [],
+    ]);
   const isAuthenticated = Boolean(session);
   const canComment =
     isAuthenticated &&
@@ -76,15 +78,10 @@ export default async function ArtifactPage({
       (accessRole === 'viewer' && artifact?.metadata.visibility !== 'private'),
     );
 
-  const [handoffs, mentionNames] =
-    artifact && !isGalleryArtifact
-      ? await Promise.all([
-          listArtifactHandoffs(artifact.id),
-          canComment && session
-            ? listMentionNames(artifact, session.user.id)
-            : Promise.resolve([]),
-        ])
-      : [[], []];
+  const mentionNames =
+    publishedArtifact && canComment && session
+      ? await listMentionNames(publishedArtifact, session.user.id)
+      : [];
 
   return (
     <main className="app-page">
