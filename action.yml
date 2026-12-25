@@ -1,0 +1,41 @@
+name: Publish docs to docscn
+description: Update a docscn docs site from a folder of Markdown
+author: newyorkcompute
+branding:
+  icon: book-open
+  color: gray-dark
+
+inputs:
+  folder:
+    description: Folder of Markdown to publish
+    default: docs
+  site:
+    description: Address of the docs site to update, such as https://docscn.ai/sites/acme-docs-1a2b3c4d
+    required: true
+  api-key:
+    description: docscn API key of the site's owner. Store it as a repository secret.
+    required: true
+
+outputs:
+  url:
+    description: Address of the published site
+    value: ${{ steps.publish.outputs.url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install docscn CLI
+      run: bash "$GITHUB_ACTION_PATH/scripts/github-action/install.sh"
+      shell: bash
+      env:
+        # A fixed release, so that pinning this action also pins the CLI.
+        CLI_VERSION: v0.4.0
+
+    - name: Publish docs
+      id: publish
+      run: bash "$GITHUB_ACTION_PATH/scripts/github-action/publish.sh"
+      shell: bash
+      env:
+        FOLDER: ${{ inputs.folder }}
+        SITE: ${{ inputs.site }}
+        DOCSCN_API_KEY: ${{ inputs.api-key }}

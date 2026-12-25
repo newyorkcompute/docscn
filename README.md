@@ -75,7 +75,9 @@ docscn revise <site-slug> ./docs    # publish an update
 ```
 
 See [docs sites](./docs/docs-sites.md) for page order, titles, links, and
-limits, or start from [`examples/docs-site`](./examples/docs-site).
+limits, or start from [`examples/docs-site`](./examples/docs-site). To update a
+site on every push, use the
+[GitHub Action](./docs/docs-sites.md#publish-from-github).
 
 ## Monorepo
 
