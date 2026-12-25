@@ -193,6 +193,69 @@ export interface SubmitRevisionInput {
   actorUserId?: string;
   source: IntegrationSource;
   resolvedThreadIds?: string[];
+  /** Completes this agent handoff together with the revision. */
+  handoffId?: string;
+}
+
+export type AgentHandoffStatus =
+  | 'queued'
+  | 'working'
+  | 'done'
+  | 'failed'
+  | 'canceled';
+
+/** Review threads that the artifact owner sent to their agent. */
+export interface AgentHandoff {
+  id: string;
+  artifactId: string;
+  threadIds: string[];
+  status: AgentHandoffStatus;
+  agentName?: string;
+  message?: string;
+  resultRevisionId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ArtifactReference {
+  id: string;
+  slug: string;
+  title: string;
+}
+
+export interface AgentHandoffSummary extends AgentHandoff {
+  artifact: ArtifactReference;
+}
+
+/** Everything an agent needs to work on a claimed handoff. */
+export interface AgentHandoffTask {
+  handoff: AgentHandoff;
+  artifact: ArtifactReference;
+  prompt: string;
+  html: string;
+}
+
+export type NotificationType =
+  | 'mention'
+  | 'comment'
+  | 'reply'
+  | 'revision'
+  | 'handoff-done'
+  | 'handoff-failed';
+
+export interface Notification {
+  id: string;
+  type: NotificationType;
+  artifact: ArtifactReference;
+  threadId?: string;
+  actor: Actor;
+  excerpt: string;
+  createdAt: string;
+  readAt?: string;
+}
+
+export interface NotificationPreferences {
+  emailEnabled: boolean;
 }
 
 export interface CreateReviewThreadInput {
@@ -202,6 +265,7 @@ export interface CreateReviewThreadInput {
   body: string;
   authorName: string;
   authorRole?: ActorRole;
+  authorUserId?: string;
   status: ReviewThreadStatus;
   requestedChange?: string;
   anchor?: ReviewAnchor;
@@ -211,6 +275,7 @@ export interface CreateReviewCommentInput {
   threadId: string;
   body: string;
   authorName: string;
+  authorUserId?: string;
   role?: ActorRole;
 }
 
@@ -431,6 +496,65 @@ export function formatAgentFeedbackPrompt(context: AgentFeedbackContext) {
 
 export function formatAgentFeedbackJson(context: AgentFeedbackContext) {
   return JSON.stringify(context, null, 2);
+}
+
+/** Mentioning this name in a comment hands the thread to the owner's agent. */
+export const agentMentionName = 'agent';
+
+/**
+ * Splits text at each "@name" that matches one of the names, ignoring case.
+ * The longest name wins, so "@Sam Lee" does not also mention "Sam".
+ */
+export function splitMentions(
+  text: string,
+  names: string[],
+): Array<{ text: string; mention?: string }> {
+  const candidates = names
+    .filter((name) => name.trim())
+    .sort((a, b) => b.length - a.length);
+  const parts: Array<{ text: string; mention?: string }> = [];
+  let plainStart = 0;
+
+  for (
+    let at = text.indexOf('@');
+    at !== -1;
+    at = text.indexOf('@', Math.max(at + 1, plainStart))
+  ) {
+    // "maya@example.com" is an address, not a mention.
+    if (/[\p{L}\p{N}_.]$/u.test(text.slice(0, at))) {
+      continue;
+    }
+
+    const rest = text.slice(at + 1);
+    const mention = candidates.find(
+      (name) =>
+        rest.slice(0, name.length).toLowerCase() === name.toLowerCase() &&
+        !/^[\p{L}\p{N}_]/u.test(rest.slice(name.length)),
+    );
+
+    if (!mention) {
+      continue;
+    }
+
+    if (at > plainStart) {
+      parts.push({ text: text.slice(plainStart, at) });
+    }
+
+    plainStart = at + 1 + mention.length;
+    parts.push({ text: text.slice(at, plainStart), mention });
+  }
+
+  if (plainStart < text.length) {
+    parts.push({ text: text.slice(plainStart) });
+  }
+
+  return parts;
+}
+
+export function findMentions(text: string, names: string[]) {
+  return new Set(
+    splitMentions(text, names).flatMap((part) => part.mention ?? []),
+  );
 }
 
 export function slugifyArtifactTitle(title: string) {
