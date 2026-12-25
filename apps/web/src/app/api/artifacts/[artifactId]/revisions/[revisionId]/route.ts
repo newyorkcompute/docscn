@@ -4,6 +4,7 @@ import {
   getRequestPrincipal,
   hasBearerToken,
 } from '../../../../../../lib/publisher';
+import { loadHtmlOrReject } from '../../../../../../lib/revision-html';
 
 export async function GET(
   request: Request,
@@ -26,7 +27,13 @@ export async function GET(
     return NextResponse.json({ error: 'Artifact not found.' }, { status: 404 });
   }
 
-  const revision = await getArtifactRevision(artifact.id, revisionId);
+  const revision = await loadHtmlOrReject(
+    getArtifactRevision(artifact.id, revisionId),
+  );
+
+  if (revision instanceof Response) {
+    return revision;
+  }
 
   if (!revision) {
     return NextResponse.json({ error: 'Revision not found.' }, { status: 404 });

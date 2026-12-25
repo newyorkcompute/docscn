@@ -11,8 +11,13 @@ const integrationSources: IntegrationSource[] = [
   'automation',
 ];
 
+/** Not empty, and without the NUL character, which Postgres cannot store. */
 export function isString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
+  return (
+    typeof value === 'string' &&
+    value.trim().length > 0 &&
+    !value.includes('\0')
+  );
 }
 
 export function isIntegrationSource(

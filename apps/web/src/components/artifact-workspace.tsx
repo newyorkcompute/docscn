@@ -197,7 +197,8 @@ export function ArtifactWorkspace({
   shares: ArtifactShare[];
   threads: ReviewThread[];
   artifactId: string;
-  currentHtml: string;
+  /** Missing when storage could not return it. */
+  currentHtml?: string;
 }) {
   const router = useRouter();
   const [selectedRevisionId, setSelectedRevisionId] = useState(
@@ -208,7 +209,6 @@ export function ArtifactWorkspace({
   const [reviewBody, setReviewBody] = useState('');
   const [requestedChange, setRequestedChange] = useState('');
   const [anchorLabel, setAnchorLabel] = useState('');
-  const reviewAuthor = 'Sid';
   const reviewStatus: ReviewThreadStatus = 'needs-revision';
   const [activeDrawerView, setActiveDrawerView] = useState<
     'review' | 'revisions'
@@ -577,7 +577,6 @@ export function ArtifactWorkspace({
           revisionId: selectedRevision.id,
           title,
           body,
-          authorName: reviewAuthor,
           status: reviewStatus,
           requestedChange: requestedChange.trim(),
           anchor: pendingAnchor,
@@ -632,8 +631,6 @@ export function ArtifactWorkspace({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           body,
-          authorName: reviewAuthor,
-          role: 'human',
         }),
       });
 
@@ -878,7 +875,9 @@ export function ArtifactWorkspace({
             className="grid h-full place-items-center text-sm text-muted-foreground"
             role="status"
           >
-            Loading v{selectedRevision.version}...
+            {selectedRevision.id === artifact.currentRevisionId
+              ? 'This artifact could not be loaded. Try again in a few minutes.'
+              : `Loading v${selectedRevision.version}...`}
           </p>
         ) : (
           <ArtifactFrame

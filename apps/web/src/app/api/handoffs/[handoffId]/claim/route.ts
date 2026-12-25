@@ -7,6 +7,7 @@ import {
   updateAgentHandoff,
 } from '@docscn/db';
 import { buildHandoffTask, getOwnedHandoff } from '../../../../../lib/handoffs';
+import { loadHtmlOrReject } from '../../../../../lib/revision-html';
 
 export async function POST(
   request: Request,
@@ -48,9 +49,22 @@ export async function POST(
       viewerUserId: owned.principal.userId,
     })) ?? owned.artifact;
   const [revision, threads] = await Promise.all([
-    getArtifactRevision(artifact.id, artifact.currentRevisionId),
+    loadHtmlOrReject(
+      getArtifactRevision(artifact.id, artifact.currentRevisionId),
+    ),
     listReviewThreads(artifact.id),
   ]);
+
+  if (revision instanceof Response) {
+    await updateAgentHandoff({
+      handoffId,
+      status: 'failed',
+      message: 'The artifact could not be read from storage.',
+    });
+
+    return revision;
+  }
+
   const task =
     revision && buildHandoffTask(artifact, revision, claimed, threads);
 

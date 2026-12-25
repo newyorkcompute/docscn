@@ -1586,4 +1586,70 @@ assert.equal((await deleteSite(secondSite.result.artifactId)).status, 200);
 const afterLastDelete = await sendSite('/api/sites', { files: siteFiles });
 assert.equal((await afterLastDelete.json()).missing.length, siteFiles.length);
 
+// Publishing checks the title and source
+const checkedArtifact = {
+  title: 'Checked artifact',
+  description: 'Input checks.',
+  html: '<!doctype html><html><body><h1>Checked</h1></body></html>',
+  visibility: 'unlisted',
+  authorName: 'Agent',
+  source: { not: 'a source' },
+  kind: 'custom-html',
+};
+const publishChecked = (changes) =>
+  send('/api/artifacts', 'POST', authHeaders(siteKey), {
+    ...checkedArtifact,
+    ...changes,
+  });
+
+assert.equal((await publishChecked({ title: 'x'.repeat(201) })).status, 400);
+assert.equal((await publishChecked({ title: 'a\0b' })).status, 400);
+const checked = (await publishChecked()).payload;
+assert.equal(checked.artifact.metadata.source, 'web');
+
+// Commenters cannot choose who a comment appears to be from.
+const namelessCookie = await createSignedInCookie({
+  emailAddress: `nameless-${Date.now()}@docscn.local`,
+  name: ' ',
+});
+const checkedThreadPath = `/api/artifacts/${checked.result.slug}/threads`;
+const spoofed = { title: 'x', body: 'x', authorName: 'Sid', role: 'system' };
+const sessionThread = await send(
+  checkedThreadPath,
+  'POST',
+  { cookie: namelessCookie, 'content-type': 'application/json' },
+  spoofed,
+);
+assert.equal(sessionThread.payload.thread.comments[0].role, 'human');
+assert.equal(
+  sessionThread.payload.thread.comments[0].author.name,
+  'Unnamed user',
+);
+const keyComment = await send(
+  `/api/review-threads/${sessionThread.payload.thread.id}/comments`,
+  'POST',
+  authHeaders(siteKey),
+  spoofed,
+);
+assert.equal(keyComment.payload.comment.role, 'agent');
+
+// HTML that storage cannot return is an error, not a blank artifact.
+const storageSql = postgres(await getDatabaseUrl(), { max: 1 });
+await storageSql`
+  UPDATE artifact_revisions SET html = '', html_object_key = 'missing.html'
+  WHERE artifact_id = ${checked.result.artifactId}
+`;
+await storageSql.end({ timeout: 5 });
+const checkedPath = `/api/artifacts/${checked.result.slug}`;
+for (const path of [
+  checkedPath,
+  `${checkedPath}?html=current`,
+  `${checkedPath}/revisions/${checked.result.revisionId}`,
+]) {
+  assert.equal((await fetch(`${base}${path}`)).status, 503, path);
+}
+const unavailablePage = await fetch(`${base}${checked.result.url}`);
+assert.equal(unavailablePage.status, 200);
+assert.match(await unavailablePage.text(), /could not be loaded/);
+
 console.log('backend api ok');
