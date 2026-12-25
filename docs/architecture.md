@@ -169,6 +169,7 @@ expired claim row, not the artifact.
 | Agent handoffs   | `apps/web/src/lib/handoffs.ts`                              |
 | Docs sites       | `packages/sites/**`, `packages/db/src/lib/sites.ts`         |
 | CLI commands     | `packages/cli/src/lib/cli.ts`                               |
+| GitHub Action    | `action.yml`, `scripts/github-action/**`                    |
 | Agent guidance   | `apps/web/src/app/skills.md/route.ts`                       |
 
 ## Local infrastructure

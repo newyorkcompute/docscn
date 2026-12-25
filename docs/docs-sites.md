@@ -19,6 +19,52 @@ docscn revise acme-docs-1a2b3c4d ./docs
 Only changed files are uploaded. [`examples/docs-site`](../examples/docs-site) is
 a complete example.
 
+## Publish from GitHub
+
+The docscn GitHub Action updates a site whenever you push to its repository.
+
+1. Publish the site once with `docscn publish ./docs`, and copy its address.
+2. Create an API key under **Settings** on docscn, with the account that owns the
+   site. In the GitHub repository, add it under **Settings → Secrets and
+   variables → Actions** as a secret named `DOCSCN_API_KEY`.
+3. Add `.github/workflows/publish-docs.yml` with your site's address:
+
+```yaml
+name: Publish docs
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', '.github/workflows/publish-docs.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Publishes one push at a time, so an older one never replaces a newer one.
+concurrency: publish-docs
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: newyorkcompute/docscn@main
+        with:
+          folder: docs
+          site: https://docscn.ai/sites/acme-docs-1a2b3c4d
+          api-key: ${{ secrets.DOCSCN_API_KEY }}
+```
+
+The run shows links to missing files as warnings. Later steps can read the site's
+address from the action's `url` output.
+
+- The address also tells the action which server to use, so self-hosted servers
+  need no other setting. GitHub must be able to reach the server.
+- An API key can change everything in its account. To use one version of the
+  action until you choose to update, replace `main` with a commit SHA.
+- The action runs on Linux and macOS runners.
+
 ## Pages and navigation
 
 | File                 | Address            |

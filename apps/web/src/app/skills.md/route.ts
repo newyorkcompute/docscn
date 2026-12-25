@@ -61,6 +61,8 @@ For documentation with several pages, publish a folder of Markdown and images in
 
 Folders become navigation, \`index.md\` or \`README.md\` is a folder's page, and \`title\`, \`description\`, and \`order\` in frontmatter are optional. Link between files with relative paths. Fix any broken-link warnings, then publish again. Sites have no comments or feedback yet.
 
+To update a site on every push to a GitHub repository, set up the action described at https://github.com/newyorkcompute/docscn/blob/main/docs/docs-sites.md#publish-from-github
+
 ## Auth and access
 
 - **Anonymous publish:** unlisted only; omit Bearer. Invalid Bearer → \`401\`.

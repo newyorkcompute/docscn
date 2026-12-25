@@ -29,6 +29,7 @@ Focus: make docscn feel like a real hosting platform, not just a viewer.
 
 - [ ] Privacy-friendly artifact page view counts ([#1](https://github.com/newyorkcompute/docscn/issues/1))
 - [x] Multi-page docs sites from a folder of Markdown
+- [x] GitHub Action that updates a docs site on every push
 - [ ] Public artifact discovery improvements
 - [x] OAuth providers (GitHub, Google)
 - [ ] Team / org ownership for shared workspaces
