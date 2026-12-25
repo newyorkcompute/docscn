@@ -2,7 +2,7 @@ import { setImmediate as yieldToOtherRequests } from 'node:timers/promises';
 import {
   findSiteBlobs,
   isDatabaseConfigured,
-  readSiteBlob,
+  readSiteBlobs,
   type SiteBlob,
 } from '@docscn/db';
 import {
@@ -20,7 +20,7 @@ import type { RequestPrincipal } from './publisher';
 
 const megabyte = 1024 * 1024;
 const defaultStorageLimitMb = 500;
-const readConcurrency = 16;
+const readBatchSize = 16;
 
 export const sha256Pattern = /^[0-9a-f]{64}$/;
 
@@ -157,18 +157,12 @@ async function readPages(files: Array<{ path: string; blob: SiteBlob }>) {
     }
   }
 
-  for (let start = 0; start < unread.length; start += readConcurrency) {
-    const batch = await Promise.all(
-      unread
-        .slice(start, start + readConcurrency)
-        .map(async ({ path, blob }) => ({
-          path,
-          blob,
-          source: new TextDecoder().decode(await readSiteBlob(blob.id)),
-        })),
-    );
+  for (let start = 0; start < unread.length; start += readBatchSize) {
+    const batch = unread.slice(start, start + readBatchSize);
+    const contents = await readSiteBlobs(batch.map((file) => file.blob));
 
-    for (const { path, blob, source } of batch) {
+    for (const { path, blob } of batch) {
+      const source = new TextDecoder().decode(contents.get(blob.id));
       const page = parseSitePage(path, source);
 
       pages.set(path, page);

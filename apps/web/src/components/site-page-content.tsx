@@ -34,6 +34,7 @@ export function SitePageContent({
               <Link
                 className="site-pager"
                 href={getSitePageHref(siteSlug, previous.route)}
+                prefetch={false}
               >
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <ArrowLeft className="h-3 w-3" /> Previous
@@ -45,6 +46,7 @@ export function SitePageContent({
               <Link
                 className="site-pager ml-auto text-right"
                 href={getSitePageHref(siteSlug, next.route)}
+                prefetch={false}
               >
                 <span className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
                   Next <ArrowRight className="h-3 w-3" />
@@ -55,7 +57,11 @@ export function SitePageContent({
           </div>
           <p className="mt-10 text-xs text-muted-foreground">
             Published with{' '}
-            <Link className="underline underline-offset-4" href="/">
+            <Link
+              className="underline underline-offset-4"
+              href="/"
+              prefetch={false}
+            >
               docscn
             </Link>
           </p>

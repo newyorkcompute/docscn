@@ -119,6 +119,7 @@ export function SiteFrame({
           <Link
             className="min-w-0 flex-1 truncate font-display text-lg font-semibold tracking-tight"
             href={getSitePageHref(site.slug, '')}
+            prefetch={false}
           >
             {site.title}
           </Link>

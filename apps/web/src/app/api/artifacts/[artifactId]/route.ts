@@ -4,12 +4,33 @@ import {
   deleteArtifact,
   findArtifact,
   findArtifactOutline,
+  getArtifactRevision,
   listReviewThreads,
   updateArtifact,
 } from '@docscn/db';
 import { visibilityOptions, type ArtifactVisibility } from '@docscn/sdk';
 import { artifactTitleMaxLength } from '../../../../lib/artifact-limits';
 import { getRequestPrincipal, hasBearerToken } from '../../../../lib/publisher';
+
+/** Older revisions come without HTML, which grows with every revision. */
+async function findArtifactWithCurrentHtml(
+  ...args: Parameters<typeof findArtifactOutline>
+) {
+  const found = await findArtifactOutline(...args);
+
+  if (!found) {
+    return undefined;
+  }
+
+  const current = await getArtifactRevision(found.id, found.currentRevisionId);
+
+  return {
+    ...found,
+    revisions: found.revisions.map((revision) =>
+      revision.id === current?.id ? current : revision,
+    ),
+  };
+}
 
 export async function GET(
   request: Request,
@@ -22,7 +43,12 @@ export async function GET(
     return NextResponse.json({ error: 'Invalid API key.' }, { status: 401 });
   }
 
-  const artifact = await findArtifact(artifactId, {
+  const onlyCurrentHtml =
+    new URL(request.url).searchParams.get('html') === 'current';
+  const loadArtifact = onlyCurrentHtml
+    ? findArtifactWithCurrentHtml
+    : findArtifact;
+  const artifact = await loadArtifact(artifactId, {
     includeUnlisted: true,
     viewerUserId: principal?.userId,
     viewerEmail: principal?.verifiedEmail,
