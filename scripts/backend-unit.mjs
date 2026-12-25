@@ -218,6 +218,11 @@ const me = await jsonFetch('/api/me', {
 });
 assert.equal(me.payload.principal.kind, 'api-key');
 
+const listedApiKeys = await jsonFetch('/api/api-keys', { headers: { cookie } });
+assert.ok(
+  Date.now() - Date.parse(listedApiKeys.payload.apiKeys[0].lastUsedAt) < 60_000,
+);
+
 const anonymousPublished = await jsonFetch('/api/artifacts', {
   method: 'POST',
   headers: {
