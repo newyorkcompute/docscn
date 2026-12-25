@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   storage through one `docker compose up -d`, with optional automatic HTTPS
 - `GET /api/health` for uptime checks
 - Email verification through any SMTP provider (`SMTP_URL`, `EMAIL_FROM`)
+- Owners can rename and delete artifacts from the dashboard, the artifact page,
+  and the API. Renaming keeps the URL
+- Password reset by email. A reset signs out every session and revokes the
+  account's API keys
 - Optional GitHub and Google sign-in, and a Connected accounts section in
   Settings. Each provider appears once its client ID and secret are set
 

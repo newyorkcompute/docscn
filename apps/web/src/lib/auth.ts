@@ -5,12 +5,17 @@ import {
   account,
   getDb,
   isDatabaseConfigured,
+  revokeAllApiAccess,
   session,
   user,
   verification,
 } from '@docscn/db';
 import { getAppOrigin } from './app-origin';
-import { sendVerificationEmail } from './mailer';
+import {
+  canSendEmail,
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from './mailer';
 import { getSocialAuthOptions } from './social-sign-in';
 
 const localDevSecret =
@@ -72,6 +77,14 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
+    // Without email, Better Auth rejects the request instead of claiming that
+    // a link is on its way.
+    sendResetPassword: canSendEmail()
+      ? ({ user: recipient, token }) =>
+          sendPasswordResetEmail({ to: recipient.email, token })
+      : undefined,
+    revokeSessionsOnPasswordReset: true,
+    onPasswordReset: ({ user: owner }) => revokeAllApiAccess(owner.id),
   },
   emailVerification: {
     sendOnSignUp: true,

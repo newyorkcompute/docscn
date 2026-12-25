@@ -144,6 +144,14 @@ export function AuthForm({
               value={password}
             />
           </label>
+          {isSignUp ? null : (
+            <Link
+              className="justify-self-start text-sm text-primary hover:underline"
+              href="/forgot-password"
+            >
+              Forgot password?
+            </Link>
+          )}
 
           {error ? (
             <p className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
