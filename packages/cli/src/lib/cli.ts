@@ -1071,12 +1071,13 @@ export async function getArtifactFromCli(args: string[]) {
   }
 
   const target = await resolveOptionalTarget(args);
+  const isJson = hasFlag(args, '--json');
   const result = await apiFetchOptional<ArtifactResponse>(
     target,
-    `/api/artifacts/${encodeURIComponent(artifactId)}`,
+    `/api/artifacts/${encodeURIComponent(artifactId)}${isJson ? '' : '?html=current'}`,
   );
 
-  if (hasFlag(args, '--json')) {
+  if (isJson) {
     console.log(JSON.stringify(result, null, 2));
     return;
   }

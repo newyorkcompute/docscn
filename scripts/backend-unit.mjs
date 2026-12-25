@@ -734,6 +734,22 @@ const fetchedRevision = await jsonFetch(revisionPath, {
   headers: authHeaders(apiKey),
 });
 assert.match(fetchedRevision.payload.revision.html, /Backend API revised/);
+const listRevisionHtml = async (query = '') => {
+  const { payload } = await jsonFetch(
+    `/api/artifacts/${artifactSlug}${query}`,
+    {
+      headers: authHeaders(apiKey),
+    },
+  );
+
+  return payload.artifact.revisions.map((item) => Boolean(item.html));
+};
+assert.deepEqual(await listRevisionHtml(), [true, true]);
+assert.deepEqual(await listRevisionHtml('?html=current'), [false, true]);
+assert.equal(
+  (await fetch(`${base}/api/artifacts/${artifactSlug}?html=current`)).status,
+  404,
+);
 // The artifact is private, and a revision only opens through its own artifact.
 assert.equal((await fetch(`${base}${revisionPath}`)).status, 404);
 assert.equal(

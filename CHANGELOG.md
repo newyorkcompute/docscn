@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `GET /api/artifacts` and the MCP tool `list_artifacts` no longer return
   revision HTML. Fetch one artifact, or one revision, to read it
+- The MCP tool `get_artifact` returns the HTML of the current revision only.
+  `GET /api/artifacts/{id}?html=current` does the same; without it, the API
+  still returns every revision's HTML
 - **Action needed:** private artifacts shared by email now open only for
   accounts with a verified email. Configure SMTP, or set
   `DOCSCN_REQUIRE_EMAIL_VERIFICATION=false` on a closed instance

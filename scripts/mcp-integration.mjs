@@ -143,6 +143,7 @@ assert.ok(
 const fetched = await client.getArtifact(owned.slug);
 assert.equal(fetched.artifact.slug, owned.slug);
 assert.equal(fetched.artifact.revisions.length, 1);
+assert.ok(fetched.artifact.revisions[0].html);
 assert.equal(fetched.threads.length, 0);
 
 const invitedEmail = `mcp-invited-${Date.now()}@docscn.local`;
