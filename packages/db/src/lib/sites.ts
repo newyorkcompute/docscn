@@ -309,6 +309,10 @@ export async function listSiteFilePaths(revisionId: string): Promise<string[]> {
   return rows.map((row) => row.path);
 }
 
+function isSiteFile(revisionId: string, path: string) {
+  return and(eq(siteFiles.revisionId, revisionId), eq(siteFiles.path, path));
+}
+
 export async function readSiteFile(
   revisionId: string,
   path: string,
@@ -321,8 +325,24 @@ export async function readSiteFile(
     })
     .from(siteFiles)
     .innerJoin(siteBlobs, eq(siteBlobs.id, siteFiles.blobId))
-    .where(and(eq(siteFiles.revisionId, revisionId), eq(siteFiles.path, path)))
+    .where(isSiteFile(revisionId, path))
     .limit(1);
 
   return row && { sha256: row.sha256, bytes: await readBlobContent(row) };
+}
+
+/** Checks whether a file still has this content, without reading it. */
+export async function isSiteFileUnchanged(
+  revisionId: string,
+  path: string,
+  sha256: string,
+): Promise<boolean> {
+  const rows = await getDb()
+    .select({ sha256: siteBlobs.sha256 })
+    .from(siteFiles)
+    .innerJoin(siteBlobs, eq(siteBlobs.id, siteFiles.blobId))
+    .where(and(isSiteFile(revisionId, path), eq(siteBlobs.sha256, sha256)))
+    .limit(1);
+
+  return rows.length > 0;
 }

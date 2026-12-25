@@ -1075,6 +1075,25 @@ assert.equal(logo.headers.get('content-type'), 'image/svg+xml');
 assert.match(logo.headers.get('content-security-policy'), /sandbox/);
 assert.equal(await logo.text(), siteSources['logo.svg']);
 
+const readCachedLogo = async (etag, headers = { cookie: siteCookie }) => {
+  const response = await fetch(`${base}/site-files/${site.slug}/logo.svg`, {
+    headers: { ...headers, 'if-none-match': etag },
+  });
+
+  return { status: response.status, body: await response.text() };
+};
+const logoEtag = logo.headers.get('etag');
+
+for (const etag of [logoEtag, `W/${logoEtag}`]) {
+  assert.deepEqual(await readCachedLogo(etag), { status: 304, body: '' });
+}
+
+assert.deepEqual(await readCachedLogo(`"${'0'.repeat(64)}"`), {
+  status: 200,
+  body: siteSources['logo.svg'],
+});
+assert.equal((await readCachedLogo(logoEtag, {})).status, 404);
+
 const siteSearch = await (await readAsOwner(siteUrls[3])).json();
 assert.equal(siteSearch.results[0].route, 'guide/setup');
 assert.equal(siteSearch.results[0].anchor, 'install');
