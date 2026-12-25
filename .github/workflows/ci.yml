@@ -151,6 +151,9 @@ jobs:
       - name: Prepare persistent local stack
         run: npm run setup:local
 
+      - name: Run migration tests
+        run: npm run test:migrations
+
       - name: Start web app
         run: |
           npm run dev:persistent > /tmp/docscn-dev.log 2>&1 &

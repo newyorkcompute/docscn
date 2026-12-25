@@ -28,6 +28,7 @@
     "test:db": "nx build db && node scripts/db-unit.mjs",
     "test:sdk": "nx build sdk && node scripts/sdk-unit.mjs",
     "test:e2e": "nx e2e web-e2e",
+    "test:migrations": "node scripts/migrations-integration.mjs",
     "test:mcp": "nx build mcp && node scripts/mcp-unit.mjs",
     "test:mcp:integration": "nx build mcp && node scripts/mcp-integration.mjs",
     "openapi:sync": "node scripts/sync-openapi.mjs",
