@@ -33,6 +33,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A failure while publishing, commenting, or claiming could leave part of the
   change saved
 - Rate-limit entries stayed in memory until a restart
+- The Docker image could skip a migration that was older than the newest applied
+  one and start with an incomplete schema. It now stops with an error, as the
+  Vercel and Cloudflare deploys do
+- One storage failure while cleaning up unused docs site files failed the upload
+  and left the remaining files undeleted
 
 ## [0.4.0] - 2026-12-24
 
