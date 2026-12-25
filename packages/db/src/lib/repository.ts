@@ -278,7 +278,7 @@ async function readRevisionHtml(input: {
 }
 
 /** The rows are already gone, so a storage failure is logged, not thrown. */
-async function deleteStoredObjects(keys: string[]) {
+export async function deleteStoredObjects(keys: string[]) {
   const storage = getArtifactStorage();
 
   if (!keys.length) {
