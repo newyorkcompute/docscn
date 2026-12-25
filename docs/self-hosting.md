@@ -126,6 +126,9 @@ SMTP_URL=smtps://user:password@smtp.example.com:465
 EMAIL_FROM="docscn <noreply@example.com>"
 ```
 
+The same settings send notification emails about comments, mentions, and agent
+updates. Without them, notifications only appear in the inbox.
+
 URL-encode special characters in the username and password. Accounts created
 before email was set up can request a link from **Settings**.
 

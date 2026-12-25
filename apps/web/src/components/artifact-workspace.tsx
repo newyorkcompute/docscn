@@ -1,9 +1,17 @@
 'use client';
 
-import { FormEvent, MouseEvent, useEffect, useMemo, useState } from 'react';
+import {
+  FormEvent,
+  MouseEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  Bot,
   Clock3,
   CheckCircle2,
   Copy,
@@ -19,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  AgentHandoff,
   Artifact,
   ArtifactAccessRole,
   ArtifactRevision,
@@ -28,11 +37,18 @@ import type {
   ReviewThreadStatus,
 } from '@docscn/sdk';
 import {
+  agentMentionName,
   buildAgentFeedbackContext,
   formatAgentFeedbackJson,
   formatAgentFeedbackPrompt,
 } from '@docscn/sdk';
 import { Badge, Button, Card, Eyebrow, Shell, cn } from '@docscn/ui';
+import {
+  AgentHandoffPanel,
+  HandoffBadge,
+  isActiveHandoff,
+  useHandoffs,
+} from './agent-handoff';
 import {
   ArtifactFrame,
   type ArtifactAnnotationEvent,
@@ -40,6 +56,7 @@ import {
   type ArtifactAnnotationMode,
   type ArtifactViewportState,
 } from './artifact-frame';
+import { MentionText, MentionTextarea } from './mention-textarea';
 import { ShareDialog } from './share-dialog';
 import { ThemeToggle } from './theme-toggle';
 
@@ -212,7 +229,9 @@ export function ArtifactWorkspace({
   canComment,
   canRevise,
   accessRole,
+  handoffs: initialHandoffs,
   isAuthenticated,
+  mentionNames: peopleNames,
   shares,
   threads,
   artifactId,
@@ -221,7 +240,10 @@ export function ArtifactWorkspace({
   canComment: boolean;
   canRevise: boolean;
   accessRole?: ArtifactAccessRole;
+  handoffs: AgentHandoff[];
   isAuthenticated: boolean;
+  /** People the viewer can mention in comments. */
+  mentionNames: string[];
   shares: ArtifactShare[];
   threads: ReviewThread[];
   artifactId: string;
@@ -315,6 +337,24 @@ export function ArtifactWorkspace({
     [reviewThreadFilter, threads],
   );
 
+  const refreshPage = useCallback(() => router.refresh(), [router]);
+  const handoffs = useHandoffs(artifact?.id, initialHandoffs, refreshPage);
+  // Newest first, so the first match is the latest state of a thread.
+  const getThreadHandoff = (threadId: string) =>
+    handoffs.find((handoff) => handoff.threadIds.includes(threadId));
+  const sendableThreads = openThreads.filter(
+    (thread) =>
+      !handoffs.some(
+        (handoff) =>
+          isActiveHandoff(handoff) && handoff.threadIds.includes(thread.id),
+      ),
+  );
+  // Only the owner's mention reaches the agent, so only they get it suggested.
+  const mentionNames = useMemo(
+    () => (canRevise ? [agentMentionName, ...peopleNames] : peopleNames),
+    [canRevise, peopleNames],
+  );
+
   const feedbackBundle = useMemo(() => {
     if (!artifact || !selectedRevision) {
       return undefined;
@@ -388,6 +428,32 @@ export function ArtifactWorkspace({
         ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }, 0);
   }
+
+  useEffect(() => {
+    function openLinkedThread() {
+      const threadId = window.location.hash.match(/^#thread-(.+)$/)?.[1];
+
+      if (!threadId || !threads.some((thread) => thread.id === threadId)) {
+        return;
+      }
+
+      selectThreadInDrawer(threadId);
+
+      if (isAuthenticated) {
+        void fetch('/api/notifications/read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ threadId }),
+        }).catch(() => undefined);
+      }
+    }
+
+    openLinkedThread();
+    window.addEventListener('hashchange', openLinkedThread);
+
+    return () => window.removeEventListener('hashchange', openLinkedThread);
+    // Only when the page opens or the link changes, not on every refresh.
+  }, []);
 
   function showReviewUnlock() {
     setActionError(undefined);
@@ -632,6 +698,45 @@ export function ArtifactWorkspace({
     } finally {
       setPendingAction(undefined);
     }
+  }
+
+  async function runHandoffAction(url: string, method: string, body: object) {
+    setPendingAction('handoff');
+    setActionError(undefined);
+
+    try {
+      const response = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(payload?.error ?? 'Could not reach the server.');
+      }
+    } catch (error) {
+      setActionError(
+        error instanceof Error ? error.message : 'Agent handoff failed.',
+      );
+    } finally {
+      setPendingAction(undefined);
+      router.refresh();
+    }
+  }
+
+  function sendToAgent(threadIds: string[]) {
+    return runHandoffAction(`/api/artifacts/${artifact?.id}/handoffs`, 'POST', {
+      threadIds,
+    });
+  }
+
+  function cancelHandoff(handoffId: string) {
+    return runHandoffAction(`/api/handoffs/${handoffId}`, 'PATCH', {
+      status: 'canceled',
+    });
   }
 
   useEffect(() => {
@@ -1118,21 +1223,25 @@ export function ArtifactWorkspace({
             {activeThreadPopover.comments.map((comment) => (
               <div key={comment.id} className="text-sm">
                 <p className="font-medium text-white">{comment.author.name}</p>
-                <p className="mt-1 leading-5 text-white/65">{comment.body}</p>
+                <p className="mt-1 leading-5 text-white/65">
+                  <MentionText names={mentionNames} text={comment.body} />
+                </p>
               </div>
             ))}
           </div>
-          <textarea
-            className="mt-4 min-h-16 w-full resize-none rounded-xl border border-white/10 bg-white/10 px-3 py-2 text-sm text-white outline-none placeholder:text-white/35 focus:ring-2 focus:ring-primary"
+          <MentionTextarea
+            className="min-h-16 w-full resize-none rounded-xl border border-white/10 bg-white/10 px-3 py-2 text-sm text-white outline-none placeholder:text-white/35 focus:ring-2 focus:ring-primary"
             disabled={!canComment}
             placeholder={
               canComment ? 'Reply to this thread' : lockedReplyPlaceholder
             }
+            names={mentionNames}
             value={commentBodies[activeThreadPopover.id] ?? ''}
-            onChange={(event) =>
+            wrapperClassName="mt-4"
+            onValueChange={(value) =>
               setCommentBodies((current) => ({
                 ...current,
-                [activeThreadPopover.id]: event.target.value,
+                [activeThreadPopover.id]: value,
               }))
             }
           />
@@ -1208,12 +1317,13 @@ export function ArtifactWorkspace({
               Cancel
             </button>
           </div>
-          <textarea
+          <MentionTextarea
             autoFocus
             className="min-h-24 w-full resize-none rounded-xl border border-white/10 bg-white/10 px-3 py-2 text-sm text-white outline-none placeholder:text-white/35 focus:ring-2 focus:ring-primary"
             placeholder="What should change?"
+            names={mentionNames}
             value={reviewBody}
-            onChange={(event) => setReviewBody(event.target.value)}
+            onValueChange={setReviewBody}
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
                 cancelPendingComment();
@@ -1350,6 +1460,17 @@ export function ArtifactWorkspace({
                     ) : null}
                   </Card>
                 ) : null}
+                {canRevise ? (
+                  <AgentHandoffPanel
+                    handoffs={handoffs}
+                    isBusy={pendingAction === 'handoff'}
+                    sendableCount={sendableThreads.length}
+                    onCancel={cancelHandoff}
+                    onSend={() =>
+                      sendToAgent(sendableThreads.map((thread) => thread.id))
+                    }
+                  />
+                ) : null}
                 <div className="mt-5 space-y-3">
                   {visibleThreadEntries.length === 0 ? (
                     <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
@@ -1389,6 +1510,11 @@ export function ArtifactWorkspace({
                                 >
                                   {thread.status}
                                 </Badge>
+                                {thread.status === 'resolved' ? null : (
+                                  <HandoffBadge
+                                    handoff={getThreadHandoff(thread.id)}
+                                  />
+                                )}
                               </div>
                               <h3 className="mt-3 text-sm font-medium leading-5">
                                 {thread.title}
@@ -1461,6 +1587,21 @@ export function ArtifactWorkspace({
                                     <MousePointer2 className="h-4 w-4 text-muted-foreground" />
                                     Highlight on artifact
                                   </button>
+                                  {canRevise &&
+                                  sendableThreads.includes(thread) ? (
+                                    <button
+                                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-secondary"
+                                      disabled={pendingAction === 'handoff'}
+                                      type="button"
+                                      onClick={async () => {
+                                        setActiveThreadMenuId(undefined);
+                                        await sendToAgent([thread.id]);
+                                      }}
+                                    >
+                                      <Bot className="h-4 w-4 text-muted-foreground" />
+                                      Send to agent
+                                    </button>
+                                  ) : null}
                                   {thread.status !== 'resolved' ? (
                                     <button
                                       className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-secondary"
@@ -1565,7 +1706,10 @@ export function ArtifactWorkspace({
                                     </span>
                                   </div>
                                   <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                                    {comment.body}
+                                    <MentionText
+                                      names={mentionNames}
+                                      text={comment.body}
+                                    />
                                   </p>
                                 </div>
                               </div>
@@ -1578,19 +1722,21 @@ export function ArtifactWorkspace({
                           </div>
 
                           <div className="mt-4 flex items-end gap-2 rounded-2xl border border-border bg-background px-3 py-2">
-                            <textarea
-                              className="min-h-8 flex-1 resize-none bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground"
+                            <MentionTextarea
+                              className="min-h-8 w-full resize-none bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground"
                               disabled={!canComment}
                               placeholder={
                                 canComment
                                   ? 'Reply or add others with @'
                                   : lockedReplyPlaceholder
                               }
+                              names={mentionNames}
                               value={commentBodies[thread.id] ?? ''}
-                              onChange={(event) =>
+                              wrapperClassName="flex-1"
+                              onValueChange={(value) =>
                                 setCommentBodies((current) => ({
                                   ...current,
-                                  [thread.id]: event.target.value,
+                                  [thread.id]: value,
                                 }))
                               }
                             />

@@ -10,9 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Email verification through any SMTP provider (`SMTP_URL`, `EMAIL_FROM`)
+- Inbox with comments, replies, `@name` mentions, and agent updates, plus emails
+  when SMTP is configured
+- Send review comments to an agent from the page or with `@agent`, and follow
+  its status. Agents pick them up through MCP or `docscn handoff watch`
 
 ### Changed
 
+- **Action needed:** run `npm run db:migrate` for the new notification and
+  handoff tables
 - **Action needed:** private artifacts shared by email now open only for
   accounts with a verified email. Configure SMTP, or set
   `DOCSCN_REQUIRE_EMAIL_VERIFICATION=false` on a closed instance

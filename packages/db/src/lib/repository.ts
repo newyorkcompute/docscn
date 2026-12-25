@@ -30,6 +30,7 @@ import type {
 import { slugifyArtifactTitle } from '@docscn/sdk';
 import { getArtifactStorage } from '@docscn/storage';
 import { getDb, isDatabaseConfigured } from './client';
+import { completeHandoffWithRevision } from './handoffs';
 import {
   apiKeys,
   artifactClaims,
@@ -123,7 +124,7 @@ export function canMutateArtifact(
   return Boolean(artifact.ownerUserId && artifact.ownerUserId === viewerUserId);
 }
 
-function normalizeShareEmail(email?: string | null) {
+export function normalizeShareEmail(email?: string | null) {
   return email?.trim().toLowerCase() || undefined;
 }
 
@@ -248,7 +249,7 @@ async function readRevisionHtml(input: {
   }
 }
 
-function createActorFromName(
+export function createActorFromName(
   name: string,
   role: Actor['role'] = 'human',
 ): Actor {
@@ -1415,6 +1416,7 @@ export async function createReviewThread(
       author: firstComment.author,
       createdAt: firstComment.createdAt,
       role: firstComment.role,
+      authorUserId: input.authorUserId,
     });
   }
 
@@ -1450,6 +1452,7 @@ export async function createReviewComment(
     author: comment.author,
     createdAt: comment.createdAt,
     role: comment.role,
+    authorUserId: input.authorUserId,
   });
 
   return comment;
@@ -1594,6 +1597,15 @@ export async function createArtifactRevision(
             eq(reviewThreads.artifactId, artifact.id),
           ),
         );
+    }
+
+    if (input.handoffId) {
+      await completeHandoffWithRevision(tx, {
+        artifactId: artifact.id,
+        handoffId: input.handoffId,
+        revisionId: revision.id,
+        message: revision.summary,
+      });
     }
   });
 

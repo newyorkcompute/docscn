@@ -2,11 +2,13 @@ import {
   canMutateArtifact,
   findArtifact,
   getArtifactAccessRole,
+  listArtifactHandoffs,
   listArtifactShares,
   listReviewThreads,
 } from '@docscn/db';
 import { findGalleryArtifact } from '../../../lib/gallery-artifacts.server';
 import { getVerifiedEmail } from '../../../lib/email-verification';
+import { listMentionNames } from '../../../lib/notify';
 import { getServerSession } from '../../../lib/session';
 import { EmailVerificationNotice } from '../../../components/email-verification-notice';
 import { ArtifactWorkspace } from '../../../components/artifact-workspace';
@@ -56,6 +58,16 @@ export default async function ArtifactPage({
     artifact && canMutateArtifact(artifact, session?.user.id),
   );
 
+  const [handoffs, mentionNames] =
+    artifact && !isGalleryArtifact
+      ? await Promise.all([
+          listArtifactHandoffs(artifact.id),
+          canComment && session
+            ? listMentionNames(artifact, session.user.id)
+            : Promise.resolve([]),
+        ])
+      : [[], []];
+
   return (
     <main className="app-page">
       {artifact ? null : <EmailVerificationNotice user={session?.user} />}
@@ -65,6 +77,8 @@ export default async function ArtifactPage({
         canComment={canComment}
         canRevise={canRevise}
         accessRole={accessRole}
+        handoffs={handoffs}
+        mentionNames={mentionNames}
         shares={shares}
         isAuthenticated={isAuthenticated}
         threads={threads}

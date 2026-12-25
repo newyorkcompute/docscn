@@ -1,10 +1,12 @@
 import Link from 'next/link';
-import { listApiKeys } from '@docscn/db';
+import { getNotificationPreferences, listApiKeys } from '@docscn/db';
 import { Button, Card, Shell } from '@docscn/ui';
+import { canSendEmail } from '../../lib/mailer';
 import { getServerSession } from '../../lib/session';
 import { ApiKeysClient } from '../../components/api-keys-client';
 import { EmailVerificationNotice } from '../../components/email-verification-notice';
 import { AppPageHeader } from '../../components/app-page-header';
+import { NotificationSettings } from '../../components/notification-settings';
 import { SiteHeader } from '../../components/site-header';
 
 export const dynamic = 'force-dynamic';
@@ -71,6 +73,11 @@ export default async function SettingsPage() {
                 </div>
               </div>
             </Card>
+
+            <NotificationSettings
+              canSendEmail={canSendEmail()}
+              preferences={await getNotificationPreferences(session.user.id)}
+            />
 
             <ApiKeysClient apiKeys={await listApiKeys(session.user.id)} />
           </Shell>
