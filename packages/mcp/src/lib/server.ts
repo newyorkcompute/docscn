@@ -220,7 +220,7 @@ export async function createDocscnMcpServer() {
 
   server.tool(
     'list_artifacts',
-    'List artifacts visible to the caller: public and unlisted artifacts, plus owned private artifacts when authenticated.',
+    'List artifacts visible to the caller: public and unlisted artifacts, plus owned private artifacts when authenticated. HTML is left out; use get_artifact for it.',
     {},
     async () => jsonToolResult({ artifacts: await client.listArtifacts() }),
   );
