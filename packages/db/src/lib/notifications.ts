@@ -13,7 +13,7 @@ import {
 } from 'drizzle-orm';
 import type {
   Actor,
-  Artifact,
+  ArtifactOutline,
   Notification,
   NotificationPreferences,
   NotificationType,
@@ -79,7 +79,7 @@ export async function listThreadCommenterIds(
  * people, and commenters.
  */
 export async function listArtifactPeople(
-  artifact: Artifact,
+  artifact: ArtifactOutline,
   options: { trustUnverifiedEmails: boolean },
 ): Promise<ArtifactPerson[]> {
   if (!isDatabaseConfigured() || !artifact.ownerUserId) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -847,5 +847,99 @@ await assertRejectsWith(
   () => runDocscnCli(['handoff', 'watch']),
   /--exec <command>/,
 );
+
+// A folder publishes as a docs site
+const docsFolder = join(configDir, 'docs');
+await mkdir(join(docsFolder, 'guide'), { recursive: true });
+await mkdir(join(docsFolder, 'node_modules'), { recursive: true });
+await writeFile(join(docsFolder, 'index.md'), '# Home');
+await writeFile(join(docsFolder, 'copy.md'), '# Home');
+await writeFile(join(docsFolder, 'guide', 'setup.md'), '# Setup');
+await writeFile(join(docsFolder, 'build.sh'), 'exit 0');
+await writeFile(join(docsFolder, '.env'), 'SECRET=1');
+await writeFile(join(docsFolder, 'node_modules', 'readme.md'), '# Package');
+await symlink(htmlPath, join(docsFolder, 'linked.md'));
+
+const siteRequests = [];
+const uploadedBlobs = new Map();
+const siteServer = createServer(async (request, response) => {
+  const chunks = [];
+  for await (const chunk of request) {
+    chunks.push(chunk);
+  }
+  const body = Buffer.concat(chunks);
+  siteRequests.push(`${request.method} ${request.url}`);
+  assert.equal(request.headers.authorization, 'Bearer docscn_sk_unit');
+  response.setHeader('content-type', 'application/json');
+
+  if (request.method === 'PUT') {
+    uploadedBlobs.set(request.url.split('/').at(-1), body.toString());
+    response.statusCode = 201;
+    response.end('{}');
+    return;
+  }
+
+  const payload = JSON.parse(body.toString());
+  assert.deepEqual(
+    payload.files.map((file) => file.path),
+    ['copy.md', 'guide/setup.md', 'index.md'],
+  );
+  const missing = [...new Set(payload.files.map((file) => file.sha256))].filter(
+    (hash) => !uploadedBlobs.has(hash),
+  );
+
+  response.statusCode = missing.length ? 409 : 201;
+  response.end(
+    JSON.stringify(
+      missing.length
+        ? { error: 'missing files', missing }
+        : {
+            result: {
+              title: 'Home',
+              url: '/sites/home-12345678',
+              pageCount: 3,
+              revisionVersion: 1,
+              warnings: ['index.md: broken link'],
+            },
+          },
+    ),
+  );
+});
+await new Promise((resolve) => siteServer.listen(0, '127.0.0.1', resolve));
+const siteHost = `http://127.0.0.1:${siteServer.address().port}`;
+const siteArgs = ['--host', siteHost, '--api-key', 'docscn_sk_unit'];
+
+try {
+  const publishLogs = (
+    await captureLogs(() => runDocscnCli(['publish', docsFolder, ...siteArgs]))
+  ).join('\n');
+  assert.match(publishLogs, /Published "Home" \(3 pages, version 1\)/);
+  assert.match(
+    publishLogs,
+    /Skipped 2 unsupported files: build\.sh, linked\.md/,
+  );
+  assert.ok(publishLogs.includes(`${siteHost}/sites/home-12345678`));
+  assert.deepEqual([...uploadedBlobs.values()].sort(), ['# Home', '# Setup']);
+
+  siteRequests.length = 0;
+  await captureLogs(() =>
+    runDocscnCli(['revise', 'home-12345678', docsFolder, ...siteArgs]),
+  );
+  assert.deepEqual(siteRequests, ['POST /api/sites/home-12345678/revisions']);
+
+  await assertRejectsWith(
+    () =>
+      runDocscnCli([
+        'publish',
+        join(docsFolder, 'node_modules', '..', 'guide'),
+        '--visibility',
+        'secret',
+        ...siteArgs,
+      ]),
+    /Invalid visibility/,
+  );
+} finally {
+  await new Promise((resolve) => siteServer.close(resolve));
+}
 
 console.log('cli unit ok');

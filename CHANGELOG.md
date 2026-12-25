@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Docs sites: `docscn publish <folder>` turns Markdown and images into a site
+  with navigation and search. Needs the `0008_docs_sites` migration
 - Docker image and `selfhost/compose.yml`, which run docscn with Postgres and
   storage through one `docker compose up -d`, with optional automatic HTTPS
 - `GET /api/health` for uptime checks
@@ -30,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Action needed:** the notification and handoff tables need a migration. Run
   `npm run db:migrate` unless your deployment applies migrations itself
+- `GET /api/artifacts` and the MCP tool `list_artifacts` no longer return
+  revision HTML. Fetch one artifact, or one revision, to read it
 - **Action needed:** private artifacts shared by email now open only for
   accounts with a verified email. Configure SMTP, or set
   `DOCSCN_REQUIRE_EMAIL_VERIFICATION=false` on a closed instance

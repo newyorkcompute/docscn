@@ -1,9 +1,12 @@
 import {
   boolean,
+  customType,
+  doublePrecision,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -18,6 +21,11 @@ import type {
   ReviewAnchor,
   ReviewThreadStatus,
 } from '@docscn/sdk';
+import type { SitePageSection } from '@docscn/sites';
+
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+  dataType: () => 'bytea',
+});
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
@@ -201,6 +209,66 @@ export const artifactRevisions = pgTable('artifact_revisions', {
   author: jsonb('author').$type<Actor>().notNull(),
   changeRequestIds: jsonb('change_request_ids').$type<string[]>().notNull(),
 });
+
+/** File contents, stored once per owner however many revisions use them. */
+export const siteBlobs = pgTable(
+  'site_blobs',
+  {
+    id: text('id').primaryKey(),
+    ownerUserId: text('owner_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    sha256: text('sha256').notNull(),
+    size: integer('size').notNull(),
+    /** Null when the content is in object storage. */
+    content: bytea('content'),
+    objectKey: text('object_key'),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+    }).notNull(),
+  },
+  (table) => [
+    uniqueIndex('site_blobs_owner_sha256_unique').on(
+      table.ownerUserId,
+      table.sha256,
+    ),
+  ],
+);
+
+export const siteFiles = pgTable(
+  'site_files',
+  {
+    revisionId: text('revision_id')
+      .notNull()
+      .references(() => artifactRevisions.id, { onDelete: 'cascade' }),
+    path: text('path').notNull(),
+    blobId: text('blob_id')
+      .notNull()
+      .references(() => siteBlobs.id),
+  },
+  (table) => [
+    primaryKey({ columns: [table.revisionId, table.path] }),
+    index('site_files_blob_idx').on(table.blobId),
+  ],
+);
+
+export const sitePages = pgTable(
+  'site_pages',
+  {
+    revisionId: text('revision_id')
+      .notNull()
+      .references(() => artifactRevisions.id, { onDelete: 'cascade' }),
+    route: text('route').notNull(),
+    path: text('path').notNull(),
+    title: text('title').notNull(),
+    description: text('description'),
+    order: doublePrecision('sort_order'),
+    /** Search text, split by heading. */
+    sections: jsonb('sections').$type<SitePageSection[]>().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.revisionId, table.route] })],
+);
 
 export const reviewThreads = pgTable('review_threads', {
   id: text('id').primaryKey(),

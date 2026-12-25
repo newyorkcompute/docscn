@@ -12,7 +12,8 @@ export type ArtifactKind =
   | 'animated-report'
   | 'ui-prototype'
   | 'pr-review'
-  | 'custom-html';
+  | 'custom-html'
+  | 'docs-site';
 
 export type ActorRole = 'human' | 'agent' | 'system';
 
@@ -65,6 +66,13 @@ export interface Artifact {
   metadata: ArtifactMetadata;
   currentRevisionId: string;
   revisions: ArtifactRevision[];
+}
+
+export type ArtifactRevisionOutline = Omit<ArtifactRevision, 'html'>;
+
+/** An artifact without its HTML, for work that never renders it. */
+export interface ArtifactOutline extends Omit<Artifact, 'revisions'> {
+  revisions: ArtifactRevisionOutline[];
 }
 
 /** An artifact without its revisions, for lists. */
@@ -129,6 +137,20 @@ export interface CreateArtifactInput {
   ownerUserId?: string;
   source: IntegrationSource;
   kind: ArtifactKind;
+}
+
+export interface SiteFileInput {
+  /** Path inside the site, such as `guide/setup.md`. */
+  path: string;
+  sha256: string;
+}
+
+export interface PublishSiteResult extends PublishResult {
+  revisionVersion: number;
+  pageCount: number;
+  title: string;
+  /** Problems worth fixing, such as broken links. The site is still live. */
+  warnings: string[];
 }
 
 export interface AnonymousClaimReceipt {
@@ -316,6 +338,7 @@ export interface PublishResult {
   claimToken?: string;
 }
 
+/** Kinds for single HTML artifacts. Docs sites are published through /api/sites. */
 export const artifactKinds: ArtifactKind[] = [
   'incident-timeline',
   'migration-plan',
@@ -367,6 +390,14 @@ export interface AgentFeedbackContext {
   }>;
 }
 
+export function toArtifactOutline(artifact: Artifact): ArtifactOutline {
+  return {
+    ...artifact,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    revisions: artifact.revisions.map(({ html, ...revision }) => revision),
+  };
+}
+
 const agentFeedbackInstructions = {
   goal: 'Revise the self-contained HTML artifact using the review feedback.',
   constraints: [
@@ -377,7 +408,7 @@ const agentFeedbackInstructions = {
 } as const;
 
 export function buildAgentFeedbackContext(
-  artifact: Artifact,
+  artifact: ArtifactOutline,
   revisionId: string,
   threads: ReviewThread[],
 ): AgentFeedbackContext | undefined {
@@ -533,4 +564,14 @@ export function slugifyArtifactTitle(title: string) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 72);
+}
+
+/** Where people open an artifact or docs site. */
+export function getArtifactPath(artifact: {
+  slug: string;
+  metadata: { kind: ArtifactKind };
+}) {
+  return artifact.metadata.kind === 'docs-site'
+    ? `/sites/${artifact.slug}`
+    : `/artifacts/${artifact.slug}`;
 }

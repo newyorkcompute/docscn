@@ -35,6 +35,7 @@ Postgres metadata      S3-compatible HTML
 | `packages/cli`     | `login`, `publish`, `revise`, `thread`, `comment` commands |
 | `packages/db`      | Drizzle schema, migrations, repository, mock fallback      |
 | `packages/sdk`     | Shared TypeScript contracts for artifacts and review data  |
+| `packages/sites`   | Markdown docs sites: routes, navigation, HTML, search      |
 | `packages/storage` | S3-compatible adapter for revision HTML blobs              |
 | `packages/ui`      | Shared UI primitives and styling helpers                   |
 | `packages/config`  | Shared env/config helpers                                  |
@@ -82,6 +83,23 @@ Otherwise HTML is stored inline in Postgres.
 2. Server loads artifact metadata and current revision HTML
 3. `ArtifactFrame` renders HTML in a sandboxed iframe via `srcDoc`
 4. Review pins and sidebar render from stored thread anchors
+
+### Publish and view docs sites
+
+A docs site is an artifact whose kind is `docs-site`, so ownership, visibility,
+sharing, and revisions work the same way.
+
+1. CLI sends the path and SHA-256 of every file to `POST /api/sites`
+2. The server answers `409` with the hashes it does not have, and the CLI
+   uploads those files one by one with `PUT /api/site-blobs/{sha256}`
+3. The CLI sends the first request again. The server reads the Markdown, checks
+   links, and saves pages, files, and the revision in one transaction
+4. `/sites/[slug]/...` renders a page's Markdown on request and sanitizes it,
+   because it shares an origin with the app
+5. `/site-files/[slug]/...` serves images and downloads
+
+File contents are stored once per account and shared between revisions. Unused
+ones are removed when an account runs out of space.
 
 ### Review and revise
 
@@ -147,6 +165,7 @@ expired claim row, not the artifact.
 | Iframe bridge    | `apps/web/src/components/artifact-frame.tsx`                |
 | Notifications    | `apps/web/src/lib/notify.ts`                                |
 | Agent handoffs   | `apps/web/src/lib/handoffs.ts`                              |
+| Docs sites       | `packages/sites/**`, `packages/db/src/lib/sites.ts`         |
 | CLI commands     | `packages/cli/src/lib/cli.ts`                               |
 | Agent guidance   | `apps/web/src/app/skills.md/route.ts`                       |
 

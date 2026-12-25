@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import {
   claimAgentHandoff,
-  findArtifact,
+  findArtifactOutline,
+  getArtifactRevision,
   listReviewThreads,
   updateAgentHandoff,
 } from '@docscn/db';
@@ -43,14 +44,15 @@ export async function POST(
 
   // The previous handoff may have added a revision just before the claim.
   const artifact =
-    (await findArtifact(owned.artifact.id, {
+    (await findArtifactOutline(owned.artifact.id, {
       viewerUserId: owned.principal.userId,
     })) ?? owned.artifact;
-  const task = buildHandoffTask(
-    artifact,
-    claimed,
-    await listReviewThreads(artifact.id),
-  );
+  const [revision, threads] = await Promise.all([
+    getArtifactRevision(artifact.id, artifact.currentRevisionId),
+    listReviewThreads(artifact.id),
+  ]);
+  const task =
+    revision && buildHandoffTask(artifact, revision, claimed, threads);
 
   if (!task) {
     await updateAgentHandoff({

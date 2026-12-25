@@ -10,7 +10,7 @@ import {
   findMentions,
   type Actor,
   type AgentHandoff,
-  type Artifact,
+  type ArtifactOutline,
   type NotificationType,
 } from '@docscn/sdk';
 import {
@@ -29,7 +29,7 @@ const emailsPerArtifactPerHour = 20;
 
 type Recipient = { person: ArtifactPerson; type: NotificationType };
 
-function listPeople(artifact: Artifact) {
+function listPeople(artifact: ArtifactOutline) {
   return listArtifactPeople(artifact, {
     trustUnverifiedEmails: !isEmailVerificationRequired(),
   });
@@ -41,7 +41,7 @@ function listPeople(artifact: Artifact) {
  */
 function filterMentionable(
   people: ArtifactPerson[],
-  artifact: Artifact,
+  artifact: ArtifactOutline,
   viewerUserId: string,
 ) {
   const viewerIsOwner = artifact.ownerUserId === viewerUserId;
@@ -55,7 +55,7 @@ function filterMentionable(
 }
 
 export async function listMentionNames(
-  artifact: Artifact,
+  artifact: ArtifactOutline,
   viewerUserId: string,
 ) {
   const people = filterMentionable(
@@ -74,7 +74,7 @@ export async function listMentionNames(
 }
 
 async function deliver(input: {
-  artifact: Artifact;
+  artifact: ArtifactOutline;
   threadId?: string;
   actor: Actor;
   excerpt: string;
@@ -132,7 +132,7 @@ async function notifySafely(notify: () => Promise<void>) {
 
 /** Notifies mentioned people, everyone in the thread, and the owner. */
 export function notifyAboutComment(input: {
-  artifact: Artifact;
+  artifact: ArtifactOutline;
   threadId: string;
   isNewThread: boolean;
   body: string;
@@ -191,7 +191,7 @@ export function notifyAboutComment(input: {
 
 /** Tells reviewers that a revision resolved the threads they commented on. */
 export function notifyAboutRevision(input: {
-  artifact: Artifact;
+  artifact: ArtifactOutline;
   resolvedThreadIds: string[];
   isHandoff: boolean;
   summary: string;
@@ -228,7 +228,7 @@ export function notifyAboutRevision(input: {
 
 /** Tells the owner that their agent stopped without a revision. */
 export function notifyAboutHandoff(input: {
-  artifact: Artifact;
+  artifact: ArtifactOutline;
   handoff: AgentHandoff;
   type: 'handoff-done' | 'handoff-failed';
   actor: Actor;

@@ -5,6 +5,7 @@ import type {
   AgentHandoffTask,
   AnonymousClaimReceipt,
   Artifact,
+  ArtifactOutline,
   ArtifactKind,
   ArtifactRevision,
   ArtifactShare,
@@ -44,7 +45,7 @@ interface SubmitRevisionResponse extends ApiErrorResponse {
 }
 
 interface ListArtifactsResponse extends ApiErrorResponse {
-  artifacts?: Artifact[];
+  artifacts?: ArtifactOutline[];
 }
 
 interface GetArtifactResponse extends ApiErrorResponse {

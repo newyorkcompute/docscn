@@ -3,7 +3,7 @@ import {
   canMutateArtifact,
   createAgentHandoff,
   findAgentHandoff,
-  findArtifact,
+  findArtifactOutline,
   listReviewThreads,
 } from '@docscn/db';
 import {
@@ -13,7 +13,8 @@ import {
   formatAgentFeedbackPrompt,
   type AgentHandoff,
   type AgentHandoffTask,
-  type Artifact,
+  type ArtifactOutline,
+  type ArtifactRevision,
   type ReviewComment,
   type ReviewThread,
 } from '@docscn/sdk';
@@ -28,18 +29,19 @@ function isAfterHandoff(comment: ReviewComment, handoff: AgentHandoff) {
 }
 
 /**
- * Builds the agent's instructions from the current revision. Comments added
+ * Builds the agent's instructions for a revision. Comments added
  * after the owner sent the threads are left out, because the owner has not
  * approved them for the agent. Returns undefined when every thread is resolved.
  */
 export function buildHandoffTask(
-  artifact: Artifact,
+  artifact: ArtifactOutline,
+  revision: ArtifactRevision,
   handoff: AgentHandoff,
   threads: ReviewThread[],
 ): AgentHandoffTask | undefined {
   const context = buildAgentFeedbackContext(
     artifact,
-    artifact.currentRevisionId,
+    revision.id,
     threads
       .filter((thread) => handoff.threadIds.includes(thread.id))
       .map((thread) => ({
@@ -49,11 +51,8 @@ export function buildHandoffTask(
         ),
       })),
   );
-  const revision = artifact.revisions.find(
-    (candidate) => candidate.id === artifact.currentRevisionId,
-  );
 
-  if (!context?.openThreads.length || !revision) {
+  if (!context?.openThreads.length) {
     return undefined;
   }
 
@@ -89,13 +88,14 @@ export async function listHandoffResolvedThreadIds(handoff: AgentHandoff) {
  * themselves.
  */
 export async function handOffIfAgentMentioned(input: {
-  artifact: Artifact;
+  artifact: ArtifactOutline;
   threadId: string;
   body: string;
   principal: RequestPrincipal;
 }) {
   if (
     input.principal.kind !== 'session' ||
+    input.artifact.metadata.kind === 'docs-site' ||
     !canMutateArtifact(input.artifact, input.principal.userId) ||
     !findMentions(input.body, [agentMentionName]).size
   ) {
@@ -129,7 +129,7 @@ export async function getOwnedHandoff(request: Request, handoffId: string) {
   const handoff = await findAgentHandoff(handoffId);
   const artifact =
     handoff &&
-    (await findArtifact(handoff.artifactId, {
+    (await findArtifactOutline(handoff.artifactId, {
       viewerUserId: principal.userId,
     }));
 

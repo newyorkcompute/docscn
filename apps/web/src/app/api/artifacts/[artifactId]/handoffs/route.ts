@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import {
   canMutateArtifact,
   createAgentHandoff,
-  findArtifact,
+  findArtifactOutline,
   listArtifactHandoffs,
 } from '@docscn/db';
 import {
@@ -21,7 +21,7 @@ export async function GET(
     return NextResponse.json({ error: 'Invalid API key.' }, { status: 401 });
   }
 
-  const artifact = await findArtifact(artifactId, {
+  const artifact = await findArtifactOutline(artifactId, {
     includeUnlisted: true,
     viewerUserId: principal?.userId,
     viewerEmail: principal?.verifiedEmail,
@@ -54,7 +54,7 @@ export async function POST(
     );
   }
 
-  const artifact = await findArtifact(artifactId, {
+  const artifact = await findArtifactOutline(artifactId, {
     includeUnlisted: true,
     viewerUserId: principal.userId,
     viewerEmail: principal.verifiedEmail,
@@ -68,6 +68,13 @@ export async function POST(
     return NextResponse.json(
       { error: 'Only the artifact owner can send comments to an agent.' },
       { status: 403 },
+    );
+  }
+
+  if (artifact.metadata.kind === 'docs-site') {
+    return NextResponse.json(
+      { error: 'Comments on docs sites cannot be sent to an agent.' },
+      { status: 400 },
     );
   }
 

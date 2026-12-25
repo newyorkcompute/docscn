@@ -18,6 +18,9 @@ The core loop is:
 publish -> review -> revise
 ```
 
+docscn also hosts multi-page [docs sites](./docs/docs-sites.md) from a folder of
+Markdown.
+
 docscn is not a notes app or markdown editor. It is a collaborative hosting and
 publishing layer for the self-contained HTML artifacts AI agents increasingly
 produce: incident timelines, migration plans, generated dashboards,
@@ -61,6 +64,19 @@ Browse templates in the browser at [docscn.ai/templates](https://docscn.ai/templ
 Agents can read [docscn.ai/skills.md](https://docscn.ai/skills.md) for the full
 workflow.
 
+## Docs sites
+
+Publish a folder of Markdown and images as a website with navigation and search:
+
+```bash
+docscn login
+docscn publish ./docs --title "Acme docs"
+docscn revise <site-slug> ./docs    # publish an update
+```
+
+See [docs sites](./docs/docs-sites.md) for page order, titles, links, and
+limits, or start from [`examples/docs-site`](./examples/docs-site).
+
 ## Monorepo
 
 This repo uses Nx with npm workspaces.
@@ -72,6 +88,7 @@ apps/
 packages/
   ui/         Shared shadcn-inspired UI primitives
   db/         Drizzle/Postgres schema, migrations, repository, mock fallback
+  sites/      Markdown folder to docs site: routes, navigation, HTML, search
   storage/    S3-compatible artifact HTML storage adapter
   sdk/        Public contracts, OpenAPI spec, and agent feedback helpers
   cli/        Agent-first CLI for login, publishing, feedback, and revisions

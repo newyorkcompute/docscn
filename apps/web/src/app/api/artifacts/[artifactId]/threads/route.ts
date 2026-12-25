@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import {
   canCommentOnArtifact,
   createReviewThread,
-  findArtifact,
+  findArtifactOutline,
 } from '@docscn/db';
 import type {
   ActorRole,
@@ -121,7 +121,7 @@ export async function POST(
     );
   }
 
-  const artifact = await findArtifact(artifactId, {
+  const artifact = await findArtifactOutline(artifactId, {
     includeUnlisted: true,
     viewerUserId: principal.userId,
     viewerEmail: principal.verifiedEmail,
