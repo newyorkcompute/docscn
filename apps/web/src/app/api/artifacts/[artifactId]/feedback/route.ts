@@ -3,7 +3,7 @@ import {
   buildAgentFeedbackContext,
   formatAgentFeedbackPrompt,
 } from '@docscn/sdk';
-import { findArtifact, listReviewThreads } from '@docscn/db';
+import { findArtifactOutline, listReviewThreads } from '@docscn/db';
 import {
   getRequestPrincipal,
   hasBearerToken,
@@ -21,7 +21,7 @@ export async function GET(
     return NextResponse.json({ error: 'Invalid API key.' }, { status: 401 });
   }
 
-  const artifact = await findArtifact(artifactId, {
+  const artifact = await findArtifactOutline(artifactId, {
     includeUnlisted: true,
     viewerUserId: principal?.userId,
     viewerEmail: principal?.verifiedEmail,

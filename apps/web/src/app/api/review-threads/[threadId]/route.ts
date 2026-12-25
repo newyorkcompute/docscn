@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import {
   canMutateArtifact,
-  findArtifact,
+  findArtifactOutline,
   findReviewThread,
   updateReviewThreadStatus,
 } from '@docscn/db';
@@ -42,7 +42,7 @@ export async function PATCH(
     );
   }
 
-  const artifact = await findArtifact(existingThread.artifactId, {
+  const artifact = await findArtifactOutline(existingThread.artifactId, {
     includeUnlisted: true,
     viewerUserId: principal.userId,
     viewerEmail: principal.verifiedEmail,
