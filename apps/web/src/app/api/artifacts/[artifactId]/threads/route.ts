@@ -5,28 +5,21 @@ import {
   findArtifactOutline,
 } from '@docscn/db';
 import type {
-  ActorRole,
   CreateReviewThreadInput,
   ReviewAnchor,
   ReviewThreadStatus,
 } from '@docscn/sdk';
 import { handOffIfAgentMentioned } from '../../../../../lib/handoffs';
 import { notifyAboutComment } from '../../../../../lib/notify';
+import { isString } from '../../../../../lib/payload';
 import {
+  getCommentAuthor,
   getRequestPrincipal,
   hasBearerToken,
 } from '../../../../../lib/publisher';
 
-function isString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
 function isThreadStatus(value: unknown): value is ReviewThreadStatus {
   return value === 'open' || value === 'needs-revision' || value === 'resolved';
-}
-
-function isActorRole(value: unknown): value is ActorRole {
-  return value === 'human' || value === 'agent' || value === 'system';
 }
 
 function parseAnchorCoordinate(value: unknown) {
@@ -149,12 +142,9 @@ export async function POST(
     unknown
   > | null;
 
-  if (
-    !body ||
-    !isString(body.title) ||
-    !isString(body.body) ||
-    !isString(body.authorName)
-  ) {
+  const author = body && getCommentAuthor(principal, body);
+
+  if (!author || !isString(body.title) || !isString(body.body)) {
     return NextResponse.json(
       { error: 'Invalid review thread payload.' },
       { status: 400 },
@@ -174,15 +164,8 @@ export async function POST(
     revisionId,
     title: body.title,
     body: body.body,
-    authorName:
-      principal.kind === 'session'
-        ? principal.name || body.authorName
-        : body.authorName,
-    authorRole: isActorRole(body.role)
-      ? body.role
-      : principal.kind === 'api-key'
-        ? 'agent'
-        : 'human',
+    authorName: author.name,
+    authorRole: author.role,
     authorUserId: principal.userId,
     status: isThreadStatus(body.status) ? body.status : 'open',
     requestedChange: isString(body.requestedChange)

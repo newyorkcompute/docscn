@@ -5,6 +5,22 @@
  * Operators should strip or overwrite client-supplied X-Forwarded-For at the edge.
  */
 const buckets = new Map<string, { count: number; resetAt: number }>();
+const cleanupIntervalMs = 60 * 1000;
+let nextCleanupAt = 0;
+
+function deleteExpiredBuckets(now: number) {
+  if (now < nextCleanupAt) {
+    return;
+  }
+
+  nextCleanupAt = now + cleanupIntervalMs;
+
+  for (const [key, bucket] of buckets) {
+    if (bucket.resetAt <= now) {
+      buckets.delete(key);
+    }
+  }
+}
 
 export function getClientIp(request: Request) {
   const forwarded = request.headers.get('x-forwarded-for');
@@ -29,6 +45,7 @@ export function hitRateLimit(
   windowMs: number,
 ): boolean {
   const now = Date.now();
+  deleteExpiredBuckets(now);
   const bucket = buckets.get(key);
 
   if (!bucket || bucket.resetAt <= now) {

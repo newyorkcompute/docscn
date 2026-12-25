@@ -54,6 +54,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An artifact whose HTML could not be read from storage showed a blank page. The
+  page now says so, and the API answers 503
+- An artifact with `</body>` inside one of its own scripts was broken by the
+  comment tools
+- Comments from an account without a name appeared under the name "Sid", and
+  commenters could post as `agent` or `system`. Sessions now always post as
+  the signed-in person, and only API keys can post as an agent
+- `POST /api/artifacts` stored any `source` value and titles of any length, and
+  a NUL character in a title caused a server error
+- The install script installed a download it could not verify when `SHA256SUMS`
+  was missing
+- A failure while publishing, commenting, or claiming could leave part of the
+  change saved
+- Rate-limit entries stayed in memory until a restart
 - `docscn publish --visibility=private` and misspelled options were ignored, so
   an artifact meant to be private was published as unlisted. The CLI now accepts
   `--name=value` and stops on an unknown option or a missing value

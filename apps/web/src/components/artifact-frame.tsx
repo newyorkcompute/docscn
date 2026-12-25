@@ -554,9 +554,9 @@ function injectAnnotationBridge(
       : `${templateSurfaceStyle}${themedHtml}`
     : themedHtml;
 
-  return /<\/body>/i.test(surfacedHtml)
-    ? surfacedHtml.replace(/<\/body>/i, `${script}</body>`)
-    : `${surfacedHtml}${script}`;
+  // Browsers move a script after </html> into the body. Looking for </body>
+  // instead could match that text inside one of the artifact's own scripts.
+  return `${surfacedHtml}${script}`;
 }
 
 function getResolvedArtifactTheme(): ArtifactTheme {

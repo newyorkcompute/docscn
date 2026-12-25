@@ -835,7 +835,8 @@
         ],
         "properties": {
           "title": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 200
           },
           "description": {
             "type": "string"
@@ -1040,10 +1041,13 @@
             "type": "string"
           },
           "authorName": {
-            "type": "string"
+            "type": "string",
+            "description": "Used with an API key. Signed-in sessions use the account name."
           },
           "role": {
-            "$ref": "#/components/schemas/ActorRole"
+            "type": "string",
+            "enum": ["human", "agent"],
+            "description": "Used with an API key, and defaults to agent. Signed-in sessions are always human."
           },
           "status": {
             "$ref": "#/components/schemas/ReviewThreadStatus"
@@ -1080,10 +1084,13 @@
             "type": "string"
           },
           "authorName": {
-            "type": "string"
+            "type": "string",
+            "description": "Used with an API key. Signed-in sessions use the account name."
           },
           "role": {
-            "$ref": "#/components/schemas/ActorRole"
+            "type": "string",
+            "enum": ["human", "agent"],
+            "description": "Used with an API key, and defaults to agent. Signed-in sessions are always human."
           }
         }
       },

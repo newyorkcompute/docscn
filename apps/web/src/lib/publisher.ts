@@ -1,5 +1,7 @@
 import { verifyApiKey } from '@docscn/db';
+import type { ActorRole } from '@docscn/sdk';
 import { getVerifiedEmail } from './email-verification';
+import { isString } from './payload';
 import { getRequestSession } from './session';
 
 export interface RequestPrincipal {
@@ -59,4 +61,22 @@ export async function getRequestPrincipal(
 
 export function hasBearerToken(request: Request) {
   return Boolean(getBearerToken(request));
+}
+
+/**
+ * Who a comment is from. Signed-in people always post under their account name,
+ * and only API keys can post as an agent. Returns undefined when an API key
+ * gives no name.
+ */
+export function getCommentAuthor(
+  principal: RequestPrincipal,
+  body: { authorName?: unknown; role?: unknown },
+): { name: string; role: ActorRole } | undefined {
+  if (principal.kind === 'session') {
+    return { name: principal.name?.trim() || 'Unnamed user', role: 'human' };
+  }
+
+  return isString(body.authorName)
+    ? { name: body.authorName, role: body.role === 'human' ? 'human' : 'agent' }
+    : undefined;
 }

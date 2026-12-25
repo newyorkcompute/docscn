@@ -7,6 +7,7 @@ import {
   getArtifactRevision,
   listArtifactShares,
   listReviewThreads,
+  RevisionHtmlUnavailableError,
 } from '@docscn/db';
 import { getArtifactPath, toArtifactOutline } from '@docscn/sdk';
 import { findGalleryArtifact } from '../../../lib/gallery-artifacts.server';
@@ -56,7 +57,13 @@ export default async function ArtifactPage({
         ? getArtifactRevision(
             publishedArtifact.id,
             publishedArtifact.currentRevisionId,
-          )
+          ).catch((error) => {
+            if (error instanceof RevisionHtmlUnavailableError) {
+              return undefined;
+            }
+
+            throw error;
+          })
         : galleryArtifact?.revisions[0],
       artifact ? listReviewThreads(artifact.id) : [],
       publishedArtifact
@@ -89,7 +96,7 @@ export default async function ArtifactPage({
       <ArtifactWorkspace
         artifact={artifact}
         artifactId={artifactId}
-        currentHtml={currentRevision?.html ?? ''}
+        currentHtml={currentRevision?.html}
         canComment={canComment}
         canRevise={canRevise}
         accessRole={accessRole}
