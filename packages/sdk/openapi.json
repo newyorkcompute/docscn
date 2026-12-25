@@ -1759,6 +1759,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "html",
+            "in": "query",
+            "description": "Send `current` to leave out the HTML of older revisions. By default, every revision includes it.",
+            "schema": {
+              "type": "string",
+              "enum": ["current"]
+            }
           }
         ],
         "responses": {

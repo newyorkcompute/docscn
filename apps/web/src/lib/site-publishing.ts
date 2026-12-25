@@ -1,4 +1,4 @@
-import { findSiteBlobs, isDatabaseConfigured, readSiteBlob } from '@docscn/db';
+import { findSiteBlobs, isDatabaseConfigured, readSiteBlobs } from '@docscn/db';
 import {
   buildSitePages,
   getSiteContentType,
@@ -12,7 +12,7 @@ import type { RequestPrincipal } from './publisher';
 
 const megabyte = 1024 * 1024;
 const defaultStorageLimitMb = 500;
-const readConcurrency = 16;
+const readBatchSize = 16;
 
 export const sha256Pattern = /^[0-9a-f]{64}$/;
 
@@ -93,23 +93,6 @@ function parseFiles(value: unknown) {
   return files;
 }
 
-async function mapConcurrently<T, R>(
-  items: T[],
-  callback: (item: T) => Promise<R>,
-) {
-  const results: R[] = [];
-
-  for (let start = 0; start < items.length; start += readConcurrency) {
-    results.push(
-      ...(await Promise.all(
-        items.slice(start, start + readConcurrency).map(callback),
-      )),
-    );
-  }
-
-  return results;
-}
-
 /**
  * Checks a file list and reads its pages. Answers 409 with the hashes to upload
  * when some files are not stored yet.
@@ -179,10 +162,19 @@ export async function prepareSite(
     );
   }
 
-  const markdown = await mapConcurrently(markdownPaths, async (path) => ({
-    path,
-    source: new TextDecoder().decode(await readSiteBlob(getBlob(path).id)),
-  }));
+  const markdown: Array<{ path: string; source: string }> = [];
+
+  for (let start = 0; start < markdownPaths.length; start += readBatchSize) {
+    const batch = markdownPaths.slice(start, start + readBatchSize);
+    const contents = await readSiteBlobs(batch.map(getBlob));
+
+    for (const path of batch) {
+      markdown.push({
+        path,
+        source: new TextDecoder().decode(contents.get(getBlob(path).id)),
+      });
+    }
+  }
 
   try {
     return {

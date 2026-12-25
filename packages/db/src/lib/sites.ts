@@ -29,6 +29,8 @@ export interface SiteBlob {
   id: string;
   sha256: string;
   size: number;
+  /** Where the content is stored, or null when it is in the database. */
+  objectKey: string | null;
 }
 
 export interface SiteFileContent {
@@ -56,6 +58,7 @@ export async function findSiteBlobs(
       id: siteBlobs.id,
       sha256: siteBlobs.sha256,
       size: siteBlobs.size,
+      objectKey: siteBlobs.objectKey,
     })
     .from(siteBlobs)
     .where(
@@ -176,18 +179,37 @@ async function readBlobContent(row: {
   return storage.getBytes(row.objectKey);
 }
 
-export async function readSiteBlob(blobId: string): Promise<Uint8Array> {
-  const [row] = await getDb()
-    .select({ content: siteBlobs.content, objectKey: siteBlobs.objectKey })
-    .from(siteBlobs)
-    .where(eq(siteBlobs.id, blobId))
-    .limit(1);
+/**
+ * Reads the files at the same time, with at most one query. Returns the contents
+ * by blob id.
+ */
+export async function readSiteBlobs(
+  blobs: SiteBlob[],
+): Promise<Map<string, Uint8Array>> {
+  const idsInDatabase = blobs
+    .filter((blob) => !blob.objectKey)
+    .map((blob) => blob.id);
+  const rows = idsInDatabase.length
+    ? await getDb()
+        .select({ id: siteBlobs.id, content: siteBlobs.content })
+        .from(siteBlobs)
+        .where(inArray(siteBlobs.id, idsInDatabase))
+    : [];
+  const contents = new Map(rows.map((row) => [row.id, row.content]));
 
-  if (!row) {
-    throw new Error(`Site blob ${blobId} was not found.`);
-  }
+  return new Map(
+    await Promise.all(
+      blobs.map(async ({ id, objectKey }) => {
+        if (!objectKey && !contents.has(id)) {
+          throw new Error(`Site blob ${id} was not found.`);
+        }
 
-  return readBlobContent(row);
+        const content = contents.get(id) ?? null;
+
+        return [id, await readBlobContent({ content, objectKey })] as const;
+      }),
+    ),
+  );
 }
 
 async function insertSiteContent(
@@ -309,6 +331,10 @@ export async function listSiteFilePaths(revisionId: string): Promise<string[]> {
   return rows.map((row) => row.path);
 }
 
+function isSiteFile(revisionId: string, path: string) {
+  return and(eq(siteFiles.revisionId, revisionId), eq(siteFiles.path, path));
+}
+
 export async function readSiteFile(
   revisionId: string,
   path: string,
@@ -321,8 +347,24 @@ export async function readSiteFile(
     })
     .from(siteFiles)
     .innerJoin(siteBlobs, eq(siteBlobs.id, siteFiles.blobId))
-    .where(and(eq(siteFiles.revisionId, revisionId), eq(siteFiles.path, path)))
+    .where(isSiteFile(revisionId, path))
     .limit(1);
 
   return row && { sha256: row.sha256, bytes: await readBlobContent(row) };
+}
+
+/** Checks whether a file still has this content, without reading it. */
+export async function isSiteFileUnchanged(
+  revisionId: string,
+  path: string,
+  sha256: string,
+): Promise<boolean> {
+  const rows = await getDb()
+    .select({ sha256: siteBlobs.sha256 })
+    .from(siteFiles)
+    .innerJoin(siteBlobs, eq(siteBlobs.id, siteFiles.blobId))
+    .where(and(isSiteFile(revisionId, path), eq(siteBlobs.sha256, sha256)))
+    .limit(1);
+
+  return rows.length > 0;
 }
