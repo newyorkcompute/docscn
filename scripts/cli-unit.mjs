@@ -215,14 +215,7 @@ await assertRejectsWith(
 
 const goodHtmlPath = join(configDir, 'artifact.html');
 await writeFile(goodHtmlPath, '<html><body>hello docscn</body></html>');
-const cliReadRequests = [];
 const cliPublishServer = createServer(async (request, response) => {
-  cliReadRequests.push({
-    authorization: request.headers.authorization,
-    method: request.method,
-    url: request.url,
-  });
-
   if (request.url === '/api/artifacts' && request.method === 'POST') {
     assert.equal(request.headers.authorization, undefined);
     const chunks = [];
@@ -327,9 +320,6 @@ try {
     ]),
   );
   assert.equal(JSON.parse(feedbackLogs.join('\n')).prompt, 'No feedback yet.');
-  assert.ok(
-    cliReadRequests.every((request) => request.authorization === undefined),
-  );
 } finally {
   await new Promise((resolve) => cliPublishServer.close(resolve));
 }

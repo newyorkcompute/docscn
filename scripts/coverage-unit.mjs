@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
-const packageNames = ['sdk', 'db', 'cli', 'mcp'];
+const packageNames = ['sdk', 'cli', 'mcp'];
 const coverageDir = join(repoRoot, 'coverage/unit');
 const coverageTempDir = join(repoRoot, 'coverage/.v8-unit');
 const coverageSummaryPath = join(coverageDir, 'coverage-summary.json');
@@ -159,7 +159,7 @@ function buildCoverageComment(summary) {
     commentMarker,
     '## Unit test coverage',
     '',
-    'Generated from `npm run coverage:unit` using the existing Node unit scripts for sdk, db, cli, and mcp.',
+    'Generated from `npm run coverage:unit` using the existing Node unit scripts for sdk, cli, and mcp. The db package is covered by `npm run test:backend`.',
     '',
     commitLine,
   ];
@@ -230,15 +230,11 @@ await run(localBin('c8'), [
   '--src',
   'packages/sdk/src',
   '--src',
-  'packages/db/src',
-  '--src',
   'packages/cli/src',
   '--src',
   'packages/mcp/src',
   '--include',
   'packages/sdk/src/**/*.ts',
-  '--include',
-  'packages/db/src/**/*.ts',
   '--include',
   'packages/cli/src/**/*.ts',
   '--include',

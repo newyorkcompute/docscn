@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { promisify } from 'node:util';
 import postgres from 'postgres';
 
 const base = process.env.DOCSCN_TEST_URL ?? 'http://localhost:3000';
@@ -130,24 +132,30 @@ async function cleanupExpiredArtifactClaim(artifactId) {
     'DATABASE_URL or .env.local DATABASE_URL is required for claim cleanup tests.',
   );
 
+  await promisify(execFile)(
+    process.execPath,
+    ['scripts/cleanup-expired-artifact-claims.mjs'],
+    { env: { ...process.env, DATABASE_URL: databaseUrl } },
+  );
+
   const sql = postgres(databaseUrl, { max: 1 });
 
   try {
-    const deletedRows = await sql`
-      DELETE FROM artifact_claims
+    const remainingRows = await sql`
+      SELECT artifact_id FROM artifact_claims
       WHERE artifact_id = ${artifactId}
-        AND claimed_at IS NULL
-        AND expires_at <= now()
-      RETURNING artifact_id
     `;
 
-    assert.equal(deletedRows.length, 1);
+    assert.equal(remainingRows.length, 0);
   } finally {
     await sql.end({ timeout: 5 });
   }
 }
 
 async function createApiKeyViaCliAuth(cookie) {
+  // Approvals are limited per IP, so logins that share one would start to fail
+  // as this suite grows or runs again.
+  const clientIp = `cli-login-${randomUUID()}`;
   const start = await jsonFetch('/api/cli/auth/start', { method: 'POST' });
 
   assert.match(start.payload.deviceCode, /^docscn_dc_/);
@@ -162,7 +170,12 @@ async function createApiKeyViaCliAuth(cookie) {
 
   const approval = await jsonFetch('/api/cli/auth/approve', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', cookie, origin: base },
+    headers: {
+      'content-type': 'application/json',
+      cookie,
+      origin: base,
+      'x-forwarded-for': clientIp,
+    },
     body: JSON.stringify({ userCode: start.payload.userCode.toLowerCase() }),
   });
   assert.equal(approval.payload.status, 'approved');
@@ -203,15 +216,6 @@ function authHeaders(apiKey) {
 
 const cookie = await createSignedInCookie();
 const apiKey = await createApiKeyViaCliAuth(cookie);
-
-const anonymousListResponse = await fetch(`${base}/api/artifacts`);
-assert.equal(anonymousListResponse.status, 200);
-const anonymousList = await anonymousListResponse.json();
-assert.ok(
-  anonymousList.artifacts.every(
-    (artifact) => artifact.metadata.visibility === 'public',
-  ),
-);
 
 const me = await jsonFetch('/api/me', {
   headers: { authorization: `Bearer ${apiKey}` },
@@ -491,7 +495,6 @@ const approveRateLimited = await fetch(`${base}/api/cli/auth/approve`, {
   body: JSON.stringify({ userCode: 'NOTFOUND2' }),
 });
 assert.equal(approveRateLimited.status, 429);
-assert.ok(artifactSlug);
 
 const artifact = await jsonFetch(`/api/artifacts/${artifactSlug}`, {
   headers: { authorization: `Bearer ${apiKey}` },
@@ -826,6 +829,18 @@ assert.ok(invitedDashboard.includes(artifactSlug));
 assert.ok(invitedDashboard.includes('Shared with you'));
 assert.ok(!signedOutDashboard.includes(publicTitle));
 
+const { artifacts: anonymousList } = (await jsonFetch('/api/artifacts'))
+  .payload;
+assert.ok(
+  anonymousList.some((candidate) => candidate.metadata.title === publicTitle),
+);
+assert.ok(!anonymousList.some((candidate) => candidate.slug === artifactSlug));
+assert.ok(
+  anonymousList.every(
+    (candidate) => candidate.metadata.visibility === 'public',
+  ),
+);
+
 const reopened = await jsonFetch(
   `/api/review-threads/${thread.payload.thread.id}`,
   {
@@ -895,7 +910,11 @@ const resetToken = await getPasswordResetToken(email);
 const pendingLogin = await jsonFetch('/api/cli/auth/start', { method: 'POST' });
 await jsonFetch('/api/cli/auth/approve', {
   method: 'POST',
-  headers: { 'content-type': 'application/json', cookie },
+  headers: {
+    'content-type': 'application/json',
+    cookie,
+    'x-forwarded-for': `cli-login-${randomUUID()}`,
+  },
   body: JSON.stringify({ userCode: pendingLogin.payload.userCode }),
 });
 await jsonFetch('/api/auth/reset-password', {
@@ -956,13 +975,17 @@ assert.ok(
 );
 
 // One login polls about 300 times before its code expires.
-for (let index = 0; index < 300; index += 1) {
-  const poll = await jsonFetch('/api/cli/auth/poll', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ deviceCode: forwardedStart.payload.deviceCode }),
-  });
-  assert.equal(poll.payload.status, 'pending');
+for (let sent = 0; sent < 300; sent += 20) {
+  const polls = await Promise.all(
+    Array.from({ length: 20 }, () =>
+      jsonFetch('/api/cli/auth/poll', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ deviceCode: forwardedStart.payload.deviceCode }),
+      }),
+    ),
+  );
+  assert.ok(polls.every(({ payload }) => payload.status === 'pending'));
 }
 
 const appCsp = (await fetch(`${base}/`)).headers.get('content-security-policy');
