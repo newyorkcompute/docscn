@@ -84,6 +84,9 @@ interface ArtifactAccessOptions {
   viewerEmail?: string | null;
 }
 
+/** An artifact without its revisions. */
+export type ArtifactDetails = Omit<Artifact, 'revisions'>;
+
 interface ArtifactAccessContext extends ArtifactAccessOptions {
   sharedArtifactIds?: Set<string>;
 }
@@ -133,7 +136,7 @@ function canViewArtifactRow(
 }
 
 export function canMutateArtifact(
-  artifact: ArtifactOutline,
+  artifact: ArtifactDetails,
   viewerUserId?: string | null,
 ) {
   return Boolean(artifact.ownerUserId && artifact.ownerUserId === viewerUserId);
@@ -417,7 +420,7 @@ function mapArtifactMetadata(
 
 function mapArtifactRow(
   artifact: typeof artifacts.$inferSelect,
-): Omit<Artifact, 'revisions'> {
+): ArtifactDetails {
   return {
     id: artifact.id,
     slug: artifact.slug,
@@ -1015,6 +1018,18 @@ export async function findArtifact(
   return (await mapArtifactRows([found.row], revisionRows))[0];
 }
 
+/** Like `findArtifact`, but leaves out the revisions. */
+export async function findArtifactDetails(
+  idOrSlug: string,
+  options: ArtifactAccessOptions = { includeUnlisted: true },
+): Promise<ArtifactDetails | undefined> {
+  const found = await findVisibleArtifact(idOrSlug, options);
+
+  return (
+    found && ('inMemory' in found ? found.inMemory : mapArtifactRow(found.row))
+  );
+}
+
 /** Like `findArtifact`, but reads no HTML from the database or storage. */
 export async function findArtifactOutline(
   idOrSlug: string,
@@ -1379,21 +1394,18 @@ export async function listReviewThreads(
   }
 
   const db = getDb();
-  const threadRows = await db
-    .select()
-    .from(reviewThreads)
-    .where(eq(reviewThreads.artifactId, artifactId));
-  const commentRows = threadRows.length
-    ? await db
-        .select()
-        .from(reviewComments)
-        .where(
-          inArray(
-            reviewComments.threadId,
-            threadRows.map((thread) => thread.id),
-          ),
-        )
-    : [];
+  const [threadRows, commentRows] = await Promise.all([
+    db
+      .select()
+      .from(reviewThreads)
+      .where(eq(reviewThreads.artifactId, artifactId)),
+    db
+      .select(getTableColumns(reviewComments))
+      .from(reviewComments)
+      .innerJoin(reviewThreads, eq(reviewThreads.id, reviewComments.threadId))
+      .where(eq(reviewThreads.artifactId, artifactId))
+      .orderBy(reviewComments.createdAt),
+  ]);
 
   return mapThreadRows(threadRows, commentRows);
 }
