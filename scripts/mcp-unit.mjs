@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -226,6 +226,20 @@ try {
     (await getAnonymousClaimReceipts('https://staging.docscn.ai')).length,
     1,
   );
+
+  // A config file that cannot be parsed is never overwritten
+  await writeFile(configPath, '{ "profiles": ');
+  await assertRejectsWith(
+    () =>
+      saveAnonymousClaimReceipt('https://staging.docscn.ai/', {
+        artifactId: 'artifact-mcp-claim',
+      }),
+    /is not valid JSON/,
+  );
+  assert.equal(await readFile(configPath, 'utf8'), '{ "profiles": ');
+  await assertRejectsWith(resolveDocscnCredentials, /is not valid JSON/);
+  process.env.DOCSCN_API_KEY = 'docscn_sk_env';
+  assert.equal((await resolveDocscnCredentials()).apiKey, 'docscn_sk_env');
 } finally {
   if (previousMcpUrl) {
     process.env.DOCSCN_URL = previousMcpUrl;

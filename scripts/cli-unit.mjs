@@ -942,4 +942,85 @@ try {
   await new Promise((resolve) => siteServer.close(resolve));
 }
 
+// Options are checked before anything is published
+const { normalizeArgs } = await import('../dist/packages/cli/src/lib/args.js');
+
+assert.deepEqual(
+  normalizeArgs(['a.html', '--visibility=private', '--title=a=b', '--json']),
+  ['a.html', '--visibility', 'private', '--title', 'a=b', '--json'],
+);
+assert.deepEqual(normalizeArgs(['--body', '- a list', '--anchor-x', '-5']), [
+  '--body',
+  '- a list',
+  '--anchor-x',
+  '-5',
+]);
+for (const [args, message] of [
+  [['--visiblity', 'private'], /Unknown option "--visiblity"/],
+  [['--visiblity=private'], /Unknown option "--visiblity"/],
+  [['--visibility'], /Missing value for --visibility/],
+  [['--title', '--visibility', 'private'], /Missing value for --title/],
+  [['--json=true'], /--json does not take a value/],
+]) {
+  assert.throws(() => normalizeArgs(args), message);
+}
+
+const publishedVisibilities = [];
+const visibilityServer = createServer(async (request, response) => {
+  const chunks = [];
+  for await (const chunk of request) {
+    chunks.push(chunk);
+  }
+  publishedVisibilities.push(
+    JSON.parse(Buffer.concat(chunks).toString('utf8')).visibility,
+  );
+  response.setHeader('content-type', 'application/json');
+  response.end(
+    JSON.stringify({
+      result: { artifactId: 'a', slug: 'a', url: '/artifacts/a' },
+    }),
+  );
+});
+await new Promise((resolve) =>
+  visibilityServer.listen(0, '127.0.0.1', resolve),
+);
+const visibilityHost = `http://127.0.0.1:${visibilityServer.address().port}`;
+const visibilityArgs = [
+  'publish',
+  goodHtmlPath,
+  `--host=${visibilityHost}`,
+  '--api-key=docscn_sk_unit',
+];
+
+try {
+  await captureLogs(() =>
+    runDocscnCli([...visibilityArgs, '--visibility=private']),
+  );
+  await assertRejectsWith(
+    () => runDocscnCli([...visibilityArgs, '--visiblity', 'private']),
+    /Unknown option/,
+  );
+  assert.deepEqual(publishedVisibilities, ['private']);
+} finally {
+  await new Promise((resolve) => visibilityServer.close(resolve));
+}
+
+// A config file that cannot be parsed is never overwritten
+const brokenConfig =
+  '{ "profiles": { "default": { "apiKey": "docscn_sk_x" } },';
+await writeFile(getConfigPath(), brokenConfig);
+
+for (const callback of [
+  () => runDocscnCli(['publish', goodHtmlPath, '--host', visibilityHost]),
+  () => saveDefaultProfile({ apiKey: 'docscn_sk_new', host: visibilityHost }),
+  () => saveAnonymousClaimReceipt(visibilityHost, { artifactId: 'a' }),
+]) {
+  await assert.rejects(callback, (error) => {
+    assert.match(error.message, /is not valid JSON/);
+    assert.doesNotMatch(error.message, /docscn_sk/);
+    return true;
+  });
+}
+assert.equal(await readFile(getConfigPath(), 'utf8'), brokenConfig);
+
 console.log('cli unit ok');
