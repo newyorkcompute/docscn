@@ -135,7 +135,7 @@ export function DashboardClient({
         <section className="grid gap-4 lg:grid-cols-2">
           {artifacts.map((artifact) => (
             <div className="relative" key={artifact.id}>
-              <Link href={getArtifactPath(artifact)}>
+              <Link href={getArtifactPath(artifact)} prefetch={false}>
                 <Card className="feature-card group h-full p-6 transition hover:border-primary/40">
                   <div className="flex items-start justify-between gap-4">
                     <div>
