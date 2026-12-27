@@ -69,13 +69,12 @@ export function InboxClient({
             </Button>
           ) : null
         }
-        description="Comments, mentions, and agent updates on artifacts you own or review."
-        eyebrow="notifications"
+        description="Comments, mentions, and agent updates on pages you own or review."
         title="Inbox"
       />
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       {notifications.length ? (
-        <Card className="divide-y divide-border overflow-hidden">
+        <div className="divide-y divide-border border-y border-b-border border-t-2 border-t-foreground">
           {notifications.map((notification) => {
             const Icon = icons[notification.type];
 
@@ -83,8 +82,8 @@ export function InboxClient({
               // A full page load, so the artifact opens at the linked thread.
               <a
                 className={cn(
-                  'flex gap-4 p-4 transition hover:bg-accent sm:p-5',
-                  notification.readAt ? 'opacity-65' : 'bg-primary/5',
+                  'flex gap-4 py-4 hover:bg-secondary sm:px-2',
+                  notification.readAt && 'text-muted-foreground',
                 )}
                 href={getNotificationPath(
                   notification.artifact.slug,
@@ -99,9 +98,16 @@ export function InboxClient({
                   }
                 }}
               >
-                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <span
+                  className={cn(
+                    'grid h-8 w-8 shrink-0 place-items-center',
+                    notification.readAt ? 'bg-secondary' : 'marked',
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium leading-6">
+                  <span className="block font-semibold leading-6">
                     {notification.readAt ? null : (
                       <span className="sr-only">Unread: </span>
                     )}
@@ -118,7 +124,7 @@ export function InboxClient({
                   ) : null}
                 </span>
                 <time
-                  className="shrink-0 text-xs leading-6 text-muted-foreground"
+                  className="shrink-0 text-sm leading-6 text-muted-foreground"
                   dateTime={notification.createdAt}
                   suppressHydrationWarning
                 >
@@ -130,7 +136,7 @@ export function InboxClient({
               </a>
             );
           })}
-        </Card>
+        </div>
       ) : (
         <Card className="p-8 text-center text-sm text-muted-foreground">
           Nothing here yet. You will see comments on your artifacts, replies,

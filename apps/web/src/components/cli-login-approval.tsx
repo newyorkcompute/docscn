@@ -39,8 +39,8 @@ export function CliLoginApproval({ userCode }: CliLoginApprovalProps) {
 
   return (
     <Card className="mx-auto max-w-xl p-8">
-      <p className="text-sm font-medium text-primary">docscn CLI login</p>
-      <h1 className="mt-3 font-display text-2xl font-semibold tracking-tight">
+      <p className="text-sm font-medium">docscn CLI login</p>
+      <h1 className="mt-3 text-2xl font-bold tracking-tight">
         Approve this local agent
       </h1>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">
@@ -49,23 +49,21 @@ export function CliLoginApproval({ userCode }: CliLoginApprovalProps) {
         terminal or agent.
       </p>
 
-      <div className="app-code-panel mt-6 rounded-xl p-4 text-center">
-        <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-          Login code
-        </p>
+      <div className="app-code-panel mt-6 p-4 text-center">
+        <p className="text-sm text-muted-foreground">Login code</p>
         <p className="mt-2 font-mono text-2xl font-semibold tracking-[0.2em]">
           {userCode}
         </p>
       </div>
 
       {status ? (
-        <p className="mt-5 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm text-primary">
+        <p className="mt-5 border-2 border-foreground p-3 text-sm font-medium">
           {status}
         </p>
       ) : null}
 
       {error ? (
-        <p className="mt-5 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+        <p className="mt-5 border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
           {error}
         </p>
       ) : null}

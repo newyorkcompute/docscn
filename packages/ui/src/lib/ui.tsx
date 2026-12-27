@@ -9,22 +9,21 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[color,background-color,box-shadow,transform] duration-150 [transition-timing-function:var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 active:scale-[0.97]',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
-        default:
-          'bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/90 hover:shadow-md hover:shadow-primary/25',
+        default: 'bg-primary text-primary-foreground hover:bg-primary/85',
         secondary:
           'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
         outline:
-          'border border-border bg-background/50 hover:bg-accent hover:text-accent-foreground',
+          'border-2 border-foreground bg-background text-foreground hover:bg-secondary',
       },
       size: {
         default: 'h-10 px-4 py-2',
-        sm: 'h-8 rounded-md px-3 text-xs',
-        lg: 'h-12 rounded-lg px-6',
+        sm: 'h-8 px-3 text-xs',
+        lg: 'h-12 px-6',
       },
     },
     defaultVariants: {
@@ -64,7 +63,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'app-surface rounded-xl text-card-foreground backdrop-blur-sm',
+        'border border-border bg-card text-card-foreground',
         className,
       )}
       {...props}
@@ -77,35 +76,19 @@ export function Badge({
   tone = 'default',
   ...props
 }: React.HTMLAttributes<HTMLSpanElement> & {
-  tone?: 'default' | 'muted' | 'success' | 'warning' | 'outline';
+  /** `mark` is for comments that wait for someone. */
+  tone?: 'default' | 'muted' | 'mark' | 'warning' | 'outline';
 }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
-        tone === 'default' && 'border-primary/40 bg-primary/10 text-primary',
+        'inline-flex items-center border px-2 py-0.5 text-xs font-semibold',
+        tone === 'default' && 'border-foreground bg-foreground text-background',
         tone === 'muted' &&
-          'border-border bg-secondary/60 text-muted-foreground',
-        tone === 'success' &&
-          'border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-300',
-        tone === 'warning' &&
-          'border-amber-400/40 bg-amber-400/10 text-amber-300',
-        tone === 'outline' && 'border-border bg-transparent text-foreground',
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function Eyebrow({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLParagraphElement>) {
-  return (
-    <p
-      className={cn(
-        'font-mono text-[0.68rem] uppercase tracking-[0.32em] text-primary',
+          'border-transparent bg-secondary text-muted-foreground',
+        tone === 'mark' && 'border-mark bg-mark text-mark-foreground',
+        tone === 'warning' && 'border-destructive text-destructive',
+        tone === 'outline' && 'border-border text-foreground',
         className,
       )}
       {...props}

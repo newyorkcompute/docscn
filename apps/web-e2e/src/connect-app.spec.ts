@@ -65,7 +65,7 @@ test('connects an app while creating an account, then disconnects it', async ({
       name: 'Let Playwright app use your docscn account?',
     }),
   ).toBeVisible();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByRole('main').getByText(email)).toBeVisible();
   await expect(page.getByText('localhost:33418')).toBeVisible();
   await clickUntilSent(page, 'Connect', '/api/auth/oauth2/consent');
 

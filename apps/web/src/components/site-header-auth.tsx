@@ -24,6 +24,14 @@ export function SiteHeaderAuth() {
   if (session) {
     return (
       <>
+        <Button
+          asChild
+          className="px-2 text-[0.9375rem] font-semibold"
+          size="sm"
+          variant="ghost"
+        >
+          <Link href="/dashboard">Pages</Link>
+        </Button>
         <NotificationBell />
         <UserMenu email={session.user.email} name={session.user.name} />
       </>

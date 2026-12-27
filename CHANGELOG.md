@@ -13,8 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   client and sign in, with nothing to install. Settings lists connected apps and
   can disconnect them. This adds eight tables for OAuth. See `docs/mcp.md`
 
+### Changed
+
+- New look for the whole app and docs sites, in light and dark. Yellow marks
+  comments. The home page now shows a page under review, the dashboard lists how
+  many comments are open on each page, and the review tools sit in a header
+  instead of floating over the page
+
 ### Fixed
 
+- The comment box could open partly off screen on a phone
 - The page for an artifact you can't open says that it may be private, instead of
   mentioning a local mock artifact
 

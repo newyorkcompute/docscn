@@ -19,7 +19,7 @@ export function VerifyEmailForm({ token }: { token: string }) {
   if (state === 'done') {
     return (
       <div className="mt-6">
-        <p className="text-sm text-primary" role="status">
+        <p className="text-sm" role="status">
           Email verified.
         </p>
         <Button asChild className="mt-4">

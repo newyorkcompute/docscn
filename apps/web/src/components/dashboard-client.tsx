@@ -3,14 +3,18 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, ArrowUpRight, Settings2 } from 'lucide-react';
-import { getArtifactPath, type ArtifactSummary } from '@docscn/sdk';
+import { Settings2 } from 'lucide-react';
+import {
+  getArtifactPath,
+  type ArtifactSummary,
+  type ArtifactVisibility,
+} from '@docscn/sdk';
 import type { ExampleArtifactDefinition } from '../lib/example-artifacts';
-import { Badge, Button, Card, Shell } from '@docscn/ui';
+import { Badge, Button, Shell } from '@docscn/ui';
 import { AnonymousClaimSync } from './anonymous-claim-sync';
 import { AppPageHeader } from './app-page-header';
 import { ArtifactSettingsDialog } from './artifact-settings-dialog';
-import { CopyCommandButton } from './copy-command-button';
+import { CommandSteps } from './command-steps';
 import { ExampleGallery } from './example-gallery';
 
 const FEATURED_STARTER_IDS = [
@@ -19,6 +23,19 @@ const FEATURED_STARTER_IDS = [
   'html-effectiveness-visual-designs',
   'html-effectiveness-prompt-tuner',
 ];
+
+const visibilityLabels: Record<ArtifactVisibility, string> = {
+  private: 'Private',
+  public: 'Public',
+  unlisted: 'Anyone with the link',
+};
+
+/** Turns a kind such as "incident-report" into "Incident report". */
+function formatKind(kind: string) {
+  const words = kind.replaceAll('-', ' ');
+
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 export function DashboardClient({
   artifacts,
@@ -50,14 +67,12 @@ export function DashboardClient({
     FEATURED_STARTER_IDS.includes(e.id),
   );
 
-  const description = isEmpty
-    ? 'Install the CLI and publish your first HTML artifact in under a minute.'
-    : `${artifacts.length} artifact${
-        artifacts.length === 1 ? '' : 's'
-      } you published or were invited to.`;
+  const commentedCount = artifacts.filter(
+    (artifact) => artifact.openThreadCount > 0,
+  ).length;
 
   return (
-    <Shell className="space-y-6 py-10">
+    <Shell className="space-y-8 py-10">
       <AnonymousClaimSync isAuthenticated={isAuthenticated} />
       {managedArtifact ? (
         <ArtifactSettingsDialog
@@ -73,149 +88,160 @@ export function DashboardClient({
       ) : null}
       <AppPageHeader
         actions={
-          <>
-            <Button asChild variant="outline">
-              <Link href="/templates">Browse templates</Link>
-            </Button>
-            <Button asChild>
-              <Link href="/publish">Publishing guide</Link>
-            </Button>
-          </>
+          <Button asChild>
+            <Link href="/publish">Publish a page</Link>
+          </Button>
         }
-        description={description}
-        eyebrow={isEmpty ? 'getting started' : 'artifact workspace'}
-        title={isEmpty ? 'Publish your first artifact' : 'Your artifacts'}
+        description={
+          isEmpty
+            ? 'Three commands take you from an empty terminal to a page you can share.'
+            : undefined
+        }
+        title={
+          isEmpty ? (
+            'Publish your first page'
+          ) : commentedCount ? (
+            <>
+              <span className="marked -ml-[0.12em] px-[0.12em]">
+                {commentedCount} {commentedCount === 1 ? 'page' : 'pages'}
+              </span>{' '}
+              {commentedCount === 1 ? 'needs' : 'need'} another look
+            </>
+          ) : (
+            'Your pages'
+          )
+        }
       />
 
       {isEmpty ? (
-        <Card className="feature-card p-6 md:p-8">
-          <Badge tone="outline">getting started</Badge>
-          <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight">
-            Three commands to your first review URL
-          </h2>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Install the CLI, grab a template, and publish — all from the
-            terminal or an agent workflow.
-          </p>
-          <ol className="mt-6 grid gap-3">
-            {steps.map((step, i) => (
-              <li
-                className="grid gap-3 rounded-xl border border-border bg-background/45 p-3 md:grid-cols-[1fr_auto] md:items-center"
-                key={step.label}
+        <>
+          <CommandSteps steps={steps} />
+          {isAuthenticated ? null : (
+            <Button asChild variant="outline">
+              <Link href="/sign-in">Sign in to claim pages</Link>
+            </Button>
+          )}
+          <div className="space-y-8 pt-8">
+            <ExampleGallery
+              description="Open one to see what your agent can make, then publish your own version."
+              examples={featuredExamples}
+              heading="Start from a page that works"
+            />
+            <Button asChild variant="outline">
+              <Link href="/templates">All {examples.length} templates</Link>
+            </Button>
+          </div>
+        </>
+      ) : (
+        <table className="w-full table-fixed text-left text-[0.9375rem]">
+          <thead className="border-b-2 border-foreground text-sm text-muted-foreground">
+            <tr>
+              <th className="py-2 pr-4 font-semibold" scope="col">
+                Page
+              </th>
+              <th
+                className="hidden w-48 py-2 pr-4 font-semibold lg:table-cell"
+                scope="col"
               >
-                <div className="min-w-0">
-                  <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                    <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full border border-primary/25 bg-primary/10 font-mono text-[0.6rem] text-primary">
-                      {i + 1}
-                    </span>
-                    {step.label}
-                  </p>
-                  <code className="mt-2 block overflow-x-auto font-mono text-xs text-foreground">
-                    {step.command}
-                  </code>
-                </div>
-                <CopyCommandButton command={step.command} label="Copy" />
-              </li>
-            ))}
-          </ol>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Button asChild>
-              <Link href="/publish">
-                Open publishing guide <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-            {!isAuthenticated && (
-              <Button asChild variant="outline">
-                <Link href="/sign-in">Sign in to claim artifacts</Link>
-              </Button>
-            )}
-          </div>
-        </Card>
-      ) : (
-        <section className="grid gap-4 lg:grid-cols-2">
-          {artifacts.map((artifact) => (
-            <div className="relative" key={artifact.id}>
-              <Link href={getArtifactPath(artifact)} prefetch={false}>
-                <Card className="feature-card group h-full p-6 transition hover:border-primary/40">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <Badge tone="muted">{artifact.metadata.kind}</Badge>
-                      <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight">
-                        {artifact.metadata.title}
-                      </h2>
-                    </div>
-                    <ArrowUpRight className="h-5 w-5 text-muted-foreground transition group-hover:text-primary" />
-                  </div>
-                  <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                    {artifact.metadata.description}
-                  </p>
-                  <div className="mt-6 flex flex-wrap items-center gap-2">
-                    <Badge>{artifact.metadata.visibility}</Badge>
-                    <Badge tone="outline">{artifact.metadata.source}</Badge>
-                    <Badge tone="outline">v{artifact.revisionCount}</Badge>
-                    {artifact.isOwner ? null : (
-                      <Badge tone="outline">Shared with you</Badge>
+                Kind
+              </th>
+              <th className="w-24 py-2 pr-4 font-semibold sm:w-28" scope="col">
+                Comments
+              </th>
+              <th
+                className="hidden w-36 py-2 pr-4 font-semibold md:table-cell"
+                scope="col"
+              >
+                Who can see it
+              </th>
+              <th
+                className="hidden w-20 py-2 pr-4 font-semibold md:table-cell"
+                scope="col"
+              >
+                Version
+              </th>
+              <th
+                className="hidden w-28 py-2 pr-4 font-semibold sm:table-cell"
+                scope="col"
+              >
+                Published
+              </th>
+              <th className="w-10 py-2" scope="col">
+                <span className="sr-only">Settings</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {artifacts.map((artifact) => (
+              <tr
+                className="border-b border-border hover:bg-secondary"
+                key={artifact.id}
+              >
+                <td className="py-4 pr-4">
+                  <h2 className="font-bold leading-6">
+                    <Link
+                      className="break-words underline-offset-4 hover:underline"
+                      href={getArtifactPath(artifact)}
+                      prefetch={false}
+                    >
+                      {artifact.metadata.title}
+                    </Link>
+                  </h2>
+                  {artifact.metadata.description ? (
+                    <p className="truncate text-sm text-muted-foreground">
+                      {artifact.metadata.description}
+                    </p>
+                  ) : null}
+                </td>
+                <td className="hidden py-4 pr-4 lg:table-cell">
+                  {formatKind(artifact.metadata.kind)}
+                </td>
+                <td className="py-4 pr-4">
+                  {artifact.openThreadCount ? (
+                    <Badge className="text-sm" tone="mark">
+                      {artifact.openThreadCount} open
+                    </Badge>
+                  ) : (
+                    <span className="text-muted-foreground">None</span>
+                  )}
+                </td>
+                <td className="hidden py-4 pr-4 md:table-cell">
+                  {artifact.isOwner
+                    ? visibilityLabels[artifact.metadata.visibility]
+                    : 'Shared with you'}
+                </td>
+                <td className="hidden py-4 pr-4 md:table-cell">
+                  v{artifact.revisionCount}
+                </td>
+                <td className="hidden py-4 pr-4 sm:table-cell">
+                  <time
+                    dateTime={artifact.metadata.createdAt}
+                    suppressHydrationWarning
+                  >
+                    {new Date(artifact.metadata.createdAt).toLocaleDateString(
+                      undefined,
+                      { month: 'short', day: 'numeric' },
                     )}
-                  </div>
-                  <div className="mt-6 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">
-                    <span>{artifact.metadata.author.name}</span>
-                    <span>
-                      {new Date(
-                        artifact.metadata.createdAt,
-                      ).toLocaleDateString()}
-                    </span>
-                  </div>
-                </Card>
-              </Link>
-              {artifact.isOwner ? (
-                <Button
-                  aria-label={`Rename or delete ${artifact.metadata.title}`}
-                  className="absolute right-14 top-[1.125rem] h-8 w-8 px-0 text-muted-foreground"
-                  size="sm"
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setManagedArtifact(artifact)}
-                >
-                  <Settings2 className="h-4 w-4" />
-                </Button>
-              ) : null}
-            </div>
-          ))}
-        </section>
-      )}
-
-      {isEmpty ? (
-        <div className="space-y-4">
-          <ExampleGallery
-            description="Pick a starter, open it in the workspace, and publish your own version."
-            examples={featuredExamples}
-            heading="Featured templates"
-          />
-          <div className="flex justify-center">
-            <Button asChild variant="outline">
-              <Link href="/templates">
-                Browse all templates <ArrowUpRight className="h-4 w-4" />
-              </Link>
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <Card className="feature-card p-6">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-            <div>
-              <h2 className="font-display text-2xl font-semibold tracking-tight">
-                Need a starting point?
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                Browse templates for plans, PR reviews, reports, design systems,
-                diagrams, decks, and custom editors.
-              </p>
-            </div>
-            <Button asChild variant="outline">
-              <Link href="/templates">Open template library</Link>
-            </Button>
-          </div>
-        </Card>
+                  </time>
+                </td>
+                <td className="py-2 text-right">
+                  {artifact.isOwner ? (
+                    <Button
+                      aria-label={`Rename or delete ${artifact.metadata.title}`}
+                      className="h-10 w-10 px-0"
+                      size="sm"
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setManagedArtifact(artifact)}
+                    >
+                      <Settings2 className="h-4 w-4" />
+                    </Button>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </Shell>
   );

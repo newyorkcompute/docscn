@@ -47,8 +47,8 @@ export function OAuthConsent({
 
   return (
     <Card className="mx-auto max-w-xl p-8">
-      <p className="text-sm font-medium text-primary">Connect an app</p>
-      <h1 className="mt-3 break-words font-display text-2xl font-semibold tracking-tight">
+      <p className="text-sm font-medium">Connect an app</p>
+      <h1 className="mt-3 break-words text-2xl font-bold tracking-tight">
         Let {clientName} use your docscn account?
       </h1>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">
@@ -60,7 +60,7 @@ export function OAuthConsent({
         <li>Comment for you as an agent</li>
       </ul>
 
-      <dl className="app-code-panel mt-6 grid gap-3 rounded-xl p-4 text-sm">
+      <dl className="app-code-panel mt-6 grid gap-3 p-4 text-sm">
         {clientHost ? (
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">App from</dt>
@@ -81,7 +81,7 @@ export function OAuthConsent({
 
       {error ? (
         <p
-          className="mt-5 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+          className="mt-5 border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
           role="alert"
         >
           {error}

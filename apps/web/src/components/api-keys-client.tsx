@@ -65,13 +65,9 @@ export function ApiKeysClient({ apiKeys }: ApiKeysClientProps) {
   return (
     <div className="grid gap-6">
       <div>
-        <Badge tone="outline">agent access</Badge>
-        <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight">
-          API keys
-        </h2>
+        <h2 className="text-2xl font-bold tracking-tight">API keys</h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Create scoped publishing credentials for local CLI experiments, Cursor
-          agents, scheduled reports, and future MCP workflows.
+          Keys let the CLI, agents and scheduled jobs publish as you.
         </p>
       </div>
 
@@ -83,7 +79,7 @@ export function ApiKeysClient({ apiKeys }: ApiKeysClientProps) {
           <label className="grid gap-2 text-sm">
             Key name
             <input
-              className="app-field rounded-md px-3 py-2 text-foreground"
+              className="app-field px-3 py-2 text-foreground"
               minLength={2}
               onChange={(event) => setName(event.target.value)}
               required
@@ -98,12 +94,12 @@ export function ApiKeysClient({ apiKeys }: ApiKeysClientProps) {
         </form>
 
         {createdToken ? (
-          <div className="mt-5 rounded-xl border border-primary/30 bg-primary/10 p-4">
-            <p className="text-sm font-medium text-primary">
+          <div className="mt-5 border-2 border-foreground p-4">
+            <p className="text-sm font-medium">
               Copy this token now. It will not be shown again.
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
-              <code className="app-code-panel block overflow-x-auto rounded-md p-3 text-xs text-foreground">
+              <code className="app-code-panel block overflow-x-auto p-3 text-xs text-foreground">
                 {createdToken}
               </code>
               <CopyCommandButton command={createdToken} label="Copy token" />
@@ -112,7 +108,7 @@ export function ApiKeysClient({ apiKeys }: ApiKeysClientProps) {
         ) : null}
 
         {error ? (
-          <p className="mt-4 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+          <p className="mt-4 border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
             {error}
           </p>
         ) : null}
@@ -128,9 +124,9 @@ export function ApiKeysClient({ apiKeys }: ApiKeysClientProps) {
               <div className="flex items-center gap-2">
                 <h3 className="font-medium">{apiKey.name}</h3>
                 {apiKey.revokedAt ? (
-                  <Badge tone="warning">revoked</Badge>
+                  <Badge tone="outline">revoked</Badge>
                 ) : (
-                  <Badge tone="success">active</Badge>
+                  <Badge tone="muted">active</Badge>
                 )}
               </div>
               <p className="mt-2 font-mono text-xs text-muted-foreground">

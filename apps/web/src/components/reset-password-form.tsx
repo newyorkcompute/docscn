@@ -63,7 +63,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
           New password
           <input
             autoComplete="new-password"
-            className="app-field rounded-md px-3 py-2 text-foreground"
+            className="app-field px-3 py-2 text-foreground"
             maxLength={128}
             minLength={8}
             onChange={(event) => setPassword(event.target.value)}
@@ -74,7 +74,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         </label>
         {error ? (
           <p
-            className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+            className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
             role="alert"
           >
             {error}

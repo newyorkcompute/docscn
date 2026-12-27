@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><style>.st{stroke:#87867F;fill:none;stroke-width:2.5}.fl{fill:#D1CFC5}.cl{fill:#D97757}.ol{fill:#788C5D}.oa{fill:#E3DACC;stroke:#87867F;stroke-width:2.5}.sl{fill:#141413}.wh{fill:#FFF;stroke:#87867F;stroke-width:2.5}.ln{stroke:#87867F;stroke-width:2.5;fill:none;stroke-linecap:round}.lc{stroke:#D97757;stroke-width:2.5;fill:none;stroke-linecap:round}.da{stroke-dasharray:4 4}</style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><style>.st{stroke:#141414;fill:none;stroke-width:2.5}.fl{fill:#bdbdb8}.cl{fill:#d3341f}.ol{fill:#85857f}.oa{fill:#e4e4e1;stroke:#141414;stroke-width:2.5}.sl{fill:#141413}.wh{fill:#FFF;stroke:#141414;stroke-width:2.5}.ln{stroke:#141414;stroke-width:2.5;fill:none;stroke-linecap:round}.lc{stroke:#d3341f;stroke-width:2.5;fill:none;stroke-linecap:round}.da{stroke-dasharray:4 4}</style>
           <circle class="oa" cx="32" cy="40" r="24"></circle>
           <circle class="cl" cx="32" cy="40" r="11"></circle>
           <path class="lc" d="M68 60 L86 20 L104 60" fill="none"></path>
