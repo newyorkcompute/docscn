@@ -64,7 +64,7 @@ export default async function ConsentPage({ searchParams }: ConsentPageProps) {
             />
           ) : (
             <Card className="mx-auto max-w-xl p-8 text-center">
-              <h1 className="font-display text-2xl font-semibold tracking-tight">
+              <h1 className="text-2xl font-bold tracking-tight">
                 This link does not work
               </h1>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">

@@ -2,13 +2,15 @@
 
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { Button } from '@docscn/ui';
+import { Button, cn } from '@docscn/ui';
 
 export function CopyCommandButton({
   command,
+  className,
   label = 'Copy',
 }: {
   command: string;
+  className?: string;
   label?: string;
 }) {
   const [copied, setCopied] = useState(false);
@@ -21,7 +23,7 @@ export function CopyCommandButton({
 
   return (
     <Button
-      className="shrink-0"
+      className={cn('shrink-0', className)}
       onClick={copyCommand}
       size="sm"
       type="button"

@@ -16,9 +16,8 @@ export default function TemplatesPage() {
                 <a href="/skills.md">Agent guide</a>
               </Button>
             }
-            description="Browse self-contained HTML templates, open them in the review workspace, or point an agent at the repo files and ask it to adapt one."
-            eyebrow="template library"
-            title="HTML templates"
+            description="Self-contained HTML pages to open, review and adapt. Copy one yourself or point your agent at it."
+            title="Templates"
           />
 
           <ExampleGallery examples={exampleArtifacts} showHeader={false} />

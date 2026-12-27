@@ -91,7 +91,7 @@ export default async function ArtifactPage({
       : [];
 
   return (
-    <main className="app-page">
+    <main>
       {artifact ? null : <EmailVerificationNotice user={session?.user} />}
       <ArtifactWorkspace
         artifact={artifact}

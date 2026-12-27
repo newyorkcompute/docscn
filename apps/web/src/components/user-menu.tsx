@@ -60,15 +60,13 @@ export function UserMenu({ email, name }: UserMenuProps) {
 
   return (
     <details ref={detailsRef} className="group relative">
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md border border-input bg-muted/40 px-2 py-1.5 text-sm transition-colors hover:bg-accent [&::-webkit-details-marker]:hidden">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold leading-none text-primary">
-          {getInitials(name, email)}
-        </span>
-        <span className="hidden max-w-32 truncate text-muted-foreground sm:inline">
-          {name ?? email}
-        </span>
+      <summary
+        aria-label="Account menu"
+        className="grid h-10 w-10 cursor-pointer list-none place-items-center bg-foreground text-sm font-bold text-background [&::-webkit-details-marker]:hidden"
+      >
+        {getInitials(name, email)}
       </summary>
-      <div className="app-popover absolute right-0 top-10 z-50 w-56 overflow-hidden rounded-xl p-1 text-popover-foreground">
+      <div className="app-popover absolute right-0 top-12 z-50 w-56 overflow-hidden p-1 text-popover-foreground">
         <div className="px-3 py-2">
           <p className="truncate text-sm font-medium">{name ?? 'Signed in'}</p>
           {email ? (
@@ -77,25 +75,25 @@ export function UserMenu({ email, name }: UserMenuProps) {
         </div>
         <div className="my-1 h-px bg-border" />
         <Link
-          className="block rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          className="block px-3 py-2 text-sm font-medium hover:bg-accent"
           href="/dashboard"
         >
           Dashboard
         </Link>
         <Link
-          className="block rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          className="block px-3 py-2 text-sm font-medium hover:bg-accent"
           href="/inbox"
         >
           Inbox
         </Link>
         <Link
-          className="block rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          className="block px-3 py-2 text-sm font-medium hover:bg-accent"
           href="/settings"
         >
           Settings
         </Link>
         <Button
-          className="h-auto w-full justify-start rounded-lg px-3 py-2 text-sm font-normal text-muted-foreground"
+          className="h-auto w-full justify-start px-3 py-2 text-sm font-medium"
           onClick={() =>
             authClient.signOut({
               fetchOptions: {

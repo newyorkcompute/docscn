@@ -77,13 +77,13 @@ export function ThemeToggle({
   return (
     <Button
       aria-label={`Theme: ${label}. Click to change theme.`}
-      className={cn(!className && 'h-8 w-8 px-0', className)}
+      className={cn(!className && 'h-10 w-10 px-0', className)}
       onClick={cycleTheme}
       size="sm"
       title={`Theme: ${label}`}
       variant={variant}
     >
-      <Icon className={iconClassName ?? 'h-4 w-4'} />
+      <Icon className={iconClassName ?? 'h-5 w-5'} />
     </Button>
   );
 }

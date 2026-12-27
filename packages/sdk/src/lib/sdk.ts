@@ -81,6 +81,8 @@ export interface ArtifactSummary {
   slug: string;
   metadata: Artifact['metadata'];
   revisionCount: number;
+  /** Review threads that are not resolved. */
+  openThreadCount: number;
   isOwner: boolean;
 }
 

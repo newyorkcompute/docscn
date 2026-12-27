@@ -46,15 +46,14 @@ export default async function SettingsPage({
         {session ? (
           <Shell className="grid gap-8 py-10">
             <AppPageHeader
-              description="Manage account basics and publishing credentials. This page will become the home for future self-hosted workspace settings."
-              eyebrow="workspace settings"
+              description="Your account, notifications, connected apps and API keys."
               title="Settings"
             />
 
             <Card className="p-6">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                 <div>
-                  <h2 className="font-display text-lg font-semibold tracking-tight">
+                  <h2 className="text-lg font-bold tracking-tight">
                     Agent setup
                   </h2>
                   <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
@@ -68,8 +67,8 @@ export default async function SettingsPage({
                   <Link href="/skills.md">Open skills.md</Link>
                 </Button>
               </div>
-              <div className="app-code-panel mt-5 rounded-xl p-4">
-                <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+              <div className="app-code-panel mt-5 p-4">
+                <p className="text-sm font-medium text-muted-foreground">
                   Agent prompt
                 </p>
                 <code className="mt-3 block text-sm leading-6 text-foreground">
@@ -83,9 +82,7 @@ export default async function SettingsPage({
             </Card>
 
             <Card className="p-6">
-              <h2 className="font-display text-lg font-semibold tracking-tight">
-                Account
-              </h2>
+              <h2 className="text-lg font-bold tracking-tight">Account</h2>
               <div className="mt-4 grid gap-3 text-sm">
                 <div className="flex items-center justify-between gap-4 border-b border-border pb-3">
                   <span className="text-muted-foreground">Name</span>
@@ -121,7 +118,7 @@ export default async function SettingsPage({
         ) : (
           <Shell className="py-16">
             <Card className="mx-auto max-w-xl p-8 text-center">
-              <h1 className="font-display text-2xl font-semibold tracking-tight">
+              <h1 className="text-2xl font-bold tracking-tight">
                 Sign in to view settings
               </h1>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">

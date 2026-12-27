@@ -27,14 +27,12 @@ export default async function CliLoginPage({
         <Shell className="py-16">
           {!userCode ? (
             <Card className="mx-auto max-w-xl p-8 text-center">
-              <h1 className="font-display text-2xl font-semibold tracking-tight">
+              <h1 className="text-2xl font-bold tracking-tight">
                 Missing CLI login code
               </h1>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">
                 Start from your terminal with{' '}
-                <code className="rounded bg-secondary px-1.5 py-0.5">
-                  docscn login
-                </code>{' '}
+                <code className="bg-secondary px-1.5 py-0.5">docscn login</code>{' '}
                 to generate a fresh approval link.
               </p>
             </Card>
@@ -42,10 +40,8 @@ export default async function CliLoginPage({
             <CliLoginApproval userCode={userCode} />
           ) : (
             <Card className="mx-auto max-w-xl p-8 text-center">
-              <p className="text-sm font-medium text-primary">
-                docscn CLI login
-              </p>
-              <h1 className="mt-3 font-display text-2xl font-semibold tracking-tight">
+              <p className="text-sm font-medium">docscn CLI login</p>
+              <h1 className="mt-3 text-2xl font-bold tracking-tight">
                 Sign in to approve this agent
               </h1>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">

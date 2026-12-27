@@ -79,6 +79,10 @@ test('sends a comment to an agent and notifies the reviewer', async ({
     reviewerPage.getByRole('button', { name: /to agent/ }),
   ).toHaveCount(0);
 
+  // The dashboard counts the open comment.
+  await ownerPage.goto('/dashboard');
+  await expect(ownerPage.getByText('1 open', { exact: true })).toBeVisible();
+
   // The owner sends it to the agent and follows the status.
   await ownerPage.goto('/inbox');
   await ownerPage.getByRole('link', { name: /Rae Reviewer replied/ }).click();
@@ -118,6 +122,10 @@ test('sends a comment to an agent and notifies the reviewer', async ({
       .getByRole('heading', { name: 'Blue heading' }),
   ).toBeVisible({ timeout: 15_000 });
   await expect(ownerPage.getByText('Resolved (1)')).toBeVisible();
+
+  await ownerPage.goto('/dashboard');
+  await expect(ownerPage.getByRole('link', { name: title })).toBeVisible();
+  await expect(ownerPage.getByText('1 open', { exact: true })).toHaveCount(0);
 
   await ownerContext.close();
   await reviewerContext.close();

@@ -28,7 +28,7 @@ export default async function VerifyEmailPage({
       <main className="app-page">
         <Shell className="py-16">
           <Card className="mx-auto max-w-xl p-8 text-center">
-            <h1 className="font-display text-2xl font-semibold tracking-tight">
+            <h1 className="text-2xl font-bold tracking-tight">
               Verify your email
             </h1>
             {!token || !email ? (

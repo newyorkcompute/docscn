@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Bot, LoaderCircle } from 'lucide-react';
 import type { AgentHandoff } from '@docscn/sdk';
-import { Badge, Button, Card } from '@docscn/ui';
+import { Badge, Button } from '@docscn/ui';
 import { CopyCommandButton } from './copy-command-button';
 
 const pollIntervalMs = 5000;
@@ -123,7 +123,7 @@ export function AgentHandoffPanel({
   }
 
   return (
-    <Card className="mt-4 p-4 text-sm">
+    <div className="sticky bottom-0 -mx-5 mt-auto bg-mark p-5 text-mark-foreground">
       {activeHandoffs.map((handoff) => (
         <div
           className="mb-4 flex items-start justify-between gap-3 last:mb-0"
@@ -131,25 +131,25 @@ export function AgentHandoffPanel({
         >
           <div className="flex min-w-0 gap-2" role="status">
             {handoff.status === 'working' ? (
-              <LoaderCircle className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-primary" />
+              <LoaderCircle className="mt-0.5 h-4 w-4 shrink-0 animate-spin" />
             ) : (
-              <Bot className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+              <Bot className="mt-0.5 h-4 w-4 shrink-0 text-mark-foreground" />
             )}
             <div className="min-w-0">
-              <p className="font-medium">
+              <p className="font-bold">
                 {handoff.status === 'working'
                   ? `${handoff.agentName ?? 'Agent'} is working on ${describeThreads(handoff)}`
                   : `${describeThreads(handoff)} waiting for your agent`}
               </p>
               {handoff.message ? (
-                <p className="mt-1 break-words text-muted-foreground">
+                <p className="mt-1 break-words text-mark-foreground">
                   {handoff.message}
                 </p>
               ) : null}
             </div>
           </div>
           <Button
-            className="h-7 px-2"
+            className="h-8 px-2 underline underline-offset-4 hover:bg-transparent hover:text-mark-foreground"
             disabled={isBusy}
             size="sm"
             type="button"
@@ -161,13 +161,13 @@ export function AgentHandoffPanel({
         </div>
       ))}
       {activeHandoffs.some((handoff) => handoff.status === 'queued') ? (
-        <div className="mb-4 text-muted-foreground last:mb-0">
+        <div className="mb-4 text-mark-foreground last:mb-0">
           <p className="leading-6">
             Agents connected over MCP can pick this up. Or run this where your
             agent lives:
           </p>
           <div className="mt-2 flex items-center gap-2">
-            <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-lg bg-secondary/45 px-2 py-1.5 font-mono text-xs text-foreground">
+            <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap bg-white px-2 py-2 font-mono text-xs text-[#141414]">
               {watchCommand}
             </code>
             <CopyCommandButton command={watchCommand} label="Copy" />
@@ -180,14 +180,13 @@ export function AgentHandoffPanel({
             {failedHandoff.agentName ?? 'Your agent'} could not finish{' '}
             {describeThreads(failedHandoff)}.
           </span>{' '}
-          <span className="text-muted-foreground">{failedHandoff.message}</span>
+          <span className="text-mark-foreground">{failedHandoff.message}</span>
         </p>
       ) : null}
       {sendableCount ? (
         <Button
-          className="w-full"
+          className="h-11 w-full bg-[#141414] text-white hover:bg-[#141414]/85"
           disabled={isBusy}
-          size="sm"
           type="button"
           onClick={onSend}
         >
@@ -196,6 +195,6 @@ export function AgentHandoffPanel({
           agent
         </Button>
       ) : null}
-    </Card>
+    </div>
   );
 }

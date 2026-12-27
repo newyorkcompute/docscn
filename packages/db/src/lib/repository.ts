@@ -8,6 +8,7 @@ import {
   inArray,
   isNull,
   max,
+  ne,
   notExists,
   or,
 } from 'drizzle-orm';
@@ -872,13 +873,27 @@ export async function listWorkspaceArtifacts(viewer: {
         slug: artifact.slug,
         metadata: artifact.metadata,
         revisionCount: artifact.revisions.length,
+        openThreadCount: runtimeThreads.filter(
+          (thread) =>
+            thread.artifactId === artifact.id && thread.status !== 'resolved',
+        ).length,
         isOwner: artifact.ownerUserId === viewer.userId,
       }));
   }
 
   const isOwned = eq(artifacts.ownerUserId, viewer.userId);
   const rows = await getDb()
-    .select({ artifact: artifacts, revisionCount: count(artifactRevisions.id) })
+    .select({
+      artifact: artifacts,
+      revisionCount: count(artifactRevisions.id),
+      openThreadCount: getDb().$count(
+        reviewThreads,
+        and(
+          eq(reviewThreads.artifactId, artifacts.id),
+          ne(reviewThreads.status, 'resolved'),
+        ),
+      ),
+    })
     .from(artifacts)
     .leftJoin(artifactRevisions, eq(artifactRevisions.artifactId, artifacts.id))
     .where(
@@ -889,11 +904,12 @@ export async function listWorkspaceArtifacts(viewer: {
     .groupBy(artifacts.id)
     .orderBy(desc(artifacts.createdAt));
 
-  return rows.map(({ artifact, revisionCount }) => ({
+  return rows.map(({ artifact, revisionCount, openThreadCount }) => ({
     id: artifact.id,
     slug: artifact.slug,
     metadata: mapArtifactMetadata(artifact),
     revisionCount,
+    openThreadCount,
     isOwner: artifact.ownerUserId === viewer.userId,
   }));
 }

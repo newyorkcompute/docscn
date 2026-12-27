@@ -132,7 +132,7 @@ export function MentionTextarea({
       {isOpen ? (
         <ul
           aria-label="People and agents to mention"
-          className="app-popover absolute left-0 top-full z-20 mt-1 w-56 overflow-hidden rounded-xl p-1 text-sm text-popover-foreground shadow-xl"
+          className="app-popover absolute left-0 top-full z-20 mt-1 w-56 overflow-hidden p-1 text-sm text-popover-foreground"
           id={listId}
           role="listbox"
         >
@@ -140,7 +140,7 @@ export function MentionTextarea({
             <li
               aria-selected={index === activeIndex}
               className={cn(
-                'cursor-pointer truncate rounded-lg px-3 py-2',
+                'cursor-pointer truncate px-3 py-2',
                 index === activeIndex && 'bg-secondary',
               )}
               id={`${listId}-${index}`}
@@ -173,7 +173,7 @@ export function MentionText({
 }) {
   return splitMentions(text, names).map((part, index) =>
     part.mention ? (
-      <span className={cn('font-medium text-primary', className)} key={index}>
+      <span className={cn('font-semibold', className)} key={index}>
         {part.text}
       </span>
     ) : (

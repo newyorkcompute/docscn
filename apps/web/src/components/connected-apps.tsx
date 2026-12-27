@@ -32,15 +32,13 @@ export function ConnectedApps({
 
   return (
     <Card className="p-6">
-      <h2 className="font-display text-lg font-semibold tracking-tight">
-        Connected apps
-      </h2>
+      <h2 className="text-lg font-bold tracking-tight">Connected apps</h2>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
         Add this address to any app that supports MCP servers, such as Cursor or
         Claude, to publish and revise pages from there.
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
-        <code className="app-code-panel block overflow-x-auto rounded-md p-3 text-xs text-foreground">
+        <code className="app-code-panel block overflow-x-auto p-3 text-xs text-foreground">
           {mcpUrl}
         </code>
         <CopyCommandButton command={mcpUrl} label="Copy address" />
@@ -48,7 +46,7 @@ export function ConnectedApps({
 
       {error ? (
         <p
-          className="mt-4 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+          className="mt-4 border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
           role="alert"
         >
           {error}

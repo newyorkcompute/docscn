@@ -2,13 +2,11 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
 import {
   exampleArtifactCategories,
   type ExampleArtifactDefinition,
 } from '../lib/example-artifacts';
 import { getGalleryArtifactHref } from '../lib/gallery-artifacts';
-import { Badge, Card } from '@docscn/ui';
 
 const ATTRIBUTION_SOURCE = {
   label: 'The unreasonable effectiveness of HTML',
@@ -40,7 +38,7 @@ export function ExampleGallery({
     <section className="space-y-6" id="example-gallery">
       {showHeader ? (
         <div>
-          <h2 className="font-display text-2xl font-semibold tracking-tight md:text-3xl">
+          <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
             {heading}
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
@@ -49,11 +47,11 @@ export function ExampleGallery({
         </div>
       ) : null}
 
-      <div className="grid gap-8">
+      <div className="grid gap-14">
         {groups.map((group) => (
           <section className="space-y-4" key={group.id}>
             <div>
-              <h3 className="font-display text-xl font-semibold tracking-tight">
+              <h3 className="text-2xl font-bold tracking-tight">
                 {group.title}
               </h3>
               <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
@@ -61,47 +59,31 @@ export function ExampleGallery({
               </p>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
               {group.examples.map((example) => (
                 <Link
+                  className="group"
                   href={getGalleryArtifactHref(example.id)}
                   key={example.id}
                   prefetch={false}
                 >
-                  <Card className="feature-card group flex h-full flex-col overflow-hidden">
+                  <span className="block border-2 border-foreground bg-[#f1f1ef] px-6 py-10">
                     {example.thumbnail ? (
-                      <div className="flex items-center justify-center border-b bg-muted/40 px-6 py-8 transition-colors group-hover:bg-muted/60">
-                        <Image
-                          alt=""
-                          className="h-auto w-full max-w-[160px]"
-                          height={80}
-                          src={example.thumbnail}
-                          width={120}
-                        />
-                      </div>
+                      <Image
+                        alt=""
+                        className="mx-auto h-auto w-full max-w-[180px]"
+                        height={80}
+                        src={example.thumbnail}
+                        width={120}
+                      />
                     ) : null}
-                    <div className="flex flex-1 flex-col p-5">
-                      <div>
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex flex-wrap gap-2">
-                            <Badge tone="muted">{example.kind}</Badge>
-                            {example.source ? (
-                              <Badge tone="outline">
-                                {example.source.label}
-                              </Badge>
-                            ) : null}
-                          </div>
-                          <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:text-primary" />
-                        </div>
-                        <h4 className="mt-4 font-display text-xl font-semibold tracking-tight">
-                          {example.title}
-                        </h4>
-                      </div>
-                      <p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">
-                        {example.description}
-                      </p>
-                    </div>
-                  </Card>
+                  </span>
+                  <h4 className="mt-3 text-lg font-bold tracking-tight underline-offset-4 group-hover:underline">
+                    {example.title}
+                  </h4>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                    {example.description}
+                  </p>
                 </Link>
               ))}
             </div>
@@ -110,7 +92,7 @@ export function ExampleGallery({
       </div>
 
       {hasThirdPartyTemplates ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Community templates from{' '}
           <a
             className="underline underline-offset-2 hover:text-foreground"
