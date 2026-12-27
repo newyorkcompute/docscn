@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createApiKey, listApiKeys } from '@docscn/db';
 import { getRequestSession } from '../../../lib/session';
+import { readJson } from '../../../lib/request-body';
 
 function isValidApiKeyName(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length >= 2;
@@ -31,10 +32,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
+  const body = await readJson(request);
 
   if (!body || !isValidApiKeyName(body.name)) {
     return NextResponse.json(

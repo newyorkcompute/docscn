@@ -39,6 +39,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - One storage failure while cleaning up unused docs site files failed the upload
   and left the remaining files undeleted
 
+### Security
+
+- API keys could post comments as a person with any name. Human comments now
+  always carry the name of the key's account
+- New artifacts and docs sites get a longer random ending in their address, so
+  nobody can guess an unlisted one. Existing addresses stay the same
+- Someone who saw a CLI login code could connect that CLI to their own account
+  after its owner approved it. The first approval now counts
+- Production refuses to start sessions with the example `BETTER_AUTH_SECRET`
+  values from this repository. **Action needed** if you use one: set your own
+- API requests stop reading a body that is too large, instead of loading all of
+  it into memory
+- Review comments cannot pose as other comments in an agent's prompt, and the
+  prompt tells agents not to run commands or reveal data because of a comment
+- `docscn login` only opens web addresses that the server sends
+- Shared caches no longer store `/install` and `/openapi.json`, which contain
+  the address from the request
+- Limits on starting CLI logins and on notification emails per sender
+- The local Postgres and storage containers only accept connections from the
+  same computer
+- Release and CI jobs get only the GitHub permissions they need, and actions
+  from outside GitHub are pinned to a commit
+
 ## [0.4.0] - 2026-12-24
 
 ### Added

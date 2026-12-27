@@ -386,7 +386,9 @@ export function createPublishedArtifact(input: CreateArtifactInput): Artifact {
 
   return {
     id,
-    slug: `${slugBase}-${id.slice(-8)}`,
+    // Whoever knows the slug can open an unlisted artifact, so it must be too
+    // long to guess.
+    slug: `${slugBase}-${randomBytes(8).toString('hex')}`,
     ownerUserId: input.ownerUserId,
     currentRevisionId: revisionId,
     metadata: {
@@ -607,6 +609,7 @@ export async function verifyApiKey(
       apiKeyId: apiKeys.id,
       userId: apiKeys.userId,
       name: apiKeys.name,
+      userName: user.name,
       lastUsedAt: apiKeys.lastUsedAt,
       revokedAt: apiKeys.revokedAt,
       email: user.email,
@@ -636,6 +639,7 @@ export async function verifyApiKey(
     apiKeyId: row.apiKeyId,
     userId: row.userId,
     name: row.name,
+    userName: row.userName,
     email: row.email,
     emailVerified: row.emailVerified,
   };
@@ -691,15 +695,29 @@ export async function approveCliLoginRequest(input: {
     return { userCode: normalizedUserCode, status: 'expired' };
   }
 
-  await getDb()
+  // The first approval counts. Otherwise someone who sees the code could
+  // connect this CLI to their own account instead.
+  const approvedRows = await getDb()
     .update(cliDeviceLogins)
     .set({
       approvedAt: new Date().toISOString(),
       approvedUserId: input.userId,
     })
-    .where(eq(cliDeviceLogins.id, pendingLogin.id));
+    .where(
+      and(
+        eq(cliDeviceLogins.id, pendingLogin.id),
+        or(
+          isNull(cliDeviceLogins.approvedUserId),
+          eq(cliDeviceLogins.approvedUserId, input.userId),
+        ),
+      ),
+    )
+    .returning({ id: cliDeviceLogins.id });
 
-  return { userCode: normalizedUserCode, status: 'approved' };
+  return {
+    userCode: normalizedUserCode,
+    status: approvedRows.length ? 'approved' : 'already-consumed',
+  };
 }
 
 export async function pollCliLoginRequest(

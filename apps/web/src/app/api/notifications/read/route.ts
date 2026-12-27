@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { markNotificationsRead } from '@docscn/db';
 import { getRequestPrincipal, hasBearerToken } from '../../../../lib/publisher';
+import { readJson } from '../../../../lib/request-body';
 
 export async function POST(request: Request) {
   const principal = await getRequestPrincipal(request);
@@ -16,10 +17,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
+  const body = await readJson(request);
   const ids =
     Array.isArray(body?.ids) &&
     body.ids.every((id): id is string => typeof id === 'string')

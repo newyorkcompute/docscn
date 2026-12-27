@@ -25,10 +25,26 @@ const localDevSecret =
 const buildTimePlaceholderSecret =
   'docscn-ephemeral-next-build-secret-not-for-runtime';
 
+/** Anyone can read these in the repository and forge a session with them. */
+const publicSecrets = [
+  localDevSecret,
+  'replace-with-at-least-32-random-characters',
+  'replace-with-a-long-random-secret',
+];
+
 function resolveAuthSecret() {
   const secret = process.env['BETTER_AUTH_SECRET']?.trim();
 
   if (secret) {
+    if (
+      process.env.NODE_ENV === 'production' &&
+      publicSecrets.includes(secret)
+    ) {
+      throw new Error(
+        'BETTER_AUTH_SECRET is an example value from the docscn repository. Set your own, for example with: openssl rand -base64 48',
+      );
+    }
+
     return secret;
   }
 

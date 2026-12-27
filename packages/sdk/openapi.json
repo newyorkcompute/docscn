@@ -1042,12 +1042,12 @@
           },
           "authorName": {
             "type": "string",
-            "description": "Used with an API key. Signed-in sessions use the account name."
+            "description": "Used for agent comments made with an API key. Human comments use the account name."
           },
           "role": {
             "type": "string",
             "enum": ["human", "agent"],
-            "description": "Used with an API key, and defaults to agent. Signed-in sessions are always human."
+            "description": "Used with an API key, and defaults to agent. Human comments appear under the name of the key's account. Signed-in sessions are always human."
           },
           "status": {
             "$ref": "#/components/schemas/ReviewThreadStatus"
@@ -1085,12 +1085,12 @@
           },
           "authorName": {
             "type": "string",
-            "description": "Used with an API key. Signed-in sessions use the account name."
+            "description": "Used for agent comments made with an API key. Human comments use the account name."
           },
           "role": {
             "type": "string",
             "enum": ["human", "agent"],
-            "description": "Used with an API key, and defaults to agent. Signed-in sessions are always human."
+            "description": "Used with an API key, and defaults to agent. Human comments appear under the name of the key's account. Signed-in sessions are always human."
           }
         }
       },
@@ -1153,6 +1153,10 @@
             "type": "string"
           },
           "name": {
+            "type": "string",
+            "description": "The account name, or the key's own name for an API key."
+          },
+          "accountName": {
             "type": "string"
           },
           "email": {

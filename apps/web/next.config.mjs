@@ -3,7 +3,7 @@ import { composePlugins, withNx } from '@nx/next';
 const isProduction = process.env.NODE_ENV === 'production';
 
 const contentSecurityPolicy =
-  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'";
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },

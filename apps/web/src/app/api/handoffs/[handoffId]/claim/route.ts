@@ -8,6 +8,7 @@ import {
 } from '@docscn/db';
 import { buildHandoffTask, getOwnedHandoff } from '../../../../../lib/handoffs';
 import { loadHtmlOrReject } from '../../../../../lib/revision-html';
+import { readJson } from '../../../../../lib/request-body';
 
 export async function POST(
   request: Request,
@@ -20,10 +21,7 @@ export async function POST(
     return owned.response;
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
+  const body = await readJson(request);
   const agentName =
     (typeof body?.agentName === 'string' && body.agentName.trim()) || 'Agent';
   const claimed = await claimAgentHandoff({

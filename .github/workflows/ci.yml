@@ -10,6 +10,11 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# nx-set-shas reads earlier workflow runs.
+permissions:
+  contents: read
+  actions: read
+
 # Every job uses Ubuntu 24.04 so that they can share one node_modules cache.
 # Playwright 1.60 has no Chromium build for 26.04, which ubuntu-latest now uses.
 jobs:
@@ -67,6 +72,7 @@ jobs:
     runs-on: ubuntu-24.04
     if: github.event_name == 'pull_request'
     permissions:
+      actions: read
       contents: read
       pull-requests: write
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { claimAnonymousArtifacts } from '@docscn/db';
 import type { AnonymousClaimReceipt } from '@docscn/sdk';
 import { getRequestPrincipal, hasBearerToken } from '../../../../lib/publisher';
+import { readJson } from '../../../../lib/request-body';
 
 function isString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
@@ -37,10 +38,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
+  const body = await readJson(request);
   const receipts = Array.isArray(body?.receipts)
     ? body.receipts.filter(isReceipt).slice(0, 100)
     : [];
