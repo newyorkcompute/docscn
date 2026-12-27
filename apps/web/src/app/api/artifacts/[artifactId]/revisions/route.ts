@@ -112,9 +112,9 @@ export async function POST(
     actorUserId: principal.userId,
     source: isIntegrationSource(body.source)
       ? body.source
-      : principal.kind === 'api-key'
-        ? 'automation'
-        : 'web',
+      : principal.kind === 'session'
+        ? 'web'
+        : 'automation',
     resolvedThreadIds,
     handoffId: handoff?.id,
   };

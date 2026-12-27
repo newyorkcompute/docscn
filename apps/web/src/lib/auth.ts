@@ -7,6 +7,14 @@ import {
   getDb,
   isDatabaseConfigured,
   revokeAllApiAccess,
+  jwks,
+  oauthAccessToken,
+  oauthClient,
+  oauthClientAssertion,
+  oauthClientResource,
+  oauthConsent,
+  oauthRefreshToken,
+  oauthResource,
   session,
   user,
   verification,
@@ -17,6 +25,7 @@ import {
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from './mailer';
+import { getMcpAuthPlugins } from './mcp-auth';
 import { authRateLimitStorage } from './rate-limit';
 import { getSocialAuthOptions } from './social-sign-in';
 
@@ -87,6 +96,14 @@ function createAuth() {
             session,
             account,
             verification,
+            jwks,
+            oauthAccessToken,
+            oauthClient,
+            oauthClientAssertion,
+            oauthClientResource,
+            oauthConsent,
+            oauthRefreshToken,
+            oauthResource,
           },
         })
       : undefined,
@@ -111,7 +128,9 @@ function createAuth() {
       sendVerificationEmail: ({ user: recipient, token }) =>
         sendVerificationEmail({ to: recipient.email, token }),
     },
-    plugins: [nextCookies()],
+    // Hands out session tokens as JWTs, which nothing here needs.
+    disabledPaths: ['/token'],
+    plugins: [...getMcpAuthPlugins(), nextCookies()],
   });
 }
 

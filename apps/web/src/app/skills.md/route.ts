@@ -26,7 +26,7 @@ First publish without login → **unlisted, view-only** URL + local recovery rec
 | Path | Use when |
 | --- | --- |
 | **CLI** (\`docscn\`) | Shell access; handles install, login, templates, publish, feedback, revise, share. |
-| **MCP** | Cursor / Claude Desktop — same API as tools (see table below). |
+| **MCP** | Claude, Cursor, and other MCP clients — add \`${origin}/mcp\` and sign in. Same API as tools (see table below). |
 | **REST** | CI or custom clients — \`Authorization: Bearer\` + OpenAPI. |
 
 **Env:** \`DOCSCN_URL=${origin}\` · \`DOCSCN_API_KEY=docscn_sk_...\` (from ${origin}/settings or \`docscn login\`)
@@ -141,7 +141,7 @@ Full schemas: \`${origin}/openapi.json\`
 | \`share_artifact\`, \`remove_artifact_share\`, \`list_artifact_shares\`, \`update_artifact_visibility\` | Owner |
 | \`claim_artifacts\`, \`get_me\` | Required |
 
-Run: \`npm run mcp\` from a repo checkout. Configure \`DOCSCN_URL\` + \`DOCSCN_API_KEY\` in the host. Details: [docs/mcp.md](https://github.com/newyorkcompute/docscn/blob/main/docs/mcp.md)
+Hosted: \`${origin}/mcp\` (sign in in the browser, or send \`Authorization: Bearer docscn_sk_...\`; no \`claim_artifacts\`). Local: \`npm run mcp\` from a repo checkout with \`DOCSCN_URL\` + \`DOCSCN_API_KEY\`. Details: [docs/mcp.md](https://github.com/newyorkcompute/docscn/blob/main/docs/mcp.md)
 
 ## Agent checklist
 

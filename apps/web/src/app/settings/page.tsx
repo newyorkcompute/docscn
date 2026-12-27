@@ -1,13 +1,19 @@
 import { headers } from 'next/headers';
 import Link from 'next/link';
-import { getNotificationPreferences, listApiKeys } from '@docscn/db';
+import {
+  getNotificationPreferences,
+  listApiKeys,
+  listConnectedApps,
+} from '@docscn/db';
 import { Button, Card, Shell } from '@docscn/ui';
 import { getAuth } from '../../lib/auth';
 import { canSendEmail } from '../../lib/mailer';
+import { getMcpUrl } from '../../lib/mcp-auth';
 import { getServerSession } from '../../lib/session';
 import { getEnabledSocialProviders } from '../../lib/social-sign-in';
 import { ApiKeysClient } from '../../components/api-keys-client';
 import { ConnectedAccounts } from '../../components/connected-accounts';
+import { ConnectedApps } from '../../components/connected-apps';
 import { EmailVerificationNotice } from '../../components/email-verification-notice';
 import { AppPageHeader } from '../../components/app-page-header';
 import { NotificationSettings } from '../../components/notification-settings';
@@ -103,6 +109,11 @@ export default async function SettingsPage({
               )}
               error={error}
               providers={socialProviders}
+            />
+
+            <ConnectedApps
+              apps={await listConnectedApps(session.user.id)}
+              mcpUrl={getMcpUrl()}
             />
 
             <ApiKeysClient apiKeys={await listApiKeys(session.user.id)} />
