@@ -398,3 +398,18 @@ export const notificationPreferences = pgTable('notification_preferences', {
     .references(() => user.id, { onDelete: 'cascade' }),
   emailEnabled: boolean('email_enabled').notNull(),
 });
+
+/** Shared by all servers. Rows are deleted some time after `resetAt`. */
+export const rateLimits = pgTable(
+  'rate_limits',
+  {
+    /** SHA-256 of the limit's name and who it applies to. */
+    key: text('key').primaryKey(),
+    count: integer('count').notNull(),
+    resetAt: timestamp('reset_at', {
+      mode: 'string',
+      withTimezone: true,
+    }).notNull(),
+  },
+  (table) => [index('rate_limits_reset_at_idx').on(table.resetAt)],
+);

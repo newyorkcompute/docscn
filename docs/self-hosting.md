@@ -408,8 +408,8 @@ To deploy on every push, connect the repo under **Workers & Pages** with
 To try the Workers version locally, put the same variables in `.dev.vars` and run
 `npm run cloudflare:preview`.
 
-Rate limits are kept in memory, so on Workers and Vercel they apply per running
-instance. Add a Cloudflare or Vercel firewall rule if you need strict limits.
+Rate limits are counted in Postgres, so all running instances share them. If the
+database cannot be reached, each instance counts in its own memory.
 
 ### Other managed platforms
 

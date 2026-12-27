@@ -78,6 +78,13 @@
       "when": 1798162893868,
       "tag": "0010_foreign_key_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798377841743,
+      "tag": "0011_shared_rate_limits",
+      "breakpoints": true
     }
   ]
 }
