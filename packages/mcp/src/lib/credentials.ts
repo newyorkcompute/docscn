@@ -20,7 +20,14 @@ export interface DocscnCliConfig {
 }
 
 export function normalizeHost(value: string) {
-  return value.replace(/\/+$/, '');
+  // A regular expression for this gets slow on a long run of slashes.
+  let end = value.length;
+
+  while (value[end - 1] === '/') {
+    end -= 1;
+  }
+
+  return value.slice(0, end);
 }
 
 export function getConfigPath() {

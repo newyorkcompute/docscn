@@ -36,8 +36,8 @@ export function ConnectedApps({
         Connected apps
       </h2>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-        Add this address as an MCP server in Claude, Cursor, or another app to
-        publish and revise pages from there.
+        Add this address to any app that supports MCP servers, such as Cursor or
+        Claude, to publish and revise pages from there.
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
         <code className="app-code-panel block overflow-x-auto rounded-md p-3 text-xs text-foreground">

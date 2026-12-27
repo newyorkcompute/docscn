@@ -1,7 +1,7 @@
 # docscn MCP server
 
 The docscn MCP server exposes the publish → review → revise loop to MCP clients
-(Cursor, Claude Desktop, and other Model Context Protocol hosts).
+(any app that supports the Model Context Protocol, such as Cursor or Claude).
 
 There are two ways to run it:
 
@@ -12,11 +12,15 @@ There are two ways to run it:
 
 ## Connect to the hosted server
 
+Any MCP client that supports remote servers (Streamable HTTP) works. Add
+`https://docscn.ai/mcp` as a server and sign in when it asks. For example:
+
 | App                           | How                                                                         |
 | ----------------------------- | --------------------------------------------------------------------------- |
 | Claude, on the web or desktop | Settings → Connectors → Add custom connector, then paste the address        |
 | Claude Code                   | `claude mcp add --transport http docscn https://docscn.ai/mcp`, then `/mcp` |
 | Cursor                        | Add the JSON below to `.cursor/mcp.json`                                    |
+| Any other MCP client          | Add a remote or HTTP server with the address                                |
 
 ```json
 {
