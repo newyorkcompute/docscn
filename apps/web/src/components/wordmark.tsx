@@ -1,5 +1,6 @@
 import { cn } from '@docscn/ui';
 
+/** The name reads as docs + cn, so only `cn` is marked. */
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span
@@ -8,7 +9,7 @@ export function Wordmark({ className }: { className?: string }) {
         className,
       )}
     >
-      doc<span className="marked px-1 pb-0.5">scn</span>
+      docs<span className="marked px-1 pb-0.5">cn</span>
     </span>
   );
 }
