@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   client and sign in, with nothing to install. Settings lists connected apps and
   can disconnect them. This adds eight tables for OAuth. See `docs/mcp.md`
 
+### Fixed
+
+- The page for an artifact you can't open says that it may be private, instead of
+  mentioning a local mock artifact
+
 ## [0.4.1] - 2026-12-27
 
 ### Added

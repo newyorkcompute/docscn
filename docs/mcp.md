@@ -34,6 +34,9 @@ The app opens docscn in your browser, where you sign in and confirm. It then has
 the same access as you to your pages until you disconnect it under **Settings →
 Connected apps**. Resetting your password disconnects every app.
 
+Some apps stop waiting if you take too long. Claude Code waits five minutes, then
+shows a timeout. Start again from the app, because the old page no longer works.
+
 An app that cannot open a browser, such as a CI job, can send an API key from
 **Settings** instead, in the header `Authorization: Bearer docscn_sk_...`.
 
