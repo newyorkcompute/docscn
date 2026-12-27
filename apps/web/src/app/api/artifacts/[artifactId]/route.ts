@@ -12,6 +12,7 @@ import { visibilityOptions, type ArtifactVisibility } from '@docscn/sdk';
 import { artifactTitleMaxLength } from '../../../../lib/artifact-limits';
 import { getRequestPrincipal, hasBearerToken } from '../../../../lib/publisher';
 import { loadHtmlOrReject } from '../../../../lib/revision-html';
+import { readJson } from '../../../../lib/request-body';
 
 /** Older revisions come without HTML, which grows with every revision. */
 async function findArtifactWithCurrentHtml(
@@ -158,7 +159,7 @@ export async function PATCH(
     return result.response;
   }
 
-  const parsed = parseArtifactUpdate(await request.json().catch(() => null));
+  const parsed = parseArtifactUpdate(await readJson(request));
 
   if ('error' in parsed) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });

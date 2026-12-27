@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: docscn
       POSTGRES_DB: docscn
     ports:
-      - '5433:5432'
+      - '127.0.0.1:5433:5432'
     volumes:
       - docscn_postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -32,7 +32,7 @@ services:
       ROOT_ACCESS_KEY: docscn
       ROOT_SECRET_KEY: docscn-local-secret
     ports:
-      - '9000:9000'
+      - '127.0.0.1:9000:9000'
     volumes:
       - docscn_storage_data:/data
 

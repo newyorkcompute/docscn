@@ -144,7 +144,9 @@ export async function GET() {
 
   return new Response(buildInstallScript(origin), {
     headers: {
-      'cache-control': 'public, max-age=300',
+      // Contains the address from the request's headers, so a shared cache must
+      // not serve one visitor's copy to another.
+      'cache-control': 'private, max-age=300',
       'content-disposition': 'inline; filename="install.sh"',
       'content-type': 'text/x-shellscript; charset=utf-8',
     },

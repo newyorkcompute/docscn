@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { pollCliLoginRequest } from '@docscn/db';
 import { getClientIp, hitRateLimit } from '../../../../../lib/rate-limit';
+import { readJson } from '../../../../../lib/request-body';
 
 // The CLI polls every 2 seconds for the 10-minute life of a code, so one login
 // makes about 300 requests. The IP limit leaves room for shared networks.
@@ -30,10 +31,7 @@ export async function POST(request: Request) {
     return rateLimited();
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
+  const body = await readJson(request);
 
   if (!body || !isDeviceCode(body.deviceCode)) {
     return NextResponse.json(

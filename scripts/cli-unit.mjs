@@ -408,6 +408,7 @@ try {
 
 // Login survives a rate-limited poll and a machine without a browser opener.
 let loginPolls = 0;
+let verificationUrl = 'http://127.0.0.1/cli/login?code=UNITCODE';
 const cliLoginServer = createServer((request, response) => {
   response.setHeader('content-type', 'application/json');
 
@@ -416,7 +417,7 @@ const cliLoginServer = createServer((request, response) => {
       JSON.stringify({
         deviceCode: 'docscn_dc_unit',
         userCode: 'UNITCODE',
-        verificationUrl: 'http://127.0.0.1/cli/login?code=UNITCODE',
+        verificationUrl,
         expiresAt: new Date(Date.now() + 10_000).toISOString(),
         intervalSeconds: 0.05,
       }),
@@ -451,6 +452,12 @@ try {
   assert.equal(loginPolls, 2);
   assert.match(loginLogs.join('\n'), /Could not open a browser/);
   assert.match(loginLogs.join('\n'), /Saved docscn credentials/);
+
+  verificationUrl = 'file:///Applications/Calculator.app';
+  await assertRejectsWith(
+    () => loginFromCli(['--host', cliLoginHost]),
+    /not a web address/,
+  );
 } finally {
   process.env.PATH = originalPath;
   if (originalConfigDir === undefined) {

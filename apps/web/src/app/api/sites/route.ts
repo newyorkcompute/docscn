@@ -8,6 +8,7 @@ import {
 import { isIntegrationSource, isString } from '../../../lib/payload';
 import { getRequestPrincipal, hasBearerToken } from '../../../lib/publisher';
 import { prepareSite, rejectSitePublisher } from '../../../lib/site-publishing';
+import { siteJsonMaxBytes, readJson } from '../../../lib/request-body';
 
 export async function POST(request: Request) {
   const principal = await getRequestPrincipal(request);
@@ -17,10 +18,7 @@ export async function POST(request: Request) {
     return rejection;
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
+  const body = await readJson(request, siteJsonMaxBytes);
   const visibility = (body?.visibility ?? 'unlisted') as ArtifactVisibility;
 
   if (!body || !visibilityOptions.includes(visibility)) {

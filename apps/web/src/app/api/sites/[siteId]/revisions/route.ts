@@ -10,6 +10,7 @@ import {
   rejectSitePublisher,
 } from '../../../../../lib/site-publishing';
 import { findSite } from '../../../../../lib/sites';
+import { siteJsonMaxBytes, readJson } from '../../../../../lib/request-body';
 
 export async function POST(
   request: Request,
@@ -36,10 +37,7 @@ export async function POST(
     );
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
+  const body = await readJson(request, siteJsonMaxBytes);
 
   if (!body || !isString(body.summary)) {
     return Response.json(

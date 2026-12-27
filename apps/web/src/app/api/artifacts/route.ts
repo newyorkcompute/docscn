@@ -15,6 +15,7 @@ import {
 import { isIntegrationSource, isString } from '../../../lib/payload';
 import { getRequestPrincipal, hasBearerToken } from '../../../lib/publisher';
 import { getClientIp, hitRateLimit } from '../../../lib/rate-limit';
+import { htmlJsonMaxBytes, readJson } from '../../../lib/request-body';
 
 const anonymousPublishLimit = 20;
 const anonymousPublishWindowMs = 60 * 60 * 1000;
@@ -94,7 +95,7 @@ export async function POST(request: Request) {
   }
 
   const input = parseCreateArtifactInput(
-    await request.json().catch(() => null),
+    await readJson(request, htmlJsonMaxBytes),
   );
 
   if (!input) {

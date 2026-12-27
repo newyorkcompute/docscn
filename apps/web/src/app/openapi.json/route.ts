@@ -20,7 +20,9 @@ export async function GET() {
 
   return NextResponse.json(spec, {
     headers: {
-      'cache-control': 'public, max-age=3600',
+      // Contains the address from the request's headers, so a shared cache must
+      // not serve one visitor's copy to another.
+      'cache-control': 'private, max-age=3600',
     },
   });
 }

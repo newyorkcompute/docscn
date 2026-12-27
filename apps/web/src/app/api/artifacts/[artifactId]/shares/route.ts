@@ -11,6 +11,7 @@ import {
   getRequestPrincipal,
   hasBearerToken,
 } from '../../../../../lib/publisher';
+import { readJson } from '../../../../../lib/request-body';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -92,10 +93,7 @@ export async function POST(
     return result.response;
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
+  const body = await readJson(request);
   const email = normalizeEmail(body?.email);
   const role = body?.role;
 
@@ -134,10 +132,7 @@ export async function DELETE(
     return result.response;
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
+  const body = await readJson(request);
   const email = normalizeEmail(body?.email);
 
   if (!email) {

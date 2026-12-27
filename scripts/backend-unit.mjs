@@ -1346,6 +1346,13 @@ for (let sent = 0; sent < 300; sent += 20) {
 
 const appCsp = (await fetch(`${base}/`)).headers.get('content-security-policy');
 assert.match(appCsp, /default-src 'self'/);
+assert.match(appCsp, /base-uri 'self'; form-action 'self'/);
+for (const path of ['/install', '/openapi.json']) {
+  assert.match(
+    (await fetch(`${base}${path}`)).headers.get('cache-control'),
+    /^private/,
+  );
+}
 const frameCsp = (await fetch(`${base}/artifact-frame`)).headers.get(
   'content-security-policy',
 );
@@ -1632,6 +1639,76 @@ const keyComment = await send(
   spoofed,
 );
 assert.equal(keyComment.payload.comment.role, 'agent');
+const humanKeyComment = await send(
+  `/api/review-threads/${sessionThread.payload.thread.id}/comments`,
+  'POST',
+  { ...authHeaders(await createApiKeyViaCliAuth(namelessCookie)) },
+  { ...spoofed, role: 'human' },
+);
+assert.equal(humanKeyComment.payload.comment.role, 'human');
+assert.equal(humanKeyComment.payload.comment.author.name, 'Unnamed user');
+
+// Unlisted artifacts rely on slugs that nobody can guess.
+assert.match(checked.result.slug, /^checked-artifact-[0-9a-f]{16}$/);
+
+// The first account to approve a CLI login keeps it.
+const contestedLogin = await jsonFetch('/api/cli/auth/start', {
+  method: 'POST',
+});
+const approveContested = (cookie) =>
+  send(
+    '/api/cli/auth/approve',
+    'POST',
+    {
+      cookie,
+      'content-type': 'application/json',
+      'x-forwarded-for': `cli-login-${randomUUID()}`,
+    },
+    { userCode: contestedLogin.payload.userCode },
+  );
+assert.equal((await approveContested(namelessCookie)).status, 200);
+assert.equal((await approveContested(invitedCookie)).status, 400);
+assert.equal((await approveContested(namelessCookie)).status, 200);
+
+// Large bodies are cut off, also when they do not announce their size.
+// The sizes are just over each limit: the server may close the connection
+// while more is on its way.
+const streamBody = (path, method, kilobytes, headers = {}) =>
+  fetch(`${base}${path}`, {
+    method,
+    duplex: 'half',
+    headers: { 'content-type': 'application/json', origin: base, ...headers },
+    body: new ReadableStream({
+      start(controller) {
+        const chunk = new TextEncoder().encode(' '.repeat(64 * 1024));
+
+        for (let sent = 0; sent < kilobytes; sent += 64) {
+          controller.enqueue(chunk);
+        }
+
+        controller.enqueue(new TextEncoder().encode('{"deviceCode":"x"}'));
+        controller.close();
+      },
+    }),
+  });
+const expectTooLarge = async (path, method, kilobytes, status, headers) =>
+  assert.equal(
+    (await streamBody(path, method, kilobytes, headers)).status,
+    status,
+    path,
+  );
+const unknownDevice = await streamBody('/api/cli/auth/poll', 'POST', 0);
+assert.equal((await unknownDevice.json()).status, 'not-found');
+const cutOffPoll = await streamBody('/api/cli/auth/poll', 'POST', 1024);
+assert.equal((await cutOffPoll.json()).error, 'Missing CLI device code.');
+await expectTooLarge('/api/auth/sign-in/email', 'POST', 64, 413);
+await expectTooLarge(
+  `/api/site-blobs/${'0'.repeat(64)}`,
+  'PUT',
+  4096 + 64,
+  413,
+  authHeaders(siteKey),
+);
 
 // HTML that storage cannot return is an error, not a blank artifact.
 const storageSql = postgres(await getDatabaseUrl(), { max: 1 });
