@@ -133,7 +133,7 @@
     "tar": "^8.2.0"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1045.0",
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@better-auth/cimd": "^1.7.32",
     "@better-auth/mcp": "^1.7.32",
     "@better-auth/oauth-provider": "^1.7.32",
