@@ -76,7 +76,7 @@
   },
   "homepage": "https://github.com/newyorkcompute/docscn#readme",
   "devDependencies": {
-    "@babel/core": "^7.14.5",
+    "@babel/core": "^8.1.9",
     "@babel/preset-react": "^7.14.5",
     "@eslint/js": "^9.8.0",
     "@next/eslint-plugin-next": "^16.5.3",
