@@ -789,8 +789,9 @@ export function ArtifactWorkspace({
           <Eyebrow>artifact missing</Eyebrow>
           <h1 className="mt-3 text-3xl font-semibold">No artifact found</h1>
           <p className="mt-3 text-muted-foreground">
-            This can happen if a local mock artifact was published in another
-            browser or the URL was typed manually.
+            {isAuthenticated
+              ? 'The link may be wrong, or your account may not have access to this artifact.'
+              : 'The link may be wrong, or the artifact may be private. If it was shared with you, sign in to open it.'}
           </p>
           <Button asChild className="mt-6">
             <Link href="/publish">Publish a new artifact</Link>
