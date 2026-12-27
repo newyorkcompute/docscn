@@ -54,7 +54,8 @@ credentials.
 To use docscn from other machines on a trusted local network without HTTPS, set
 `DOCSCN_BIND=0.0.0.0` and `DOCSCN_PUBLIC_URL=http://<server-ip>:3000`. Copy
 buttons do not work there, because browsers only allow them over HTTPS or on
-`localhost`.
+`localhost`. MCP clients cannot sign in there either, so give them an API key as
+described in [mcp.md](./mcp.md).
 
 ### Update
 

@@ -1,4 +1,5 @@
 export * from './lib/client';
+export * from './lib/connected-apps';
 export * from './lib/handoffs';
 export * from './lib/notifications';
 export * from './lib/rate-limits';

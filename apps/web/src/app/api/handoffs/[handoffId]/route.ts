@@ -54,7 +54,7 @@ export async function PATCH(
   }
 
   if (
-    owned.principal.kind === 'api-key' &&
+    owned.principal.kind !== 'session' &&
     (status === 'done' || status === 'failed')
   ) {
     await notifyAboutHandoff({

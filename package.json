@@ -33,7 +33,7 @@
     "test:e2e": "nx e2e web-e2e",
     "test:migrations": "node scripts/migrations-integration.mjs",
     "test:mcp": "nx build mcp && node scripts/mcp-unit.mjs",
-    "test:mcp:integration": "nx build mcp && node scripts/mcp-integration.mjs",
+    "test:mcp:integration": "nx build mcp && node scripts/mcp-integration.mjs && node scripts/mcp-hosted-integration.mjs",
     "openapi:sync": "node scripts/sync-openapi.mjs",
     "openapi:check": "node scripts/check-openapi-sync.mjs",
     "audit:ci": "npm audit --audit-level=high",
@@ -134,6 +134,9 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1045.0",
+    "@better-auth/cimd": "^1.7.32",
+    "@better-auth/mcp": "^1.7.32",
+    "@better-auth/oauth-provider": "^1.7.32",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@radix-ui/react-slot": "^1.2.4",
     "better-auth": "^1.7.32",

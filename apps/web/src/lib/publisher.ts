@@ -13,7 +13,8 @@ export interface RequestPrincipal {
   /** Set only when the email may be used to match artifact shares. */
   verifiedEmail?: string;
   apiKeyId?: string;
-  kind: 'session' | 'api-key';
+  /** `oauth` is an app that the user connected, such as an MCP client. */
+  kind: 'session' | 'api-key' | 'oauth';
 }
 
 function getBearerToken(request: Request) {
@@ -28,9 +29,28 @@ function getBearerToken(request: Request) {
   return scheme?.toLowerCase() === 'bearer' && token ? token : undefined;
 }
 
+const internalPrincipals = new WeakMap<Request, RequestPrincipal>();
+
+/**
+ * Marks a request that the app makes to its own API as coming from someone it
+ * has already authenticated. Requests from outside can never carry this.
+ */
+export function setRequestPrincipal(
+  request: Request,
+  principal: RequestPrincipal,
+) {
+  internalPrincipals.set(request, principal);
+}
+
 export async function getRequestPrincipal(
   request: Request,
 ): Promise<RequestPrincipal | undefined> {
+  const internalPrincipal = internalPrincipals.get(request);
+
+  if (internalPrincipal) {
+    return internalPrincipal;
+  }
+
   const bearerToken = getBearerToken(request);
 
   if (bearerToken) {
@@ -69,8 +89,8 @@ export function hasBearerToken(request: Request) {
 
 /**
  * Who a comment is from. People always post under their account name, also with
- * an API key, so nobody can write as someone else. Only API keys can post as an
- * agent, under a name they choose. Returns undefined when that name is missing.
+ * an API key, so nobody can write as someone else. Only API keys and connected
+ * apps can post as an agent, under a name they choose. Returns undefined when that name is missing.
  */
 export function getCommentAuthor(
   principal: RequestPrincipal,

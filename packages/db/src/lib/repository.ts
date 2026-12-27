@@ -43,6 +43,7 @@ import type {
 import { slugifyArtifactTitle, toArtifactOutline } from '@docscn/sdk';
 import { getArtifactStorage } from '@docscn/storage';
 import { getDb, isDatabaseConfigured } from './client';
+import { disconnectAllApps } from './connected-apps';
 import { completeHandoffWithRevision } from './handoffs';
 import {
   apiKeys,
@@ -573,8 +574,9 @@ export async function revokeApiKey(input: {
 }
 
 /**
- * Revokes every API key and drops CLI logins that could still create one.
- * Password resets use this so that whoever had the account loses access.
+ * Revokes every API key, disconnects every app, and drops CLI logins that could
+ * still create a key. Password resets use this so that whoever had the account
+ * loses access.
  */
 export async function revokeAllApiAccess(userId: string) {
   if (!isDatabaseConfigured()) {
@@ -595,6 +597,7 @@ export async function revokeAllApiAccess(userId: string) {
     .update(apiKeys)
     .set({ revokedAt: new Date().toISOString() })
     .where(and(eq(apiKeys.userId, userId), isNull(apiKeys.revokedAt)));
+  await disconnectAllApps(userId);
 }
 
 export async function verifyApiKey(

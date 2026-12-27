@@ -19,12 +19,12 @@ import type {
   ReviewThread,
   ReviewThreadStatus,
 } from '@docscn/sdk';
-import type { DocscnCredentials } from './credentials.js';
+import type { DocscnCredentials } from './credentials.ts';
 import {
   getAnonymousClaimReceipts,
   removeAnonymousClaimReceipts,
   saveAnonymousClaimReceipt,
-} from './credentials.js';
+} from './credentials.ts';
 
 interface ApiErrorResponse {
   error?: string;
@@ -76,7 +76,7 @@ interface MeResponse extends ApiErrorResponse {
     userId: string;
     name?: string;
     apiKeyId?: string;
-    kind: 'session' | 'api-key';
+    kind: 'session' | 'api-key' | 'oauth';
   };
 }
 
@@ -96,14 +96,21 @@ async function readJsonResponse<T>(response: Response): Promise<T | null> {
   return response.json().catch(() => null) as Promise<T | null>;
 }
 
-function requireApiKey(credentials: DocscnCredentials, operation: string) {
-  if (!credentials.apiKey) {
+/** The hosted server answers API calls itself, for a user it has signed in. */
+export interface DocscnConnection extends DocscnCredentials {
+  fetchAsUser?: (url: string, init: RequestInit) => Promise<Response>;
+}
+
+function isAuthenticated(connection: DocscnConnection) {
+  return Boolean(connection.apiKey || connection.fetchAsUser);
+}
+
+function requireApiKey(credentials: DocscnConnection, operation: string) {
+  if (!isAuthenticated(credentials)) {
     throw new Error(
       `${operation} requires a docscn API key. Run "docscn login --host ${credentials.baseUrl}" or set DOCSCN_API_KEY.`,
     );
   }
-
-  return credentials.apiKey;
 }
 
 function buildArtifactUrl(baseUrl: string, pathOrUrl: string) {
@@ -190,9 +197,10 @@ export interface UpdateArtifactVisibilityRequest {
   visibility: ArtifactVisibility;
 }
 
-export function createDocscnApiClient(credentials: DocscnCredentials) {
+export function createDocscnApiClient(credentials: DocscnConnection) {
   async function apiFetch<T>(path: string, init: RequestInit = {}) {
-    const response = await fetch(`${credentials.baseUrl}${path}`, {
+    const send = credentials.fetchAsUser ?? fetch;
+    const response = await send(`${credentials.baseUrl}${path}`, {
       ...init,
       headers: {
         ...(credentials.apiKey
@@ -222,7 +230,7 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
       }
       const visibility = input.visibility ?? 'unlisted';
 
-      if (!credentials.apiKey && visibility !== 'unlisted') {
+      if (!isAuthenticated(credentials) && visibility !== 'unlisted') {
         throw new Error(
           `Anonymous MCP publish only supports unlisted artifacts. Run "docscn login --host ${credentials.baseUrl}" or set DOCSCN_API_KEY to publish ${visibility} artifacts.`,
         );
@@ -247,7 +255,7 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
         throw new Error('Publish response did not include artifact details.');
       }
 
-      if (!credentials.apiKey && result.result.claimToken) {
+      if (!isAuthenticated(credentials) && result.result.claimToken) {
         await saveAnonymousClaimReceipt(credentials.baseUrl, {
           artifactId: result.result.artifactId,
           slug: result.result.slug,
@@ -261,7 +269,7 @@ export function createDocscnApiClient(credentials: DocscnCredentials) {
         ...result.result,
         url: buildArtifactUrl(credentials.baseUrl, result.result.url),
         claimReceiptSaved: Boolean(
-          !credentials.apiKey && result.result.claimToken,
+          !isAuthenticated(credentials) && result.result.claimToken,
         ),
       };
     },

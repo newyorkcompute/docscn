@@ -13,6 +13,8 @@ import {
 import { SocialProviderButton } from './social-provider-button';
 
 interface AuthFormProps {
+  /** Set while an app connects: the request to continue with after sign-in. */
+  appRequest?: string;
   callbackURL?: string;
   mode: 'sign-in' | 'sign-up';
   socialError?: string;
@@ -20,6 +22,7 @@ interface AuthFormProps {
 }
 
 export function AuthForm({
+  appRequest,
   callbackURL: callbackURLProp,
   mode,
   socialError,
@@ -35,6 +38,11 @@ export function AuthForm({
   );
   const [isPending, setIsPending] = useState(false);
   const isSignUp = mode === 'sign-up';
+  const linkQuery = appRequest
+    ? `?${appRequest}`
+    : callbackURLProp
+      ? `?callbackURL=${encodeURIComponent(callbackURL)}`
+      : '';
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,6 +51,11 @@ export function AuthForm({
 
     const callbacks = {
       onSuccess: () => {
+        // Better Auth's client is already on its way to the app's next step.
+        if (appRequest) {
+          return;
+        }
+
         router.push(callbackURL);
         router.refresh();
       },
@@ -86,7 +99,9 @@ export function AuthForm({
           {isSignUp ? 'Create your docscn account' : 'Sign in to docscn'}
         </h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Publish pages, collect feedback, and open what people share with you.
+          {appRequest
+            ? 'Then you can connect your app.'
+            : 'Publish pages, collect feedback, and open what people share with you.'}
         </p>
 
         {socialProviders.length ? (
@@ -168,7 +183,7 @@ export function AuthForm({
           {isSignUp ? 'Already have an account?' : 'New to docscn?'}{' '}
           <Link
             className="text-primary hover:underline"
-            href={isSignUp ? '/sign-in' : '/sign-up'}
+            href={`${isSignUp ? '/sign-in' : '/sign-up'}${linkQuery}`}
           >
             {isSignUp ? 'Sign in' : 'Create account'}
           </Link>
