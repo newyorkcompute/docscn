@@ -24,16 +24,16 @@ export async function POST(request: Request) {
   const clientIp = getClientIp(request);
 
   if (
-    hitRateLimit(
+    (await hitRateLimit(
       `cli-approve:ip:${clientIp}`,
       cliApproveLimit,
       cliApproveWindowMs,
-    ) ||
-    hitRateLimit(
+    )) ||
+    (await hitRateLimit(
       `cli-approve:user:${session.user.id}`,
       cliApproveLimit,
       cliApproveWindowMs,
-    )
+    ))
   ) {
     return NextResponse.json(
       { error: 'CLI login approval rate limit reached. Try again later.' },

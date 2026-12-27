@@ -17,6 +17,7 @@ import {
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from './mailer';
+import { authRateLimitStorage } from './rate-limit';
 import { getSocialAuthOptions } from './social-sign-in';
 
 const localDevSecret =
@@ -89,6 +90,7 @@ function createAuth() {
           },
         })
       : undefined,
+    rateLimit: { customStorage: authRateLimitStorage },
     ...getSocialAuthOptions(),
     onAPIError: {
       errorURL: new URL('/sign-in', getAppOrigin()).toString(),
