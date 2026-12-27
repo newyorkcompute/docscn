@@ -22,7 +22,7 @@ function rateLimited() {
 
 export async function POST(request: Request) {
   if (
-    hitRateLimit(
+    await hitRateLimit(
       `cli-poll:ip:${getClientIp(request)}`,
       cliPollLimitPerIp,
       cliPollWindowMs,
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   }
 
   if (
-    hitRateLimit(
+    await hitRateLimit(
       `cli-poll:device:${body.deviceCode.slice(0, 128)}`,
       cliPollLimitPerDevice,
       cliPollWindowMs,

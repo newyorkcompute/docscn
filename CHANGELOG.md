@@ -41,6 +41,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Rate limits, including the one on sign-in, are counted in Postgres instead of
+  each server's memory, so they hold on Vercel, Workers and any setup with
+  several servers. This adds a `rate_limits` table
+- When `X-Forwarded-For` held several addresses, everyone shared one sign-in
+  limit. It now goes by the last address, as the other limits do
 - API keys could post comments as a person with any name. Human comments now
   always carry the name of the key's account
 - New artifacts and docs sites get a longer random ending in their address, so

@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   }
 
   if (
-    hitRateLimit(
+    await hitRateLimit(
       `cli-start:ip:${getClientIp(request)}`,
       cliStartLimit,
       cliStartWindowMs,

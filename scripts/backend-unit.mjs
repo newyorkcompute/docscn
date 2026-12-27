@@ -399,7 +399,7 @@ const oversized = await fetch(`${base}/api/artifacts`, {
 assert.equal(oversized.status, 413);
 
 const rateIp = `rate-test-${Date.now()}`;
-for (let index = 0; index < 20; index += 1) {
+const publishFromRateIp = async (title) => {
   const response = await fetch(`${base}/api/artifacts`, {
     method: 'POST',
     headers: {
@@ -407,8 +407,8 @@ for (let index = 0; index < 20; index += 1) {
       'x-forwarded-for': rateIp,
     },
     body: JSON.stringify({
-      title: `Rate test ${index}`,
-      description: 'Rate limit warmup.',
+      title,
+      description: 'Rate limit test.',
       html: '<!doctype html><html><body><main>rate</main></body></html>',
       visibility: 'unlisted',
       authorName: 'Backend API agent',
@@ -416,25 +416,39 @@ for (let index = 0; index < 20; index += 1) {
       kind: 'custom-html',
     }),
   });
-  assert.equal(response.status, 201);
+
+  return response.status;
+};
+
+// Requests at the same moment must not slip past the limit together.
+const rateStatuses = await Promise.all(
+  Array.from({ length: 25 }, (_, index) =>
+    publishFromRateIp(`Rate test ${index}`),
+  ),
+);
+assert.equal(rateStatuses.filter((status) => status === 201).length, 20);
+assert.equal(rateStatuses.filter((status) => status === 429).length, 5);
+
+// The count is in the database, where every server sees it, and starts over
+// once its window has passed.
+const rateSql = postgres(await getDatabaseUrl(), { max: 1, prepare: false });
+try {
+  const rateKey = createHash('sha256')
+    .update(`anonymous-publish:${rateIp}`)
+    .digest('hex');
+  const [counted] = await rateSql`
+    select count from rate_limits where key = ${rateKey}
+  `;
+  assert.equal(counted?.count, 25);
+
+  await rateSql`
+    update rate_limits set reset_at = now() - interval '1 second'
+    where key = ${rateKey}
+  `;
+  assert.equal(await publishFromRateIp('Rate test after the window'), 201);
+} finally {
+  await rateSql.end();
 }
-const rateLimited = await fetch(`${base}/api/artifacts`, {
-  method: 'POST',
-  headers: {
-    'content-type': 'application/json',
-    'x-forwarded-for': rateIp,
-  },
-  body: JSON.stringify({
-    title: 'Rate limited',
-    description: 'Should be rejected.',
-    html: '<!doctype html><html><body><main>rate</main></body></html>',
-    visibility: 'unlisted',
-    authorName: 'Backend API agent',
-    source: 'automation',
-    kind: 'custom-html',
-  }),
-});
-assert.equal(rateLimited.status, 429);
 
 const published = await jsonFetch('/api/artifacts', {
   method: 'POST',

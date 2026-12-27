@@ -97,16 +97,16 @@ async function deliver(input: {
 
       if (
         !to ||
-        hitRateLimit(
+        (await hitRateLimit(
           `notification-email:${person.id}:${input.artifact.id}`,
           emailsPerArtifactPerHour,
           60 * 60 * 1000,
-        ) ||
-        hitRateLimit(
+        )) ||
+        (await hitRateLimit(
           `notification-email-sender:${input.senderUserId}`,
           emailsPerSenderPerHour,
           60 * 60 * 1000,
-        )
+        ))
       ) {
         continue;
       }

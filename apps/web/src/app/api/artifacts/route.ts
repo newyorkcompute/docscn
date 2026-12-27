@@ -120,7 +120,7 @@ export async function POST(request: Request) {
   }
 
   if (!principal) {
-    if (hitAnonymousPublishLimit(request)) {
+    if (await hitAnonymousPublishLimit(request)) {
       return NextResponse.json(
         {
           error:
