@@ -44,17 +44,21 @@ inside a sandboxed iframe.
 ## Light and dark mode
 
 docscn syncs the app theme into each artifact iframe by setting `light` or `dark`
-on `<html>` (and `data-docscn-theme`). Example files use CSS variables with:
-
-- default (`:root`) — light palette
-- `html.dark` / `html[data-docscn-theme='dark']` — dark palette
-- `html.light` / `html[data-docscn-theme='light']` — explicit light palette
+on `<html>`. The templates follow it with `color-scheme`, and each color token
+holds both values in `light-dark()`. Opened on their own, they follow the system
+setting.
 
 Toggle the theme in the artifact workspace toolbar to verify both modes.
 
-## Shared template theme
+## Shared look
 
-All starter templates include an embedded `data-docscn-template-theme` style
-block that maps common template tokens to docscn's warm paper/orange visual
-language. Keep templates self-contained, but prefer these shared tokens when
-adding new examples so the gallery feels cohesive.
+The templates match the docscn app: white, black and grey, one sans-serif
+typeface, square corners and no shadows. The tokens sit at the top of each file:
+
+- `--page`, `--surface`, `--ink`, `--fill` and `--gray-*` for almost everything
+- `--accent` (red) for what needs attention, `--good` (green) for what is done
+- `--code-panel` for code, which stays dark in both modes
+
+Don't use yellow. In docscn it always marks a comment.
+
+docscn restyled these files, so they differ from upstream.

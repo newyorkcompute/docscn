@@ -1,4 +1,5 @@
 <!-- Copyright 2026 Anthropic PBC · SPDX-License-Identifier: Apache-2.0 -->
+<!-- Restyled for docscn. -->
 <!doctype html>
 <html lang="en">
   <head>
@@ -7,21 +8,22 @@
     <title>Acme — Engineering Status — Week 11</title>
     <style>
       :root {
-        --ivory: #faf9f5;
-        --slate: #141413;
-        --clay: #d97757;
-        --oat: #e3dacc;
-        --olive: #788c5d;
-        --rust: #b04a3f;
-        --gray-100: #f0eee6;
-        --gray-300: #d1cfc5;
-        --gray-500: #87867f;
-        --gray-700: #3d3d3a;
-        --white: #ffffff;
+        color-scheme: light dark;
 
-        --serif: ui-serif, Georgia, serif;
-        --sans: system-ui, -apple-system, sans-serif;
-        --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+        --page: light-dark(#ffffff, #161615);
+        --surface: light-dark(#ffffff, #1f1f1d);
+        --ink: light-dark(#141414, #f4f4f0);
+        --accent: light-dark(#d3341f, #ff7a66);
+        --bad: light-dark(#a52414, #ff9d8d);
+        --good: light-dark(#1f7a4d, #5cc08d);
+        --fill: light-dark(#dededb, #3a3a37);
+        --gray-100: light-dark(#f1f1ef, #262624);
+        --gray-300: light-dark(#d4d4d0, #41413d);
+        --gray-500: light-dark(#62625e, #a3a39d);
+        --gray-700: light-dark(#3a3a38, #d0d0ca);
+        --sans:
+          'Schibsted Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
         --radius-panel: 12px;
         --radius-row: 8px;
@@ -35,8 +37,8 @@
       body {
         margin: 0;
         padding: 56px 24px 120px;
-        background: var(--ivory);
-        color: var(--slate);
+        background: var(--page);
+        color: var(--ink);
         font-family: var(--sans);
         font-size: 15px;
         line-height: 1.6;
@@ -61,23 +63,22 @@
         margin-bottom: 8px;
       }
       h1 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: 38px;
-        letter-spacing: -0.01em;
+        letter-spacing: -0.025em;
         margin: 0;
       }
       .auto-pill {
-        font-family: var(--mono);
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
+        font-family: var(--sans);
+        font-size: 12px;
         color: var(--gray-500);
         background: var(--gray-100);
         border: var(--border);
-        border-radius: 999px;
+        border-radius: 0;
         padding: 5px 11px;
         white-space: nowrap;
+        font-weight: 600;
       }
       .date-range {
         color: var(--gray-500);
@@ -94,10 +95,10 @@
         margin-bottom: 52px;
       }
       h2 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: 24px;
-        letter-spacing: -0.01em;
+        letter-spacing: -0.025em;
         margin: 0 0 6px;
       }
       hr.rule {
@@ -109,38 +110,37 @@
       /* ---------- Summary band ---------- */
       .summary-band {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 14px;
       }
       @media (max-width: 720px) {
         .summary-band {
-          grid-template-columns: repeat(2, 1fr);
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
       }
       .stat-card {
-        background: var(--white);
+        background: var(--surface);
         border: var(--border);
-        border-radius: var(--radius-panel);
+        border-radius: 0;
         padding: 20px 22px 18px;
       }
       .stat-card.warn {
-        border-left: 4px solid var(--clay);
+        border-top: 4px solid var(--accent);
         padding-left: 19px;
       }
       .stat-num {
-        font-family: var(--serif);
+        font-family: var(--sans);
         font-size: 44px;
         font-weight: 500;
         line-height: 1;
-        color: var(--slate);
+        color: var(--ink);
         margin-bottom: 8px;
       }
       .stat-label {
         font-family: var(--sans);
         font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
         color: var(--gray-500);
+        font-weight: 600;
       }
       .stat-delta {
         font-family: var(--mono);
@@ -148,7 +148,7 @@
         margin-top: 6px;
       }
       .stat-delta.up {
-        color: var(--olive);
+        color: var(--good);
       }
       .stat-delta.flat {
         color: var(--gray-500);
@@ -173,11 +173,11 @@
         top: 8px;
         width: 7px;
         height: 7px;
-        border-radius: 2px;
-        background: var(--clay);
+        border-radius: 0;
+        background: var(--accent);
       }
       .highlights li strong {
-        color: var(--slate);
+        color: var(--ink);
         font-weight: 600;
       }
 
@@ -186,18 +186,16 @@
         width: 100%;
         border-collapse: separate;
         border-spacing: 0;
-        background: var(--white);
+        background: var(--surface);
         border: var(--border);
-        border-radius: var(--radius-panel);
+        border-radius: 0;
         overflow: hidden;
       }
       table.shipped thead th {
         text-align: left;
         font-family: var(--sans);
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
         color: var(--gray-500);
         background: var(--gray-100);
         padding: 12px 16px;
@@ -213,17 +211,17 @@
         border-bottom: none;
       }
       table.shipped tbody tr:hover {
-        background: var(--ivory);
+        background: var(--page);
       }
       .pr-link {
         font-family: var(--mono);
         font-size: 13px;
-        color: var(--clay);
+        color: var(--accent);
         text-decoration: none;
         border-bottom: 1px dotted transparent;
       }
       .pr-link:hover {
-        border-bottom-color: var(--clay);
+        border-bottom-color: var(--accent);
       }
       .author {
         color: var(--gray-700);
@@ -243,20 +241,20 @@
         flex-shrink: 0;
       }
       .risk-dot.low {
-        background: var(--olive);
+        background: var(--good);
       }
       .risk-dot.med {
-        background: var(--clay);
+        background: var(--accent);
       }
       .risk-dot.high {
-        background: var(--rust);
+        background: var(--bad);
       }
 
       /* ---------- Velocity chart ---------- */
       .chart-panel {
-        background: var(--white);
+        background: var(--surface);
         border: var(--border);
-        border-radius: var(--radius-panel);
+        border-radius: 0;
         padding: 24px 28px 18px;
       }
       .chart-panel svg {
@@ -272,8 +270,8 @@
 
       /* ---------- Carryover ---------- */
       .carryover {
-        background: var(--oat);
-        border-radius: var(--radius-panel);
+        background: var(--fill);
+        border-radius: 0;
         padding: 20px 22px;
       }
       .carry-item {
@@ -283,18 +281,17 @@
         padding: 8px 0;
       }
       .carry-item + .carry-item {
-        border-top: 1px solid rgba(20, 20, 19, 0.08);
+        border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
       }
       .carry-tag {
-        font-family: var(--mono);
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
+        font-family: var(--sans);
+        font-size: 12px;
         color: var(--gray-700);
-        background: var(--ivory);
-        border-radius: 4px;
+        background: var(--page);
+        border-radius: 0;
         padding: 3px 7px;
         flex-shrink: 0;
+        font-weight: 600;
       }
       .carry-body {
         font-size: 14px;
@@ -314,303 +311,13 @@
         font-size: 12px;
         color: var(--gray-500);
       }
-    </style>
-    <style data-docscn-template-theme>
-      :root {
-        --docscn-template-bg: #f8efe7;
-        --docscn-template-surface: #fffaf6;
-        --docscn-template-surface-strong: #ffffff;
-        --docscn-template-ink: #181927;
-        --docscn-template-muted: #706977;
-        --docscn-template-border: #decfc2;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #b94719;
-        --docscn-template-accent-soft: rgba(185, 71, 25, 0.12);
-        --docscn-template-accent-strong: #8f3415;
-        --docscn-template-accent-fg: #fff7ef;
-        --docscn-template-shadow: 0 24px 70px rgba(84, 45, 24, 0.12);
-        --docscn-template-radius: 28px;
-        --docscn-template-radius-sm: 14px;
 
-        --bg: var(--docscn-template-bg);
-        --fg: var(--docscn-template-ink);
-        --ink: var(--docscn-template-ink);
-        --slate: var(--docscn-template-ink);
-        --ivory: var(--docscn-template-bg);
-        --paper: var(--docscn-template-surface);
-        --white: var(--docscn-template-surface-strong);
-        --card: var(--docscn-template-surface);
-        --card-bg: linear-gradient(
-          135deg,
-          var(--docscn-template-surface-strong),
-          var(--docscn-template-surface)
-        );
-        --card-border: var(--docscn-template-border);
-        --event-border: var(--docscn-template-border);
-        --line: var(--docscn-template-border);
-        --border: var(--docscn-template-border);
-        --oat: var(--docscn-template-border);
-        --muted: var(--docscn-template-muted);
-        --gray-150: #f3e9df;
-        --gray-200: #eadccd;
-        --gray-300: var(--docscn-template-border);
-        --gray-500: var(--docscn-template-muted);
-        --gray-700: #4f4750;
-        --g100: #f3e9df;
-        --g200: #eadccd;
-        --g300: var(--docscn-template-border);
-        --g500: var(--docscn-template-muted);
-        --g700: #4f4750;
-        --accent: var(--docscn-template-accent);
-        --accent-fg: var(--docscn-template-accent-fg);
-        --clay: var(--docscn-template-accent);
-        --clay-d: var(--docscn-template-accent-strong);
-        --rust: var(--docscn-template-accent-strong);
-        --olive: #8a6f3d;
-        --good: #1f7a62;
-        --warn: #bd7a1f;
-        --sev-border: #d95f37;
-        --sev-fg: var(--docscn-template-accent-strong);
-        --pre-bg: #f4e9df;
-        --code: #f4e9df;
-        --code-bg: #f4e9df;
+      /* docscn sets one of these classes to match the app's theme. */
+      html.light {
+        color-scheme: light;
       }
-
-      @media (prefers-color-scheme: dark) {
-        :root:not(.light):not(.dark) {
-          --docscn-template-bg: #151722;
-          --docscn-template-surface: #1d202d;
-          --docscn-template-surface-strong: #232636;
-          --docscn-template-ink: #f7efe8;
-          --docscn-template-muted: #b9afb7;
-          --docscn-template-border: #38313a;
-          --docscn-template-grid: transparent;
-          --docscn-template-accent: #f08e55;
-          --docscn-template-accent-soft: rgba(240, 142, 85, 0.16);
-          --docscn-template-accent-strong: #ffb083;
-          --docscn-template-accent-fg: #20140f;
-          --docscn-template-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-          --gray-150: #202330;
-          --gray-200: #282a38;
-          --gray-700: #d9d0d3;
-          --g100: #202330;
-          --g200: #282a38;
-          --g700: #d9d0d3;
-          --pre-bg: #171a24;
-          --code: #171a24;
-          --code-bg: #171a24;
-        }
-      }
-
-      html.dark,
-      html[data-docscn-theme='dark'] {
-        --docscn-template-bg: #151722;
-        --docscn-template-surface: #1d202d;
-        --docscn-template-surface-strong: #232636;
-        --docscn-template-ink: #f7efe8;
-        --docscn-template-muted: #b9afb7;
-        --docscn-template-border: #38313a;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #f08e55;
-        --docscn-template-accent-soft: rgba(240, 142, 85, 0.16);
-        --docscn-template-accent-strong: #ffb083;
-        --docscn-template-accent-fg: #20140f;
-        --docscn-template-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-        --gray-150: #202330;
-        --gray-200: #282a38;
-        --gray-700: #d9d0d3;
-        --g100: #202330;
-        --g200: #282a38;
-        --g700: #d9d0d3;
-        --pre-bg: #171a24;
-        --code: #171a24;
-        --code-bg: #171a24;
-      }
-
-      html.light,
-      html[data-docscn-theme='light'] {
-        --docscn-template-bg: #f8efe7;
-        --docscn-template-surface: #fffaf6;
-        --docscn-template-surface-strong: #ffffff;
-        --docscn-template-ink: #181927;
-        --docscn-template-muted: #706977;
-        --docscn-template-border: #decfc2;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #b94719;
-        --docscn-template-accent-soft: rgba(185, 71, 25, 0.12);
-        --docscn-template-accent-strong: #8f3415;
-        --docscn-template-accent-fg: #fff7ef;
-        --docscn-template-shadow: 0 24px 70px rgba(84, 45, 24, 0.12);
-        --gray-150: #f3e9df;
-        --gray-200: #eadccd;
-        --gray-700: #4f4750;
-        --g100: #f3e9df;
-        --g200: #eadccd;
-        --g700: #4f4750;
-        --pre-bg: #f4e9df;
-        --code: #f4e9df;
-        --code-bg: #f4e9df;
-      }
-
-      html {
-        background: var(--docscn-template-bg) !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      body {
-        background:
-          radial-gradient(
-            circle at 86% 12%,
-            var(--docscn-template-accent-soft),
-            transparent 28rem
-          ),
-          linear-gradient(var(--docscn-template-grid) 1px, transparent 1px),
-          linear-gradient(
-            90deg,
-            var(--docscn-template-grid) 1px,
-            transparent 1px
-          ),
-          var(--docscn-template-bg) !important;
-        background-size:
-          auto,
-          36px 36px,
-          36px 36px,
-          auto !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      h1,
-      h2,
-      h3,
-      h4,
-      .title,
-      .headline {
-        color: var(--docscn-template-ink) !important;
-      }
-
-      .eyebrow,
-      .kicker,
-      .label,
-      .tag,
-      .pill,
-      .badge,
-      .chip,
-      .meta,
-      .number,
-      .index {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 30%,
-          var(--docscn-template-border)
-        ) !important;
-        color: var(--docscn-template-accent) !important;
-      }
-
-      a {
-        color: var(--docscn-template-accent) !important;
-      }
-
-      article,
-      section,
-      .card,
-      .panel,
-      .tile,
-      .lane,
-      .column,
-      .module,
-      .node,
-      .box,
-      .callout,
-      .prompt-box,
-      .summary,
-      .preview,
-      .surface,
-      .token,
-      .variant,
-      .report,
-      .slide,
-      .board,
-      .toolbar,
-      .component,
-      .swatch,
-      .flow-node,
-      .step {
-        border-color: var(--docscn-template-border) !important;
-        box-shadow: var(--docscn-template-shadow);
-      }
-
-      .card,
-      .panel,
-      .tile,
-      .node,
-      .box,
-      .callout,
-      .prompt-box,
-      .summary,
-      .preview,
-      .surface,
-      .lane,
-      .slide {
-        background: color-mix(
-          in oklab,
-          var(--docscn-template-surface) 92%,
-          transparent
-        ) !important;
-      }
-
-      pre,
-      .code-block,
-      .terminal,
-      .snippet {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 18%,
-          #101119
-        ) !important;
-        background: #151620 !important;
-        color: #fff7ef !important;
-      }
-
-      pre code,
-      .code-block code,
-      .terminal code,
-      .snippet code {
-        background: transparent !important;
-        color: inherit !important;
-      }
-
-      code:not(pre code),
-      textarea,
-      input,
-      select {
-        border-color: var(--docscn-template-border) !important;
-        background: var(--pre-bg) !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      button,
-      .button,
-      [role='button'] {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 42%,
-          var(--docscn-template-border)
-        ) !important;
-        border-radius: var(--docscn-template-radius-sm);
-      }
-
-      button:not(.ghost),
-      .button:not(.ghost) {
-        background: var(--docscn-template-accent) !important;
-        color: var(--docscn-template-accent-fg) !important;
-      }
-
-      ::selection {
-        background: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 28%,
-          transparent
-        );
+      html.dark {
+        color-scheme: dark;
       }
     </style>
   </head>
@@ -772,7 +479,7 @@
               y1="20"
               x2="620"
               y2="20"
-              stroke="#F0EEE6"
+              stroke="var(--gray-100)"
               stroke-width="1"
             />
             <line
@@ -780,7 +487,7 @@
               y1="60"
               x2="620"
               y2="60"
-              stroke="#F0EEE6"
+              stroke="var(--gray-100)"
               stroke-width="1"
             />
             <line
@@ -788,7 +495,7 @@
               y1="100"
               x2="620"
               y2="100"
-              stroke="#F0EEE6"
+              stroke="var(--gray-100)"
               stroke-width="1"
             />
             <line
@@ -796,7 +503,7 @@
               y1="140"
               x2="620"
               y2="140"
-              stroke="#D1CFC5"
+              stroke="var(--gray-300)"
               stroke-width="1.5"
             />
 
@@ -807,7 +514,7 @@
               text-anchor="end"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               0
             </text>
@@ -817,7 +524,7 @@
               text-anchor="end"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               1
             </text>
@@ -827,7 +534,7 @@
               text-anchor="end"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               2
             </text>
@@ -837,7 +544,7 @@
               text-anchor="end"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               3
             </text>
@@ -845,47 +552,19 @@
             <!-- bars: 7 days, values 2,3,1,4,2,1,1 (sum 14)
                baseline y=140, unit=40px, bar width=56, gap=24, start x=64 -->
             <!-- Mon: 2 -->
-            <rect x="64" y="60" width="56" height="80" rx="6" fill="#E3DACC" />
+            <rect x="64" y="60" width="56" height="80" fill="var(--fill)" />
             <!-- Tue: 3 -->
-            <rect
-              x="144"
-              y="20"
-              width="56"
-              height="120"
-              rx="6"
-              fill="#E3DACC"
-            />
+            <rect x="144" y="20" width="56" height="120" fill="var(--fill)" />
             <!-- Wed: 1 -->
-            <rect
-              x="224"
-              y="100"
-              width="56"
-              height="40"
-              rx="6"
-              fill="#E3DACC"
-            />
+            <rect x="224" y="100" width="56" height="40" fill="var(--fill)" />
             <!-- Thu: 4 (peak) -->
-            <rect x="304" y="0" width="56" height="140" rx="6" fill="#D97757" />
+            <rect x="304" y="0" width="56" height="140" fill="var(--accent)" />
             <!-- Fri: 2 -->
-            <rect x="384" y="60" width="56" height="80" rx="6" fill="#E3DACC" />
+            <rect x="384" y="60" width="56" height="80" fill="var(--fill)" />
             <!-- Sat: 1 -->
-            <rect
-              x="464"
-              y="100"
-              width="56"
-              height="40"
-              rx="6"
-              fill="#E3DACC"
-            />
+            <rect x="464" y="100" width="56" height="40" fill="var(--fill)" />
             <!-- Sun: 1 -->
-            <rect
-              x="544"
-              y="100"
-              width="56"
-              height="40"
-              rx="6"
-              fill="#E3DACC"
-            />
+            <rect x="544" y="100" width="56" height="40" fill="var(--fill)" />
 
             <!-- value labels -->
             <text
@@ -894,7 +573,7 @@
               text-anchor="middle"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               2
             </text>
@@ -904,7 +583,7 @@
               text-anchor="middle"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               3
             </text>
@@ -914,7 +593,7 @@
               text-anchor="middle"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               1
             </text>
@@ -924,8 +603,10 @@
               text-anchor="middle"
               font-family="system-ui"
               font-size="11"
-              fill="#3D3D3A"
+              fill="var(--gray-700)"
               font-weight="600"
+              fill="var(--surface)"
+              style="fill: var(--surface)"
             >
               4
             </text>
@@ -935,7 +616,7 @@
               text-anchor="middle"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               2
             </text>
@@ -945,7 +626,7 @@
               text-anchor="middle"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               1
             </text>
@@ -955,7 +636,7 @@
               text-anchor="middle"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               1
             </text>
@@ -967,7 +648,7 @@
               text-anchor="middle"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               Mon
             </text>
@@ -977,7 +658,7 @@
               text-anchor="middle"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               Tue
             </text>
@@ -987,7 +668,7 @@
               text-anchor="middle"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               Wed
             </text>
@@ -997,7 +678,7 @@
               text-anchor="middle"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               Thu
             </text>
@@ -1007,7 +688,7 @@
               text-anchor="middle"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               Fri
             </text>
@@ -1017,7 +698,7 @@
               text-anchor="middle"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               Sat
             </text>
@@ -1027,7 +708,7 @@
               text-anchor="middle"
               font-family="system-ui"
               font-size="11"
-              fill="#87867F"
+              fill="var(--gray-500)"
             >
               Sun
             </text>

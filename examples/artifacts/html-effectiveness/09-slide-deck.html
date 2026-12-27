@@ -1,4 +1,5 @@
 <!-- Copyright 2026 Anthropic PBC · SPDX-License-Identifier: Apache-2.0 -->
+<!-- Restyled for docscn. -->
 <!doctype html>
 <html lang="en">
   <head>
@@ -10,18 +11,19 @@
      Design tokens
      ------------------------------------------------------------------ */
       :root {
-        --ivory: #faf9f5;
-        --slate: #141413;
-        --clay: #d97757;
-        --oat: #e3dacc;
-        --olive: #788c5d;
-        --gray-150: #f0eee6;
-        --gray-300: #d1cfc5;
-        --gray-500: #87867f;
-        --gray-700: #3d3d3a;
+        color-scheme: light dark;
 
-        --serif: ui-serif, Georgia, 'Times New Roman', serif;
-        --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        --page: light-dark(#ffffff, #161615);
+        --ink: light-dark(#141414, #f4f4f0);
+        --accent: light-dark(#d3341f, #ff7a66);
+        --good: light-dark(#1f7a4d, #5cc08d);
+        --gray-100: light-dark(#f1f1ef, #262624);
+        --gray-300: light-dark(#d4d4d0, #41413d);
+        --gray-500: light-dark(#62625e, #a3a39d);
+        --gray-700: light-dark(#3a3a38, #d0d0ca);
+        --code-panel: #232321;
+        --sans:
+          'Schibsted Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif;
         --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
       }
 
@@ -37,8 +39,8 @@
 
       body {
         font-family: var(--sans);
-        background: var(--ivory);
-        color: var(--slate);
+        background: var(--page);
+        color: var(--ink);
         -webkit-font-smoothing: antialiased;
         scroll-snap-type: y mandatory;
         overflow-x: hidden;
@@ -64,40 +66,45 @@
       }
 
       .slide.invert {
-        background: var(--slate);
-        color: var(--ivory);
+        color-scheme: dark;
+        --page: #f4f4f0;
+        --fill: #dededb;
+        --gray-100: #e6e6e2;
+        --gray-300: #c9c9c4;
+        --gray-700: #4a4a46;
+        background: var(--code-panel);
+        color: var(--page);
       }
 
       /* ------------------------------------------------------------------
      Typography
      ------------------------------------------------------------------ */
       .eyebrow {
-        font-family: var(--mono);
+        font-family: var(--sans);
         font-size: 12px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
         color: var(--gray-500);
         margin-bottom: 28px;
+        font-weight: 600;
       }
       .invert .eyebrow {
         color: var(--gray-300);
       }
 
       h1 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: clamp(40px, 6vw, 64px);
         line-height: 1.08;
-        letter-spacing: -0.01em;
+        letter-spacing: -0.025em;
         margin-bottom: 20px;
       }
 
       h2 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: clamp(30px, 4vw, 42px);
         line-height: 1.15;
-        letter-spacing: -0.005em;
+        letter-spacing: -0.025em;
         margin-bottom: 44px;
       }
 
@@ -145,11 +152,11 @@
 
       .ship-item {
         display: grid;
-        grid-template-columns: 14px 1fr auto;
+        grid-template-columns: 14px minmax(0, 1fr) auto;
         column-gap: 20px;
         align-items: baseline;
         padding-bottom: 24px;
-        border-bottom: 1px solid var(--gray-150);
+        border-bottom: 1px solid var(--gray-100);
       }
       .ship-item:last-child {
         border-bottom: none;
@@ -159,13 +166,13 @@
         width: 9px;
         height: 9px;
         border-radius: 50%;
-        background: var(--olive);
+        background: var(--good);
         margin-top: 8px;
         align-self: start;
       }
 
       .ship-title {
-        font-family: var(--serif);
+        font-family: var(--sans);
         font-size: 20px;
         font-weight: 500;
         margin-bottom: 6px;
@@ -203,7 +210,7 @@
       }
 
       .prog-title {
-        font-family: var(--serif);
+        font-family: var(--sans);
         font-size: 20px;
         font-weight: 500;
       }
@@ -217,16 +224,16 @@
       .prog-track {
         width: 100%;
         height: 5px;
-        background: var(--gray-150);
-        border-radius: 3px;
+        background: var(--gray-100);
+        border-radius: 0;
         overflow: hidden;
         margin-bottom: 10px;
       }
 
       .prog-fill {
         height: 100%;
-        background: var(--clay);
-        border-radius: 3px;
+        background: var(--accent);
+        border-radius: 0;
       }
 
       .prog-note {
@@ -240,26 +247,25 @@
      ------------------------------------------------------------------ */
       .metrics {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 56px;
         margin-bottom: 48px;
       }
 
       .metric-label {
-        font-family: var(--mono);
-        font-size: 11px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        font-family: var(--sans);
+        font-size: 12px;
         color: var(--gray-500);
         margin-bottom: 14px;
+        font-weight: 600;
       }
 
       .metric-value {
-        font-family: var(--serif);
+        font-family: var(--sans);
         font-size: 52px;
-        font-weight: 500;
+        font-weight: 700;
         line-height: 1;
-        letter-spacing: -0.01em;
+        letter-spacing: -0.025em;
       }
 
       .metric-delta {
@@ -268,10 +274,10 @@
         margin-top: 12px;
       }
       .metric-delta.down {
-        color: var(--olive);
+        color: var(--good);
       }
       .metric-delta.up {
-        color: var(--clay);
+        color: var(--accent);
       }
 
       .sparkline-wrap {
@@ -289,14 +295,14 @@
      Slide 5 — decision (inverted)
      ------------------------------------------------------------------ */
       .decision-card {
-        border: 1.5px solid var(--clay);
-        border-radius: 14px;
+        border: 1.5px solid var(--accent);
+        border-radius: 0;
         padding: 36px 38px;
-        background: rgba(217, 119, 87, 0.06);
+        background: color-mix(in srgb, var(--accent) 6%, transparent);
       }
 
       .decision-q {
-        font-family: var(--serif);
+        font-family: var(--sans);
         font-size: 24px;
         line-height: 1.4;
         margin-bottom: 12px;
@@ -319,14 +325,14 @@
         font-family: var(--mono);
         font-size: 12px;
         padding: 10px 18px;
-        border-radius: 999px;
+        border-radius: 0;
         border: 1px solid var(--gray-700);
-        color: var(--ivory);
+        color: var(--page);
         background: transparent;
       }
       .chip.lean {
-        border-color: var(--clay);
-        color: var(--clay);
+        border-color: var(--accent);
+        color: var(--accent);
       }
 
       /* ------------------------------------------------------------------
@@ -340,7 +346,7 @@
       }
 
       .next-list li {
-        font-family: var(--serif);
+        font-family: var(--sans);
         font-size: 21px;
         line-height: 1.45;
         padding-left: 36px;
@@ -354,7 +360,7 @@
         top: 0.55em;
         width: 18px;
         height: 1.5px;
-        background: var(--clay);
+        background: var(--accent);
       }
 
       .footnote {
@@ -380,314 +386,24 @@
 
       @media (max-width: 640px) {
         .metrics {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
           gap: 36px;
         }
         .ship-item {
-          grid-template-columns: 14px 1fr;
+          grid-template-columns: 14px minmax(0, 1fr);
         }
         .ship-ref {
           grid-column: 2;
           padding-top: 8px;
         }
       }
-    </style>
-    <style data-docscn-template-theme>
-      :root {
-        --docscn-template-bg: #f8efe7;
-        --docscn-template-surface: #fffaf6;
-        --docscn-template-surface-strong: #ffffff;
-        --docscn-template-ink: #181927;
-        --docscn-template-muted: #706977;
-        --docscn-template-border: #decfc2;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #b94719;
-        --docscn-template-accent-soft: rgba(185, 71, 25, 0.12);
-        --docscn-template-accent-strong: #8f3415;
-        --docscn-template-accent-fg: #fff7ef;
-        --docscn-template-shadow: 0 24px 70px rgba(84, 45, 24, 0.12);
-        --docscn-template-radius: 28px;
-        --docscn-template-radius-sm: 14px;
 
-        --bg: var(--docscn-template-bg);
-        --fg: var(--docscn-template-ink);
-        --ink: var(--docscn-template-ink);
-        --slate: var(--docscn-template-ink);
-        --ivory: var(--docscn-template-bg);
-        --paper: var(--docscn-template-surface);
-        --white: var(--docscn-template-surface-strong);
-        --card: var(--docscn-template-surface);
-        --card-bg: linear-gradient(
-          135deg,
-          var(--docscn-template-surface-strong),
-          var(--docscn-template-surface)
-        );
-        --card-border: var(--docscn-template-border);
-        --event-border: var(--docscn-template-border);
-        --line: var(--docscn-template-border);
-        --border: var(--docscn-template-border);
-        --oat: var(--docscn-template-border);
-        --muted: var(--docscn-template-muted);
-        --gray-150: #f3e9df;
-        --gray-200: #eadccd;
-        --gray-300: var(--docscn-template-border);
-        --gray-500: var(--docscn-template-muted);
-        --gray-700: #4f4750;
-        --g100: #f3e9df;
-        --g200: #eadccd;
-        --g300: var(--docscn-template-border);
-        --g500: var(--docscn-template-muted);
-        --g700: #4f4750;
-        --accent: var(--docscn-template-accent);
-        --accent-fg: var(--docscn-template-accent-fg);
-        --clay: var(--docscn-template-accent);
-        --clay-d: var(--docscn-template-accent-strong);
-        --rust: var(--docscn-template-accent-strong);
-        --olive: #8a6f3d;
-        --good: #1f7a62;
-        --warn: #bd7a1f;
-        --sev-border: #d95f37;
-        --sev-fg: var(--docscn-template-accent-strong);
-        --pre-bg: #f4e9df;
-        --code: #f4e9df;
-        --code-bg: #f4e9df;
+      /* docscn sets one of these classes to match the app's theme. */
+      html.light {
+        color-scheme: light;
       }
-
-      @media (prefers-color-scheme: dark) {
-        :root:not(.light):not(.dark) {
-          --docscn-template-bg: #151722;
-          --docscn-template-surface: #1d202d;
-          --docscn-template-surface-strong: #232636;
-          --docscn-template-ink: #f7efe8;
-          --docscn-template-muted: #b9afb7;
-          --docscn-template-border: #38313a;
-          --docscn-template-grid: transparent;
-          --docscn-template-accent: #f08e55;
-          --docscn-template-accent-soft: rgba(240, 142, 85, 0.16);
-          --docscn-template-accent-strong: #ffb083;
-          --docscn-template-accent-fg: #20140f;
-          --docscn-template-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-          --gray-150: #202330;
-          --gray-200: #282a38;
-          --gray-700: #d9d0d3;
-          --g100: #202330;
-          --g200: #282a38;
-          --g700: #d9d0d3;
-          --pre-bg: #171a24;
-          --code: #171a24;
-          --code-bg: #171a24;
-        }
-      }
-
-      html.dark,
-      html[data-docscn-theme='dark'] {
-        --docscn-template-bg: #151722;
-        --docscn-template-surface: #1d202d;
-        --docscn-template-surface-strong: #232636;
-        --docscn-template-ink: #f7efe8;
-        --docscn-template-muted: #b9afb7;
-        --docscn-template-border: #38313a;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #f08e55;
-        --docscn-template-accent-soft: rgba(240, 142, 85, 0.16);
-        --docscn-template-accent-strong: #ffb083;
-        --docscn-template-accent-fg: #20140f;
-        --docscn-template-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-        --gray-150: #202330;
-        --gray-200: #282a38;
-        --gray-700: #d9d0d3;
-        --g100: #202330;
-        --g200: #282a38;
-        --g700: #d9d0d3;
-        --pre-bg: #171a24;
-        --code: #171a24;
-        --code-bg: #171a24;
-      }
-
-      html.light,
-      html[data-docscn-theme='light'] {
-        --docscn-template-bg: #f8efe7;
-        --docscn-template-surface: #fffaf6;
-        --docscn-template-surface-strong: #ffffff;
-        --docscn-template-ink: #181927;
-        --docscn-template-muted: #706977;
-        --docscn-template-border: #decfc2;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #b94719;
-        --docscn-template-accent-soft: rgba(185, 71, 25, 0.12);
-        --docscn-template-accent-strong: #8f3415;
-        --docscn-template-accent-fg: #fff7ef;
-        --docscn-template-shadow: 0 24px 70px rgba(84, 45, 24, 0.12);
-        --gray-150: #f3e9df;
-        --gray-200: #eadccd;
-        --gray-700: #4f4750;
-        --g100: #f3e9df;
-        --g200: #eadccd;
-        --g700: #4f4750;
-        --pre-bg: #f4e9df;
-        --code: #f4e9df;
-        --code-bg: #f4e9df;
-      }
-
-      html {
-        background: var(--docscn-template-bg) !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      body {
-        background:
-          radial-gradient(
-            circle at 86% 12%,
-            var(--docscn-template-accent-soft),
-            transparent 28rem
-          ),
-          linear-gradient(var(--docscn-template-grid) 1px, transparent 1px),
-          linear-gradient(
-            90deg,
-            var(--docscn-template-grid) 1px,
-            transparent 1px
-          ),
-          var(--docscn-template-bg) !important;
-        background-size:
-          auto,
-          36px 36px,
-          36px 36px,
-          auto !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      h1,
-      h2,
-      h3,
-      h4,
-      .title,
-      .headline {
-        color: var(--docscn-template-ink) !important;
-      }
-
-      .eyebrow,
-      .kicker,
-      .label,
-      .tag,
-      .pill,
-      .badge,
-      .chip,
-      .meta,
-      .number,
-      .index {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 30%,
-          var(--docscn-template-border)
-        ) !important;
-        color: var(--docscn-template-accent) !important;
-      }
-
-      a {
-        color: var(--docscn-template-accent) !important;
-      }
-
-      article,
-      section,
-      .card,
-      .panel,
-      .tile,
-      .lane,
-      .column,
-      .module,
-      .node,
-      .box,
-      .callout,
-      .prompt-box,
-      .summary,
-      .preview,
-      .surface,
-      .token,
-      .variant,
-      .report,
-      .slide,
-      .board,
-      .toolbar,
-      .component,
-      .swatch,
-      .flow-node,
-      .step {
-        border-color: var(--docscn-template-border) !important;
-        box-shadow: var(--docscn-template-shadow);
-      }
-
-      .card,
-      .panel,
-      .tile,
-      .node,
-      .box,
-      .callout,
-      .prompt-box,
-      .summary,
-      .preview,
-      .surface,
-      .lane,
-      .slide {
-        background: color-mix(
-          in oklab,
-          var(--docscn-template-surface) 92%,
-          transparent
-        ) !important;
-      }
-
-      pre,
-      .code-block,
-      .terminal,
-      .snippet {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 18%,
-          #101119
-        ) !important;
-        background: #151620 !important;
-        color: #fff7ef !important;
-      }
-
-      pre code,
-      .code-block code,
-      .terminal code,
-      .snippet code {
-        background: transparent !important;
-        color: inherit !important;
-      }
-
-      code:not(pre code),
-      textarea,
-      input,
-      select {
-        border-color: var(--docscn-template-border) !important;
-        background: var(--pre-bg) !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      button,
-      .button,
-      [role='button'] {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 42%,
-          var(--docscn-template-border)
-        ) !important;
-        border-radius: var(--docscn-template-radius-sm);
-      }
-
-      button:not(.ghost),
-      .button:not(.ghost) {
-        background: var(--docscn-template-accent) !important;
-        color: var(--docscn-template-accent-fg) !important;
-      }
-
-      ::selection {
-        background: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 28%,
-          transparent
-        );
+      html.dark {
+        color-scheme: dark;
       }
     </style>
   </head>
@@ -709,16 +425,16 @@
             cy="28"
             r="22"
             fill="none"
-            stroke="#D1CFC5"
+            stroke="var(--gray-300)"
             stroke-width="1.5"
           />
           <path
             d="M16 28 H40 M28 16 V40"
-            stroke="#D97757"
+            stroke="var(--accent)"
             stroke-width="1.5"
             stroke-linecap="round"
           />
-          <circle cx="28" cy="28" r="3" fill="#141413" />
+          <circle cx="28" cy="28" r="3" fill="var(--ink)" />
         </svg>
         <h1>Platform Eng<br />— Week of Mar 10</h1>
         <p class="subtitle">
@@ -852,18 +568,18 @@
             <polyline
               points="0,22 110,30 220,18 330,34 440,26 550,40 660,24 780,12"
               fill="none"
-              stroke="#788C5D"
+              stroke="var(--good)"
               stroke-width="2"
               stroke-linejoin="round"
               stroke-linecap="round"
             />
-            <circle cx="780" cy="12" r="3.5" fill="#788C5D" />
+            <circle cx="780" cy="12" r="3.5" fill="var(--good)" />
             <line
               x1="0"
               y1="63"
               x2="780"
               y2="63"
-              stroke="#D1CFC5"
+              stroke="var(--gray-300)"
               stroke-width="1"
             />
           </svg>

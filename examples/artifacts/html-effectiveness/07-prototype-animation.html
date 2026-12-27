@@ -1,4 +1,5 @@
 <!-- Copyright 2026 Anthropic PBC · SPDX-License-Identifier: Apache-2.0 -->
+<!-- Restyled for docscn. -->
 <!doctype html>
 <html lang="en">
   <head>
@@ -7,20 +8,23 @@
     <title>Acme — Task completed micro-interaction</title>
     <style>
       :root {
-        --ivory: #faf9f5;
-        --slate: #141413;
-        --clay: #d97757;
-        --oat: #e3dacc;
-        --olive: #788c5d;
-        --gray-50: #f0eee6;
-        --gray-200: #d1cfc5;
-        --gray-500: #87867f;
-        --gray-800: #3d3d3a;
-        --white: #ffffff;
-        --serif: ui-serif, Georgia, 'Times New Roman', serif;
-        --sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        color-scheme: light dark;
+
+        --page: light-dark(#ffffff, #161615);
+        --surface: light-dark(#ffffff, #1f1f1d);
+        --ink: light-dark(#141414, #f4f4f0);
+        --accent: light-dark(#d3341f, #ff7a66);
+        --good: light-dark(#1f7a4d, #5cc08d);
+        --fill: light-dark(#dededb, #3a3a37);
+        --gray-100: light-dark(#f1f1ef, #262624);
+        --gray-300: light-dark(#d4d4d0, #41413d);
+        --gray-500: light-dark(#62625e, #a3a39d);
+        --gray-700: light-dark(#3a3a38, #d0d0ca);
+        --code-panel: #232321;
+        --sans:
+          'Schibsted Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif;
         --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-        /* swapped at runtime by the easing panel */
+
         --ease: cubic-bezier(0.34, 1.56, 0.64, 1);
       }
       * {
@@ -29,8 +33,8 @@
       html,
       body {
         margin: 0;
-        background: var(--ivory);
-        color: var(--slate);
+        background: var(--page);
+        color: var(--ink);
         font-family: var(--sans);
         font-size: 14px;
         line-height: 1.5;
@@ -44,17 +48,16 @@
         margin-bottom: 28px;
       }
       .eyebrow {
-        font-family: var(--mono);
-        font-size: 11px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        font-family: var(--sans);
+        font-size: 12px;
         color: var(--gray-500);
+        font-weight: 600;
       }
       h1 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: 30px;
-        letter-spacing: -0.01em;
+        letter-spacing: -0.025em;
         margin: 6px 0 4px;
       }
       .sub {
@@ -65,14 +68,14 @@
       /* ---------- layout ---------- */
       .bench {
         display: grid;
-        grid-template-columns: 1fr 240px;
+        grid-template-columns: minmax(0, 1fr) 240px;
         gap: 24px;
         align-items: start;
       }
       .stage {
-        background: var(--white);
-        border: 1.5px solid var(--gray-200);
-        border-radius: 12px;
+        background: var(--surface);
+        border: 1.5px solid var(--gray-300);
+        border-radius: 0;
         height: 360px;
         display: flex;
         align-items: center;
@@ -96,9 +99,9 @@
         align-items: center;
         gap: 14px;
         padding: 14px 18px;
-        border: 1.5px solid var(--gray-200);
-        border-radius: 8px;
-        background: var(--white);
+        border: 1.5px solid var(--gray-300);
+        border-radius: 0;
+        background: var(--surface);
         width: 360px;
         max-height: 64px;
         position: relative;
@@ -120,7 +123,7 @@
         height: 24px;
         border-radius: 50%;
         border: 1.5px solid var(--gray-500);
-        background: var(--white);
+        background: var(--surface);
         position: relative;
         transition:
           background 180ms var(--ease),
@@ -135,7 +138,7 @@
         height: 14px;
       }
       .check path {
-        stroke: var(--white);
+        stroke: var(--surface);
         stroke-width: 2.5;
         stroke-linecap: round;
         stroke-linejoin: round;
@@ -148,7 +151,7 @@
       .label {
         position: relative;
         font-size: 15px;
-        color: var(--slate);
+        color: var(--ink);
         transition: color 200ms var(--ease) 120ms;
       }
       .label::after {
@@ -167,10 +170,10 @@
         font-family: var(--mono);
         font-size: 11px;
         color: var(--gray-500);
-        background: var(--gray-50);
-        border: 1.5px solid var(--gray-200);
+        background: var(--gray-100);
+        border: 1.5px solid var(--gray-300);
         padding: 3px 8px;
-        border-radius: 8px;
+        border-radius: 0;
         transition: opacity 200ms var(--ease) 120ms;
       }
 
@@ -181,49 +184,49 @@
         top: 50%;
         width: 6px;
         height: 6px;
-        border-radius: 2px;
+        border-radius: 0;
         opacity: 0;
         pointer-events: none;
       }
       .confetti.c1 {
-        background: var(--clay);
+        background: var(--accent);
       }
       .confetti.c2 {
-        background: var(--olive);
+        background: var(--good);
       }
       .confetti.c3 {
-        background: var(--oat);
+        background: var(--fill);
       }
       .confetti.c4 {
-        background: var(--clay);
+        background: var(--accent);
       }
       .confetti.c5 {
-        background: var(--olive);
+        background: var(--good);
       }
       .confetti.c6 {
-        background: var(--gray-800);
+        background: var(--gray-700);
       }
 
       /* ---------- done state ---------- */
       .task.done .check {
-        background: var(--olive);
-        border-color: var(--olive);
+        background: var(--good);
+        border-color: var(--good);
         transform: scale(1.12);
         animation: settle 380ms var(--ease) forwards;
       }
       @keyframes settle {
         0% {
           transform: scale(0.8);
-          background: var(--clay);
-          border-color: var(--clay);
+          background: var(--accent);
+          border-color: var(--accent);
         }
         55% {
           transform: scale(1.18);
         }
         100% {
           transform: scale(1);
-          background: var(--olive);
-          border-color: var(--olive);
+          background: var(--good);
+          border-color: var(--good);
         }
       }
       .task.done .check path {
@@ -293,14 +296,14 @@
 
       /* ---------- easing panel ---------- */
       .panel {
-        background: var(--white);
-        border: 1.5px solid var(--gray-200);
-        border-radius: 12px;
+        background: var(--surface);
+        border: 1.5px solid var(--gray-300);
+        border-radius: 0;
         padding: 18px;
       }
       .panel h2 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: 16px;
         margin: 0 0 4px;
       }
@@ -313,22 +316,22 @@
         display: block;
         width: 100%;
         text-align: left;
-        background: var(--gray-50);
-        border: 1.5px solid var(--gray-200);
-        border-radius: 8px;
+        background: var(--gray-100);
+        border: 1.5px solid var(--gray-300);
+        border-radius: 0;
         padding: 10px 12px;
         margin-bottom: 8px;
         font-family: var(--sans);
         font-size: 13px;
-        color: var(--slate);
+        color: var(--ink);
         cursor: pointer;
       }
       .ease-btn:hover {
         border-color: var(--gray-500);
       }
       .ease-btn.active {
-        border-color: var(--clay);
-        background: #fbf1ec;
+        border-color: var(--ink);
+        background: var(--gray-100);
       }
       .ease-btn code {
         display: block;
@@ -341,22 +344,22 @@
       /* ---------- timeline ---------- */
       .timeline {
         margin-top: 28px;
-        background: var(--white);
-        border: 1.5px solid var(--gray-200);
-        border-radius: 12px;
+        background: var(--surface);
+        border: 1.5px solid var(--gray-300);
+        border-radius: 0;
         padding: 22px 22px 30px;
       }
       .timeline h2 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: 16px;
         margin: 0 0 18px;
       }
       .track {
         position: relative;
         height: 2px;
-        background: var(--gray-200);
-        margin: 20px 8px 0;
+        background: var(--gray-300);
+        margin: 44px 8px 0;
       }
       .key {
         position: absolute;
@@ -364,9 +367,9 @@
         width: 12px;
         height: 12px;
         border-radius: 50%;
-        background: var(--clay);
-        border: 1.5px solid var(--white);
-        box-shadow: 0 0 0 1.5px var(--clay);
+        background: var(--accent);
+        border: 1.5px solid var(--surface);
+        box-shadow: 0 0 0 1.5px var(--accent);
         transform: translateX(-50%);
       }
       .key span {
@@ -377,7 +380,7 @@
         white-space: nowrap;
         font-family: var(--mono);
         font-size: 10px;
-        color: var(--gray-800);
+        color: var(--gray-700);
       }
       .key em {
         position: absolute;
@@ -403,8 +406,8 @@
       }
       .k5 {
         left: 100%;
-        background: var(--olive);
-        box-shadow: 0 0 0 1.5px var(--olive);
+        background: var(--good);
+        box-shadow: 0 0 0 1.5px var(--good);
       }
 
       /* ---------- snippet ---------- */
@@ -412,15 +415,21 @@
         margin-top: 28px;
       }
       .snippet h2 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: 16px;
         margin: 0 0 10px;
       }
       pre {
-        background: var(--gray-800);
-        color: var(--gray-50);
-        border-radius: 12px;
+        color-scheme: dark;
+        --page: #f4f4f0;
+        --fill: #dededb;
+        --gray-100: #e6e6e2;
+        --gray-300: #c9c9c4;
+        --gray-700: #4a4a46;
+        background: var(--code-panel);
+        color: var(--gray-100);
+        border-radius: 0;
         padding: 18px 20px;
         font-family: var(--mono);
         font-size: 12px;
@@ -432,308 +441,39 @@
         color: var(--gray-500);
       }
       pre .k {
-        color: var(--clay);
+        color: var(--accent);
       }
       pre .v {
-        color: #b8c99d;
-      }
-    </style>
-    <style data-docscn-template-theme>
-      :root {
-        --docscn-template-bg: #f8efe7;
-        --docscn-template-surface: #fffaf6;
-        --docscn-template-surface-strong: #ffffff;
-        --docscn-template-ink: #181927;
-        --docscn-template-muted: #706977;
-        --docscn-template-border: #decfc2;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #b94719;
-        --docscn-template-accent-soft: rgba(185, 71, 25, 0.12);
-        --docscn-template-accent-strong: #8f3415;
-        --docscn-template-accent-fg: #fff7ef;
-        --docscn-template-shadow: 0 24px 70px rgba(84, 45, 24, 0.12);
-        --docscn-template-radius: 28px;
-        --docscn-template-radius-sm: 14px;
-
-        --bg: var(--docscn-template-bg);
-        --fg: var(--docscn-template-ink);
-        --ink: var(--docscn-template-ink);
-        --slate: var(--docscn-template-ink);
-        --ivory: var(--docscn-template-bg);
-        --paper: var(--docscn-template-surface);
-        --white: var(--docscn-template-surface-strong);
-        --card: var(--docscn-template-surface);
-        --card-bg: linear-gradient(
-          135deg,
-          var(--docscn-template-surface-strong),
-          var(--docscn-template-surface)
-        );
-        --card-border: var(--docscn-template-border);
-        --event-border: var(--docscn-template-border);
-        --line: var(--docscn-template-border);
-        --border: var(--docscn-template-border);
-        --oat: var(--docscn-template-border);
-        --muted: var(--docscn-template-muted);
-        --gray-150: #f3e9df;
-        --gray-200: #eadccd;
-        --gray-300: var(--docscn-template-border);
-        --gray-500: var(--docscn-template-muted);
-        --gray-700: #4f4750;
-        --g100: #f3e9df;
-        --g200: #eadccd;
-        --g300: var(--docscn-template-border);
-        --g500: var(--docscn-template-muted);
-        --g700: #4f4750;
-        --accent: var(--docscn-template-accent);
-        --accent-fg: var(--docscn-template-accent-fg);
-        --clay: var(--docscn-template-accent);
-        --clay-d: var(--docscn-template-accent-strong);
-        --rust: var(--docscn-template-accent-strong);
-        --olive: #8a6f3d;
-        --good: #1f7a62;
-        --warn: #bd7a1f;
-        --sev-border: #d95f37;
-        --sev-fg: var(--docscn-template-accent-strong);
-        --pre-bg: #f4e9df;
-        --code: #f4e9df;
-        --code-bg: #f4e9df;
+        color: #7fd0a3;
       }
 
-      @media (prefers-color-scheme: dark) {
-        :root:not(.light):not(.dark) {
-          --docscn-template-bg: #151722;
-          --docscn-template-surface: #1d202d;
-          --docscn-template-surface-strong: #232636;
-          --docscn-template-ink: #f7efe8;
-          --docscn-template-muted: #b9afb7;
-          --docscn-template-border: #38313a;
-          --docscn-template-grid: transparent;
-          --docscn-template-accent: #f08e55;
-          --docscn-template-accent-soft: rgba(240, 142, 85, 0.16);
-          --docscn-template-accent-strong: #ffb083;
-          --docscn-template-accent-fg: #20140f;
-          --docscn-template-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-          --gray-150: #202330;
-          --gray-200: #282a38;
-          --gray-700: #d9d0d3;
-          --g100: #202330;
-          --g200: #282a38;
-          --g700: #d9d0d3;
-          --pre-bg: #171a24;
-          --code: #171a24;
-          --code-bg: #171a24;
+      /* docscn sets one of these classes to match the app's theme. */
+      html.light {
+        color-scheme: light;
+      }
+      html.dark {
+        color-scheme: dark;
+      }
+
+      @media (max-width: 720px) {
+        .bench {
+          grid-template-columns: minmax(0, 1fr);
         }
-      }
-
-      html.dark,
-      html[data-docscn-theme='dark'] {
-        --docscn-template-bg: #151722;
-        --docscn-template-surface: #1d202d;
-        --docscn-template-surface-strong: #232636;
-        --docscn-template-ink: #f7efe8;
-        --docscn-template-muted: #b9afb7;
-        --docscn-template-border: #38313a;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #f08e55;
-        --docscn-template-accent-soft: rgba(240, 142, 85, 0.16);
-        --docscn-template-accent-strong: #ffb083;
-        --docscn-template-accent-fg: #20140f;
-        --docscn-template-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-        --gray-150: #202330;
-        --gray-200: #282a38;
-        --gray-700: #d9d0d3;
-        --g100: #202330;
-        --g200: #282a38;
-        --g700: #d9d0d3;
-        --pre-bg: #171a24;
-        --code: #171a24;
-        --code-bg: #171a24;
-      }
-
-      html.light,
-      html[data-docscn-theme='light'] {
-        --docscn-template-bg: #f8efe7;
-        --docscn-template-surface: #fffaf6;
-        --docscn-template-surface-strong: #ffffff;
-        --docscn-template-ink: #181927;
-        --docscn-template-muted: #706977;
-        --docscn-template-border: #decfc2;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #b94719;
-        --docscn-template-accent-soft: rgba(185, 71, 25, 0.12);
-        --docscn-template-accent-strong: #8f3415;
-        --docscn-template-accent-fg: #fff7ef;
-        --docscn-template-shadow: 0 24px 70px rgba(84, 45, 24, 0.12);
-        --gray-150: #f3e9df;
-        --gray-200: #eadccd;
-        --gray-700: #4f4750;
-        --g100: #f3e9df;
-        --g200: #eadccd;
-        --g700: #4f4750;
-        --pre-bg: #f4e9df;
-        --code: #f4e9df;
-        --code-bg: #f4e9df;
-      }
-
-      html {
-        background: var(--docscn-template-bg) !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      body {
-        background:
-          radial-gradient(
-            circle at 86% 12%,
-            var(--docscn-template-accent-soft),
-            transparent 28rem
-          ),
-          linear-gradient(var(--docscn-template-grid) 1px, transparent 1px),
-          linear-gradient(
-            90deg,
-            var(--docscn-template-grid) 1px,
-            transparent 1px
-          ),
-          var(--docscn-template-bg) !important;
-        background-size:
-          auto,
-          36px 36px,
-          36px 36px,
-          auto !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      h1,
-      h2,
-      h3,
-      h4,
-      .title,
-      .headline {
-        color: var(--docscn-template-ink) !important;
-      }
-
-      .eyebrow,
-      .kicker,
-      .label,
-      .tag,
-      .pill,
-      .badge,
-      .chip,
-      .meta,
-      .number,
-      .index {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 30%,
-          var(--docscn-template-border)
-        ) !important;
-        color: var(--docscn-template-accent) !important;
-      }
-
-      a {
-        color: var(--docscn-template-accent) !important;
-      }
-
-      article,
-      section,
-      .card,
-      .panel,
-      .tile,
-      .lane,
-      .column,
-      .module,
-      .node,
-      .box,
-      .callout,
-      .prompt-box,
-      .summary,
-      .preview,
-      .surface,
-      .token,
-      .variant,
-      .report,
-      .slide,
-      .board,
-      .toolbar,
-      .component,
-      .swatch,
-      .flow-node,
-      .step {
-        border-color: var(--docscn-template-border) !important;
-        box-shadow: var(--docscn-template-shadow);
-      }
-
-      .card,
-      .panel,
-      .tile,
-      .node,
-      .box,
-      .callout,
-      .prompt-box,
-      .summary,
-      .preview,
-      .surface,
-      .lane,
-      .slide {
-        background: color-mix(
-          in oklab,
-          var(--docscn-template-surface) 92%,
-          transparent
-        ) !important;
-      }
-
-      pre,
-      .code-block,
-      .terminal,
-      .snippet {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 18%,
-          #101119
-        ) !important;
-        background: #151620 !important;
-        color: #fff7ef !important;
-      }
-
-      pre code,
-      .code-block code,
-      .terminal code,
-      .snippet code {
-        background: transparent !important;
-        color: inherit !important;
-      }
-
-      code:not(pre code),
-      textarea,
-      input,
-      select {
-        border-color: var(--docscn-template-border) !important;
-        background: var(--pre-bg) !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      button,
-      .button,
-      [role='button'] {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 42%,
-          var(--docscn-template-border)
-        ) !important;
-        border-radius: var(--docscn-template-radius-sm);
-      }
-
-      button:not(.ghost),
-      .button:not(.ghost) {
-        background: var(--docscn-template-accent) !important;
-        color: var(--docscn-template-accent-fg) !important;
-      }
-
-      ::selection {
-        background: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 28%,
-          transparent
-        );
+        .stage {
+          height: 220px;
+        }
+        .key.k3 em {
+          bottom: 32px;
+        }
+        .key.k3 span {
+          top: 32px;
+        }
+        .timeline {
+          padding-bottom: 46px;
+        }
+        .track {
+          margin-top: 56px;
+        }
       }
     </style>
   </head>
@@ -804,14 +544,14 @@
 
       <section class="snippet">
         <h2>Copy-paste CSS</h2>
-        <pre><span class="c">/* circle: clay flash, settle to olive with spring overshoot */</span>
+        <pre><span class="c">/* circle: red flash, settle to green with spring overshoot */</span>
 <span class="k">.task.done .check</span> {
   animation: settle 380ms <span class="v">cubic-bezier(.34,1.56,.64,1)</span> forwards;
 }
 <span class="k">@keyframes settle</span> {
-  0%   { transform: scale(.8);  background: <span class="v">#D97757</span>; }
+  0%   { transform: scale(.8);  background: <span class="v">#D3341F</span>; }
   55%  { transform: scale(1.18); }
-  100% { transform: scale(1);   background: <span class="v">#788C5D</span>; }
+  100% { transform: scale(1);   background: <span class="v">#1F7A4D</span>; }
 }
 
 <span class="c">/* checkmark draws via stroke-dashoffset, 80ms delay */</span>

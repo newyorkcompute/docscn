@@ -19,10 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comments. The home page now shows a page under review, the dashboard lists how
   many comments are open on each page, and the review tools sit in a header
   instead of floating over the page
+- The 20 starter templates match the new look in light and dark, and fit on a phone
 
 ### Fixed
 
 - The comment box could open partly off screen on a phone
+- Some starter templates had unreadable labels, lost code indentation, or
+  overlapping boxes in the flowchart
 - The page for an artifact you can't open says that it may be private, instead of
   mentioning a local mock artifact
 
