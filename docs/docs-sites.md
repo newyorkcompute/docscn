@@ -16,7 +16,7 @@ same address, use the last part of it:
 docscn revise acme-docs-1a2b3c4d ./docs
 ```
 
-Only changed files are uploaded. [`examples/docs-site`](../examples/docs-site) is
+Only changed files are uploaded. [`examples/docs-site`](https://github.com/newyorkcompute/docscn/tree/main/examples/docs-site) is
 a complete example.
 
 ## Publish from GitHub

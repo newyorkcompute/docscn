@@ -5,7 +5,7 @@
 
 ![docscn — publish, review, and revise HTML artifacts](./apps/web/public/cover.jpg)
 
-**Live demo:** [docscn.ai](https://docscn.ai) · [Template library](https://docscn.ai/templates)
+**Live demo:** [docscn.ai](https://docscn.ai) · [Docs](https://docscn.ai/sites/docscn-docs-9d019d61234c44ff) · [Template library](https://docscn.ai/templates)
 
 docscn is an open-source platform for hosting, sharing, and collaborating on
 AI-generated HTML artifacts. Publish interactive plans, reports, diagrams,
