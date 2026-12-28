@@ -1,4 +1,5 @@
 <!-- Copyright 2026 Anthropic PBC · SPDX-License-Identifier: Apache-2.0 -->
+<!-- Restyled for docscn. -->
 <!doctype html>
 <html lang="en">
   <head>
@@ -7,19 +8,24 @@
     <title>PR #247 — Review Summary</title>
     <style>
       :root {
-        --ivory: #faf9f5;
-        --slate: #141413;
-        --clay: #d97757;
-        --oat: #e3dacc;
-        --olive: #788c5d;
-        --rust: #b04a3f;
-        --gray-150: #f0eee6;
-        --gray-300: #d1cfc5;
-        --gray-500: #87867f;
-        --gray-700: #3d3d3a;
-        --serif: ui-serif, Georgia, 'Times New Roman', serif;
-        --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-        --mono: ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
+        color-scheme: light dark;
+
+        --page: light-dark(#ffffff, #161615);
+        --surface: light-dark(#ffffff, #1f1f1d);
+        --ink: light-dark(#141414, #f4f4f0);
+        --accent-strong: light-dark(#a52414, #ff9d8d);
+        --accent: light-dark(#d3341f, #ff7a66);
+        --bad: light-dark(#a52414, #ff9d8d);
+        --good: light-dark(#1f7a4d, #5cc08d);
+        --fill: light-dark(#dededb, #3a3a37);
+        --gray-100: light-dark(#f1f1ef, #262624);
+        --gray-300: light-dark(#d4d4d0, #41413d);
+        --gray-500: light-dark(#62625e, #a3a39d);
+        --gray-700: light-dark(#3a3a38, #d0d0ca);
+        --code-panel: #232321;
+        --sans:
+          'Schibsted Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
       }
 
       * {
@@ -33,7 +39,7 @@
       }
 
       body {
-        background: var(--ivory);
+        background: var(--page);
         color: var(--gray-700);
         font-family: var(--sans);
         font-size: 15px;
@@ -49,9 +55,9 @@
       /* ---------- Header ---------- */
       header.pr-head {
         border: 1.5px solid var(--gray-300);
-        border-radius: 12px;
+        border-radius: 0;
         padding: 28px 32px;
-        background: #fff;
+        background: var(--surface);
         margin-bottom: 36px;
       }
 
@@ -64,11 +70,11 @@
       }
 
       h1 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: 30px;
         line-height: 1.25;
-        color: var(--slate);
+        color: var(--ink);
         margin-bottom: 18px;
       }
 
@@ -88,9 +94,9 @@
       .avatar {
         width: 36px;
         height: 36px;
-        border-radius: 50%;
-        background: var(--oat);
-        color: var(--slate);
+        border-radius: 0;
+        background: var(--fill);
+        color: var(--ink);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -102,7 +108,7 @@
 
       .author-name {
         font-weight: 500;
-        color: var(--slate);
+        color: var(--ink);
       }
       .author-sub {
         font-size: 12px;
@@ -113,9 +119,9 @@
         font-family: var(--mono);
         font-size: 12.5px;
         color: var(--gray-700);
-        background: var(--gray-150);
+        background: var(--gray-100);
         border: 1.5px solid var(--gray-300);
-        border-radius: 8px;
+        border-radius: 0;
         padding: 6px 10px;
       }
       .branch .arrow {
@@ -128,11 +134,11 @@
         font-size: 13px;
       }
       .stat .add {
-        color: var(--olive);
+        color: var(--good);
         font-weight: 600;
       }
       .stat .del {
-        color: var(--rust);
+        color: var(--bad);
         font-weight: 600;
       }
       .stat .files {
@@ -146,10 +152,10 @@
       }
 
       h2 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: 21px;
-        color: var(--slate);
+        color: var(--ink);
         margin-bottom: 14px;
       }
 
@@ -170,7 +176,7 @@
         width: 6px;
         height: 6px;
         background: var(--gray-500);
-        border-radius: 2px;
+        border-radius: 0;
       }
 
       /* ---------- Risk map ---------- */
@@ -185,13 +191,13 @@
         align-items: center;
         gap: 8px;
         padding: 8px 12px;
-        border-radius: 8px;
+        border-radius: 0;
         border: 1.5px solid var(--gray-300);
         font-family: var(--mono);
         font-size: 12.5px;
-        color: var(--slate);
+        color: var(--ink);
         text-decoration: none;
-        background: #fff;
+        background: var(--surface);
         transition: transform 0.12s ease;
       }
       .chip:hover {
@@ -205,24 +211,24 @@
         flex-shrink: 0;
       }
       .chip.safe {
-        background: rgba(120, 140, 93, 0.1);
-        border-color: rgba(120, 140, 93, 0.45);
+        background: color-mix(in srgb, var(--good) 10%, transparent);
+        border-color: color-mix(in srgb, var(--good) 45%, transparent);
       }
       .chip.safe .dot {
-        background: var(--olive);
+        background: var(--good);
       }
       .chip.medium {
-        background: var(--oat);
+        background: var(--fill);
       }
       .chip.medium .dot {
-        background: #b89b6e;
+        background: #b5b5b0;
       }
       .chip.attention {
-        background: rgba(217, 119, 87, 0.12);
-        border-color: rgba(217, 119, 87, 0.55);
+        background: color-mix(in srgb, var(--accent) 12%, transparent);
+        border-color: color-mix(in srgb, var(--accent) 55%, transparent);
       }
       .chip.attention .dot {
-        background: var(--clay);
+        background: var(--accent);
       }
 
       .legend {
@@ -246,8 +252,8 @@
       /* ---------- File sections ---------- */
       .file-card {
         border: 1.5px solid var(--gray-300);
-        border-radius: 12px;
-        background: #fff;
+        border-radius: 0;
+        background: var(--surface);
         margin-bottom: 24px;
         overflow: hidden;
         scroll-margin-top: 20px;
@@ -255,7 +261,7 @@
 
       .file-head {
         padding: 16px 20px;
-        border-bottom: 1.5px solid var(--gray-150);
+        border-bottom: 1.5px solid var(--gray-100);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -264,7 +270,7 @@
       .file-path {
         font-family: var(--mono);
         font-size: 13.5px;
-        color: var(--slate);
+        color: var(--ink);
       }
       .file-delta {
         font-family: var(--mono);
@@ -272,36 +278,40 @@
         color: var(--gray-500);
       }
       .file-delta .add {
-        color: var(--olive);
+        color: var(--good);
       }
       .file-delta .del {
-        color: var(--rust);
+        color: var(--bad);
       }
 
       .risk-tag {
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
+        font-size: 12px;
         padding: 3px 8px;
-        border-radius: 6px;
+        border-radius: 0;
         font-weight: 600;
       }
       .risk-tag.safe {
-        background: rgba(120, 140, 93, 0.15);
-        color: var(--olive);
+        background: color-mix(in srgb, var(--good) 15%, transparent);
+        color: var(--good);
       }
       .risk-tag.medium {
-        background: var(--oat);
-        color: #7a6a4f;
+        background: var(--fill);
+        color: var(--gray-500);
       }
       .risk-tag.attention {
-        background: rgba(217, 119, 87, 0.15);
-        color: var(--clay);
+        background: color-mix(in srgb, var(--accent) 15%, transparent);
+        color: var(--accent-strong);
       }
 
       /* ---------- Diff block ---------- */
       .diff {
-        background: var(--slate);
+        color-scheme: dark;
+        --page: #f4f4f0;
+        --fill: #dededb;
+        --gray-100: #e6e6e2;
+        --gray-300: #c9c9c4;
+        --gray-700: #4a4a46;
+        background: var(--code-panel);
         font-family: var(--mono);
         font-size: 12.5px;
         line-height: 1.7;
@@ -309,7 +319,7 @@
       }
       .diff-row {
         display: grid;
-        grid-template-columns: 48px 18px 1fr;
+        grid-template-columns: 48px 18px minmax(0, 1fr);
         align-items: baseline;
         padding: 0 14px 0 0;
         white-space: pre;
@@ -325,22 +335,22 @@
         color: var(--gray-500);
       }
       .diff-row .code {
-        color: #e8e6dc;
+        color: #e6e6e2;
       }
       .diff-row.ctx .code {
-        color: #b8b6ac;
+        color: #b5b5b0;
       }
       .diff-row.add {
-        background: rgba(120, 140, 93, 0.15);
+        background: color-mix(in srgb, var(--good) 15%, transparent);
       }
       .diff-row.add .mark {
-        color: var(--olive);
+        color: var(--good);
       }
       .diff-row.del {
-        background: rgba(176, 74, 63, 0.15);
+        background: color-mix(in srgb, var(--bad) 15%, transparent);
       }
       .diff-row.del .mark {
-        color: var(--rust);
+        color: var(--bad);
       }
       .diff-row.hunk {
         background: rgba(255, 255, 255, 0.04);
@@ -356,20 +366,20 @@
         display: flex;
         flex-direction: column;
         gap: 14px;
-        background: var(--gray-150);
+        background: var(--gray-100);
       }
 
       .bubble {
         position: relative;
-        background: #fff;
+        background: var(--surface);
         border: 1.5px solid var(--gray-300);
         border-left-width: 4px;
-        border-radius: 8px;
+        border-radius: 0;
         padding: 12px 14px 12px 16px;
         max-width: 680px;
       }
       .bubble.blocking {
-        border-left-color: var(--clay);
+        border-left-color: var(--accent);
       }
       .bubble.nit {
         border-left-color: var(--gray-300);
@@ -382,14 +392,14 @@
         top: 16px;
         width: 12px;
         height: 12px;
-        background: #fff;
+        background: var(--surface);
         border-left: 1.5px solid var(--gray-300);
         border-bottom: 1.5px solid var(--gray-300);
         transform: rotate(45deg);
       }
       .bubble.blocking::before {
-        border-left-color: var(--clay);
-        border-bottom-color: var(--clay);
+        border-left-color: var(--accent);
+        border-bottom-color: var(--accent);
       }
 
       .bubble .anchor {
@@ -400,14 +410,12 @@
       }
       .bubble .label {
         display: inline-block;
-        font-size: 10.5px;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
+        font-size: 12px;
         font-weight: 700;
         margin-right: 8px;
       }
       .bubble.blocking .label {
-        color: var(--clay);
+        color: var(--accent);
       }
       .bubble.nit .label {
         color: var(--gray-500);
@@ -419,16 +427,16 @@
       .bubble code {
         font-family: var(--mono);
         font-size: 12.5px;
-        background: var(--gray-150);
+        background: var(--gray-100);
         padding: 1px 5px;
-        border-radius: 4px;
+        border-radius: 0;
       }
 
       /* ---------- Collapsed files ---------- */
       details.file-collapsed {
         border: 1.5px solid var(--gray-300);
-        border-radius: 12px;
-        background: #fff;
+        border-radius: 0;
+        background: var(--surface);
         margin-bottom: 14px;
         scroll-margin-top: 20px;
       }
@@ -462,8 +470,8 @@
       /* ---------- Footer ---------- */
       footer.next-steps {
         border: 1.5px solid var(--gray-300);
-        border-radius: 12px;
-        background: #fff;
+        border-radius: 0;
+        background: var(--surface);
         padding: 24px 28px;
       }
       .checklist {
@@ -480,7 +488,7 @@
         width: 17px;
         height: 17px;
         margin-top: 2px;
-        accent-color: var(--olive);
+        accent-color: var(--good);
         cursor: pointer;
       }
       .checklist label {
@@ -490,307 +498,24 @@
       .checklist code {
         font-family: var(--mono);
         font-size: 12.5px;
-        background: var(--gray-150);
+        background: var(--gray-100);
         padding: 1px 5px;
-        border-radius: 4px;
-      }
-    </style>
-    <style data-docscn-template-theme>
-      :root {
-        --docscn-template-bg: #f8efe7;
-        --docscn-template-surface: #fffaf6;
-        --docscn-template-surface-strong: #ffffff;
-        --docscn-template-ink: #181927;
-        --docscn-template-muted: #706977;
-        --docscn-template-border: #decfc2;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #b94719;
-        --docscn-template-accent-soft: rgba(185, 71, 25, 0.12);
-        --docscn-template-accent-strong: #8f3415;
-        --docscn-template-accent-fg: #fff7ef;
-        --docscn-template-shadow: 0 24px 70px rgba(84, 45, 24, 0.12);
-        --docscn-template-radius: 28px;
-        --docscn-template-radius-sm: 14px;
-
-        --bg: var(--docscn-template-bg);
-        --fg: var(--docscn-template-ink);
-        --ink: var(--docscn-template-ink);
-        --slate: var(--docscn-template-ink);
-        --ivory: var(--docscn-template-bg);
-        --paper: var(--docscn-template-surface);
-        --white: var(--docscn-template-surface-strong);
-        --card: var(--docscn-template-surface);
-        --card-bg: linear-gradient(
-          135deg,
-          var(--docscn-template-surface-strong),
-          var(--docscn-template-surface)
-        );
-        --card-border: var(--docscn-template-border);
-        --event-border: var(--docscn-template-border);
-        --line: var(--docscn-template-border);
-        --border: var(--docscn-template-border);
-        --oat: var(--docscn-template-border);
-        --muted: var(--docscn-template-muted);
-        --gray-150: #f3e9df;
-        --gray-200: #eadccd;
-        --gray-300: var(--docscn-template-border);
-        --gray-500: var(--docscn-template-muted);
-        --gray-700: #4f4750;
-        --g100: #f3e9df;
-        --g200: #eadccd;
-        --g300: var(--docscn-template-border);
-        --g500: var(--docscn-template-muted);
-        --g700: #4f4750;
-        --accent: var(--docscn-template-accent);
-        --accent-fg: var(--docscn-template-accent-fg);
-        --clay: var(--docscn-template-accent);
-        --clay-d: var(--docscn-template-accent-strong);
-        --rust: var(--docscn-template-accent-strong);
-        --olive: #8a6f3d;
-        --good: #1f7a62;
-        --warn: #bd7a1f;
-        --sev-border: #d95f37;
-        --sev-fg: var(--docscn-template-accent-strong);
-        --pre-bg: #f4e9df;
-        --code: #f4e9df;
-        --code-bg: #f4e9df;
+        border-radius: 0;
       }
 
-      @media (prefers-color-scheme: dark) {
-        :root:not(.light):not(.dark) {
-          --docscn-template-bg: #151722;
-          --docscn-template-surface: #1d202d;
-          --docscn-template-surface-strong: #232636;
-          --docscn-template-ink: #f7efe8;
-          --docscn-template-muted: #b9afb7;
-          --docscn-template-border: #38313a;
-          --docscn-template-grid: transparent;
-          --docscn-template-accent: #f08e55;
-          --docscn-template-accent-soft: rgba(240, 142, 85, 0.16);
-          --docscn-template-accent-strong: #ffb083;
-          --docscn-template-accent-fg: #20140f;
-          --docscn-template-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-          --gray-150: #202330;
-          --gray-200: #282a38;
-          --gray-700: #d9d0d3;
-          --g100: #202330;
-          --g200: #282a38;
-          --g700: #d9d0d3;
-          --pre-bg: #171a24;
-          --code: #171a24;
-          --code-bg: #171a24;
+      /* docscn sets one of these classes to match the app's theme. */
+      html.light {
+        color-scheme: light;
+      }
+      html.dark {
+        color-scheme: dark;
+      }
+
+      @media (max-width: 720px) {
+        .file-head,
+        .file-collapsed summary {
+          flex-wrap: wrap;
         }
-      }
-
-      html.dark,
-      html[data-docscn-theme='dark'] {
-        --docscn-template-bg: #151722;
-        --docscn-template-surface: #1d202d;
-        --docscn-template-surface-strong: #232636;
-        --docscn-template-ink: #f7efe8;
-        --docscn-template-muted: #b9afb7;
-        --docscn-template-border: #38313a;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #f08e55;
-        --docscn-template-accent-soft: rgba(240, 142, 85, 0.16);
-        --docscn-template-accent-strong: #ffb083;
-        --docscn-template-accent-fg: #20140f;
-        --docscn-template-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-        --gray-150: #202330;
-        --gray-200: #282a38;
-        --gray-700: #d9d0d3;
-        --g100: #202330;
-        --g200: #282a38;
-        --g700: #d9d0d3;
-        --pre-bg: #171a24;
-        --code: #171a24;
-        --code-bg: #171a24;
-      }
-
-      html.light,
-      html[data-docscn-theme='light'] {
-        --docscn-template-bg: #f8efe7;
-        --docscn-template-surface: #fffaf6;
-        --docscn-template-surface-strong: #ffffff;
-        --docscn-template-ink: #181927;
-        --docscn-template-muted: #706977;
-        --docscn-template-border: #decfc2;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #b94719;
-        --docscn-template-accent-soft: rgba(185, 71, 25, 0.12);
-        --docscn-template-accent-strong: #8f3415;
-        --docscn-template-accent-fg: #fff7ef;
-        --docscn-template-shadow: 0 24px 70px rgba(84, 45, 24, 0.12);
-        --gray-150: #f3e9df;
-        --gray-200: #eadccd;
-        --gray-700: #4f4750;
-        --g100: #f3e9df;
-        --g200: #eadccd;
-        --g700: #4f4750;
-        --pre-bg: #f4e9df;
-        --code: #f4e9df;
-        --code-bg: #f4e9df;
-      }
-
-      html {
-        background: var(--docscn-template-bg) !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      body {
-        background:
-          radial-gradient(
-            circle at 86% 12%,
-            var(--docscn-template-accent-soft),
-            transparent 28rem
-          ),
-          linear-gradient(var(--docscn-template-grid) 1px, transparent 1px),
-          linear-gradient(
-            90deg,
-            var(--docscn-template-grid) 1px,
-            transparent 1px
-          ),
-          var(--docscn-template-bg) !important;
-        background-size:
-          auto,
-          36px 36px,
-          36px 36px,
-          auto !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      h1,
-      h2,
-      h3,
-      h4,
-      .title,
-      .headline {
-        color: var(--docscn-template-ink) !important;
-      }
-
-      .eyebrow,
-      .kicker,
-      .label,
-      .tag,
-      .pill,
-      .badge,
-      .chip,
-      .meta,
-      .number,
-      .index {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 30%,
-          var(--docscn-template-border)
-        ) !important;
-        color: var(--docscn-template-accent) !important;
-      }
-
-      a {
-        color: var(--docscn-template-accent) !important;
-      }
-
-      article,
-      section,
-      .card,
-      .panel,
-      .tile,
-      .lane,
-      .column,
-      .module,
-      .node,
-      .box,
-      .callout,
-      .prompt-box,
-      .summary,
-      .preview,
-      .surface,
-      .token,
-      .variant,
-      .report,
-      .slide,
-      .board,
-      .toolbar,
-      .component,
-      .swatch,
-      .flow-node,
-      .step {
-        border-color: var(--docscn-template-border) !important;
-        box-shadow: var(--docscn-template-shadow);
-      }
-
-      .card,
-      .panel,
-      .tile,
-      .node,
-      .box,
-      .callout,
-      .prompt-box,
-      .summary,
-      .preview,
-      .surface,
-      .lane,
-      .slide {
-        background: color-mix(
-          in oklab,
-          var(--docscn-template-surface) 92%,
-          transparent
-        ) !important;
-      }
-
-      pre,
-      .code-block,
-      .terminal,
-      .snippet {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 18%,
-          #101119
-        ) !important;
-        background: #151620 !important;
-        color: #fff7ef !important;
-      }
-
-      pre code,
-      .code-block code,
-      .terminal code,
-      .snippet code {
-        background: transparent !important;
-        color: inherit !important;
-      }
-
-      code:not(pre code),
-      textarea,
-      input,
-      select {
-        border-color: var(--docscn-template-border) !important;
-        background: var(--pre-bg) !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      button,
-      .button,
-      [role='button'] {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 42%,
-          var(--docscn-template-border)
-        ) !important;
-        border-radius: var(--docscn-template-radius-sm);
-      }
-
-      button:not(.ghost),
-      .button:not(.ghost) {
-        background: var(--docscn-template-accent) !important;
-        color: var(--docscn-template-accent-fg) !important;
-      }
-
-      ::selection {
-        background: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 28%,
-          transparent
-        );
       }
     </style>
   </head>
@@ -826,7 +551,7 @@
               style="
                 font-family: var(--mono);
                 font-size: 12.5px;
-                background: var(--gray-150);
+                background: var(--gray-100);
                 padding: 1px 5px;
                 border-radius: 4px;
               "
@@ -841,7 +566,7 @@
               style="
                 font-family: var(--mono);
                 font-size: 12.5px;
-                background: var(--gray-150);
+                background: var(--gray-100);
                 padding: 1px 5px;
                 border-radius: 4px;
               "
@@ -881,15 +606,15 @@
         </div>
         <div class="legend">
           <span
-            ><span class="dot" style="background: var(--olive)"></span>
+            ><span class="dot" style="background: var(--good)"></span>
             safe</span
           >
           <span
-            ><span class="dot" style="background: #b89b6e"></span> worth a
+            ><span class="dot" style="background: #b5b5b0"></span> worth a
             look</span
           >
           <span
-            ><span class="dot" style="background: var(--clay)"></span> needs
+            ><span class="dot" style="background: var(--accent)"></span> needs
             attention</span
           >
         </div>
@@ -911,113 +636,30 @@
               >
             </div>
           </div>
+          <!-- prettier-ignore -->
           <div class="diff">
-            <div class="diff-row hunk">
-              <span class="ln"></span><span class="mark"></span
-              ><span class="code">@@ -0,0 +1,58 @@</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">1</span><span class="mark">+</span
-              ><span class="code"
-                >import { useMutation, useQueryClient } from
-                '@tanstack/react-query';</span
-              >
-            </div>
-            <div class="diff-row add">
-              <span class="ln">2</span><span class="mark">+</span
-              ><span class="code"
-                >import { updateTask, TaskPatch } from '../api/tasks';</span
-              >
-            </div>
-            <div class="diff-row add">
-              <span class="ln">3</span><span class="mark">+</span
-              ><span class="code"
-                >import type { Task } from '../types/task';</span
-              >
-            </div>
-            <div class="diff-row add">
-              <span class="ln">4</span><span class="mark">+</span
-              ><span class="code"> </span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">5</span><span class="mark">+</span
-              ><span class="code"
-                >export function useOptimisticTasks(boardId: string) {</span
-              >
-            </div>
-            <div class="diff-row add">
-              <span class="ln">6</span><span class="mark">+</span
-              ><span class="code"> const qc = useQueryClient();</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">7</span><span class="mark">+</span
-              ><span class="code"> const key = ['tasks', boardId];</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">8</span><span class="mark">+</span
-              ><span class="code"> </span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">9</span><span class="mark">+</span
-              ><span class="code"> return useMutation({</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">10</span><span class="mark">+</span
-              ><span class="code">
-                mutationFn: (patch: TaskPatch) =&gt; updateTask(patch),</span
-              >
-            </div>
-            <div class="diff-row add">
-              <span class="ln">11</span><span class="mark">+</span
-              ><span class="code"> onMutate: async (patch) =&gt; {</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">12</span><span class="mark">+</span
-              ><span class="code">
-                const prev = qc.getQueryData&lt;Task[]&gt;(key);</span
-              >
-            </div>
-            <div class="diff-row add">
-              <span class="ln">13</span><span class="mark">+</span
-              ><span class="code">
-                qc.setQueryData&lt;Task[]&gt;(key, (old = []) =&gt;</span
-              >
-            </div>
-            <div class="diff-row add">
-              <span class="ln">14</span><span class="mark">+</span
-              ><span class="code">
-                old.map(t =&gt; t.id === patch.id ? { ...t, ...patch } :
-                t)</span
-              >
-            </div>
-            <div class="diff-row add">
-              <span class="ln">15</span><span class="mark">+</span
-              ><span class="code"> );</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">16</span><span class="mark">+</span
-              ><span class="code"> return { prev };</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">17</span><span class="mark">+</span
-              ><span class="code"> },</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">18</span><span class="mark">+</span
-              ><span class="code">
-                onError: (_e, _p, ctx) =&gt; qc.setQueryData(key,
-                ctx?.prev),</span
-              >
-            </div>
-            <div class="diff-row add">
-              <span class="ln">19</span><span class="mark">+</span
-              ><span class="code"> });</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">20</span><span class="mark">+</span
-              ><span class="code">}</span>
-            </div>
-          </div>
+<div class="diff-row hunk"><span class="ln"></span><span class="mark"></span><span class="code">@@ -0,0 +1,58 @@</span></div>
+<div class="diff-row add"><span class="ln">1</span><span class="mark">+</span><span class="code">import { useMutation, useQueryClient } from '@tanstack/react-query';</span></div>
+<div class="diff-row add"><span class="ln">2</span><span class="mark">+</span><span class="code">import { updateTask, TaskPatch } from '../api/tasks';</span></div>
+<div class="diff-row add"><span class="ln">3</span><span class="mark">+</span><span class="code">import type { Task } from '../types/task';</span></div>
+<div class="diff-row add"><span class="ln">4</span><span class="mark">+</span><span class="code"></span></div>
+<div class="diff-row add"><span class="ln">5</span><span class="mark">+</span><span class="code">export function useOptimisticTasks(boardId: string) {</span></div>
+<div class="diff-row add"><span class="ln">6</span><span class="mark">+</span><span class="code">  const qc = useQueryClient();</span></div>
+<div class="diff-row add"><span class="ln">7</span><span class="mark">+</span><span class="code">  const key = ['tasks', boardId];</span></div>
+<div class="diff-row add"><span class="ln">8</span><span class="mark">+</span><span class="code"></span></div>
+<div class="diff-row add"><span class="ln">9</span><span class="mark">+</span><span class="code">  return useMutation({</span></div>
+<div class="diff-row add"><span class="ln">10</span><span class="mark">+</span><span class="code">    mutationFn: (patch: TaskPatch) =&gt; updateTask(patch),</span></div>
+<div class="diff-row add"><span class="ln">11</span><span class="mark">+</span><span class="code">    onMutate: async (patch) =&gt; {</span></div>
+<div class="diff-row add"><span class="ln">12</span><span class="mark">+</span><span class="code">      const prev = qc.getQueryData&lt;Task[]&gt;(key);</span></div>
+<div class="diff-row add"><span class="ln">13</span><span class="mark">+</span><span class="code">      qc.setQueryData&lt;Task[]&gt;(key, (old = []) =&gt;</span></div>
+<div class="diff-row add"><span class="ln">14</span><span class="mark">+</span><span class="code">        old.map(t =&gt; t.id === patch.id ? { ...t, ...patch } : t)</span></div>
+<div class="diff-row add"><span class="ln">15</span><span class="mark">+</span><span class="code">      );</span></div>
+<div class="diff-row add"><span class="ln">16</span><span class="mark">+</span><span class="code">      return { prev };</span></div>
+<div class="diff-row add"><span class="ln">17</span><span class="mark">+</span><span class="code">    },</span></div>
+<div class="diff-row add"><span class="ln">18</span><span class="mark">+</span><span class="code">    onError: (_e, _p, ctx) =&gt; qc.setQueryData(key, ctx?.prev),</span></div>
+<div class="diff-row add"><span class="ln">19</span><span class="mark">+</span><span class="code">  });</span></div>
+<div class="diff-row add"><span class="ln">20</span><span class="mark">+</span><span class="code">}</span></div>
+</div>
           <div class="comments">
             <div class="bubble blocking">
               <div class="anchor">line 11</div>
@@ -1054,108 +696,29 @@
               >
             </div>
           </div>
+          <!-- prettier-ignore -->
           <div class="diff">
-            <div class="diff-row hunk">
-              <span class="ln"></span><span class="mark"></span
-              ><span class="code"
-                >@@ -42,14 +42,17 @@ export function TaskList({ boardId }:
-                Props) {</span
-              >
-            </div>
-            <div class="diff-row ctx">
-              <span class="ln">42</span><span class="mark"> </span
-              ><span class="code">
-                const { data: tasks } = useTasks(boardId);</span
-              >
-            </div>
-            <div class="diff-row del">
-              <span class="ln">43</span><span class="mark">-</span
-              ><span class="code">
-                const [pending, setPending] = useState&lt;string |
-                null&gt;(null);</span
-              >
-            </div>
-            <div class="diff-row del">
-              <span class="ln">44</span><span class="mark">-</span
-              ><span class="code"> </span>
-            </div>
-            <div class="diff-row del">
-              <span class="ln">45</span><span class="mark">-</span
-              ><span class="code"> async function toggle(task: Task) {</span>
-            </div>
-            <div class="diff-row del">
-              <span class="ln">46</span><span class="mark">-</span
-              ><span class="code"> setPending(task.id);</span>
-            </div>
-            <div class="diff-row del">
-              <span class="ln">47</span><span class="mark">-</span
-              ><span class="code">
-                await updateTask({ id: task.id, done: !task.done });</span
-              >
-            </div>
-            <div class="diff-row del">
-              <span class="ln">48</span><span class="mark">-</span
-              ><span class="code"> await refetch();</span>
-            </div>
-            <div class="diff-row del">
-              <span class="ln">49</span><span class="mark">-</span
-              ><span class="code"> setPending(null);</span>
-            </div>
-            <div class="diff-row del">
-              <span class="ln">50</span><span class="mark">-</span
-              ><span class="code"> }</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">43</span><span class="mark">+</span
-              ><span class="code">
-                const { mutate, isPending } = useOptimisticTasks(boardId);</span
-              >
-            </div>
-            <div class="diff-row add">
-              <span class="ln">44</span><span class="mark">+</span
-              ><span class="code"> </span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">45</span><span class="mark">+</span
-              ><span class="code"> const toggle = (task: Task) =&gt;</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">46</span><span class="mark">+</span
-              ><span class="code">
-                mutate({ id: task.id, done: !task.done });</span
-              >
-            </div>
-            <div class="diff-row ctx">
-              <span class="ln">47</span><span class="mark"> </span
-              ><span class="code"> </span>
-            </div>
-            <div class="diff-row ctx">
-              <span class="ln">48</span><span class="mark"> </span
-              ><span class="code"> return (</span>
-            </div>
-            <div class="diff-row ctx">
-              <span class="ln">49</span><span class="mark"> </span
-              ><span class="code"> &lt;ul className="tasks"&gt;</span>
-            </div>
-            <div class="diff-row del">
-              <span class="ln">50</span><span class="mark">-</span
-              ><span class="code">
-                {tasks?.map(t =&gt; &lt;TaskRow key={t.id} task={t}
-                busy={pending === t.id} /&gt;)}</span
-              >
-            </div>
-            <div class="diff-row add">
-              <span class="ln">50</span><span class="mark">+</span
-              ><span class="code">
-                {tasks?.map(t =&gt; &lt;TaskRow key={t.id} task={t}
-                onToggle={toggle} /&gt;)}</span
-              >
-            </div>
-            <div class="diff-row ctx">
-              <span class="ln">51</span><span class="mark"> </span
-              ><span class="code"> &lt;/ul&gt;</span>
-            </div>
-          </div>
+<div class="diff-row hunk"><span class="ln"></span><span class="mark"></span><span class="code">@@ -42,14 +42,17 @@ export function TaskList({ boardId }: Props) {</span></div>
+<div class="diff-row ctx"><span class="ln">42</span><span class="mark"> </span><span class="code">  const { data: tasks } = useTasks(boardId);</span></div>
+<div class="diff-row del"><span class="ln">43</span><span class="mark">-</span><span class="code">  const [pending, setPending] = useState&lt;string | null&gt;(null);</span></div>
+<div class="diff-row del"><span class="ln">44</span><span class="mark">-</span><span class="code"></span></div>
+<div class="diff-row del"><span class="ln">45</span><span class="mark">-</span><span class="code">  async function toggle(task: Task) {</span></div>
+<div class="diff-row del"><span class="ln">46</span><span class="mark">-</span><span class="code">    setPending(task.id);</span></div>
+<div class="diff-row del"><span class="ln">47</span><span class="mark">-</span><span class="code">    await updateTask({ id: task.id, done: !task.done });</span></div>
+<div class="diff-row del"><span class="ln">48</span><span class="mark">-</span><span class="code">    await refetch();</span></div>
+<div class="diff-row del"><span class="ln">49</span><span class="mark">-</span><span class="code">    setPending(null);</span></div>
+<div class="diff-row del"><span class="ln">50</span><span class="mark">-</span><span class="code">  }</span></div>
+<div class="diff-row add"><span class="ln">43</span><span class="mark">+</span><span class="code">  const { mutate, isPending } = useOptimisticTasks(boardId);</span></div>
+<div class="diff-row add"><span class="ln">44</span><span class="mark">+</span><span class="code"></span></div>
+<div class="diff-row add"><span class="ln">45</span><span class="mark">+</span><span class="code">  const toggle = (task: Task) =&gt;</span></div>
+<div class="diff-row add"><span class="ln">46</span><span class="mark">+</span><span class="code">    mutate({ id: task.id, done: !task.done });</span></div>
+<div class="diff-row ctx"><span class="ln">47</span><span class="mark"> </span><span class="code"></span></div>
+<div class="diff-row ctx"><span class="ln">48</span><span class="mark"> </span><span class="code">  return (</span></div>
+<div class="diff-row ctx"><span class="ln">49</span><span class="mark"> </span><span class="code">    &lt;ul className="tasks"&gt;</span></div>
+<div class="diff-row del"><span class="ln">50</span><span class="mark">-</span><span class="code">      {tasks?.map(t =&gt; &lt;TaskRow key={t.id} task={t} busy={pending === t.id} /&gt;)}</span></div>
+<div class="diff-row add"><span class="ln">50</span><span class="mark">+</span><span class="code">      {tasks?.map(t =&gt; &lt;TaskRow key={t.id} task={t} onToggle={toggle} /&gt;)}</span></div>
+<div class="diff-row ctx"><span class="ln">51</span><span class="mark"> </span><span class="code">    &lt;/ul&gt;</span></div>
+</div>
           <div class="comments">
             <div class="bubble nit">
               <div class="anchor">line 43</div>
@@ -1182,65 +745,21 @@
               >
             </div>
           </div>
+          <!-- prettier-ignore -->
           <div class="diff">
-            <div class="diff-row hunk">
-              <span class="ln"></span><span class="mark"></span
-              ><span class="code"
-                >@@ -12,10 +12,15 @@ export type TaskPatch = Partial&lt;Task&gt;
-                &amp; { id: string };</span
-              >
-            </div>
-            <div class="diff-row ctx">
-              <span class="ln">12</span><span class="mark"> </span
-              ><span class="code"> </span>
-            </div>
-            <div class="diff-row del">
-              <span class="ln">13</span><span class="mark">-</span
-              ><span class="code"
-                >export async function updateTask(patch: TaskPatch) {</span
-              >
-            </div>
-            <div class="diff-row del">
-              <span class="ln">14</span><span class="mark">-</span
-              ><span class="code">
-                return http.patch(`/tasks/${patch.id}`, patch);</span
-              >
-            </div>
-            <div class="diff-row add">
-              <span class="ln">13</span><span class="mark">+</span
-              ><span class="code">export async function updateTask(</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">14</span><span class="mark">+</span
-              ><span class="code"> patch: TaskPatch,</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">15</span><span class="mark">+</span
-              ><span class="code"> key = crypto.randomUUID(),</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">16</span><span class="mark">+</span
-              ><span class="code">) {</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">17</span><span class="mark">+</span
-              ><span class="code">
-                return http.patch(`/tasks/${patch.id}`, patch, {</span
-              >
-            </div>
-            <div class="diff-row add">
-              <span class="ln">18</span><span class="mark">+</span
-              ><span class="code"> headers: { 'Idempotency-Key': key },</span>
-            </div>
-            <div class="diff-row add">
-              <span class="ln">19</span><span class="mark">+</span
-              ><span class="code"> });</span>
-            </div>
-            <div class="diff-row ctx">
-              <span class="ln">20</span><span class="mark"> </span
-              ><span class="code">}</span>
-            </div>
-          </div>
+<div class="diff-row hunk"><span class="ln"></span><span class="mark"></span><span class="code">@@ -12,10 +12,15 @@ export type TaskPatch = Partial&lt;Task&gt; &amp; { id: string };</span></div>
+<div class="diff-row ctx"><span class="ln">12</span><span class="mark"> </span><span class="code"></span></div>
+<div class="diff-row del"><span class="ln">13</span><span class="mark">-</span><span class="code">export async function updateTask(patch: TaskPatch) {</span></div>
+<div class="diff-row del"><span class="ln">14</span><span class="mark">-</span><span class="code">  return http.patch(`/tasks/${patch.id}`, patch);</span></div>
+<div class="diff-row add"><span class="ln">13</span><span class="mark">+</span><span class="code">export async function updateTask(</span></div>
+<div class="diff-row add"><span class="ln">14</span><span class="mark">+</span><span class="code">  patch: TaskPatch,</span></div>
+<div class="diff-row add"><span class="ln">15</span><span class="mark">+</span><span class="code">  key = crypto.randomUUID(),</span></div>
+<div class="diff-row add"><span class="ln">16</span><span class="mark">+</span><span class="code">) {</span></div>
+<div class="diff-row add"><span class="ln">17</span><span class="mark">+</span><span class="code">  return http.patch(`/tasks/${patch.id}`, patch, {</span></div>
+<div class="diff-row add"><span class="ln">18</span><span class="mark">+</span><span class="code">    headers: { 'Idempotency-Key': key },</span></div>
+<div class="diff-row add"><span class="ln">19</span><span class="mark">+</span><span class="code">  });</span></div>
+<div class="diff-row ctx"><span class="ln">20</span><span class="mark"> </span><span class="code">}</span></div>
+</div>
           <div class="comments">
             <div class="bubble blocking">
               <div class="anchor">line 15</div>
@@ -1350,7 +869,8 @@
           var target = document.querySelector(a.getAttribute('href'));
           if (!target) return;
           target.style.transition = 'box-shadow 180ms ease';
-          target.style.boxShadow = '0 0 0 3px rgba(217,119,87,0.35)';
+          target.style.boxShadow =
+            '0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent)';
           setTimeout(function () {
             target.style.boxShadow = 'none';
           }, 1400);

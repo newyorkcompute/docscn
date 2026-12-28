@@ -1,4 +1,5 @@
 <!-- Copyright 2026 Anthropic PBC · SPDX-License-Identifier: Apache-2.0 -->
+<!-- Restyled for docscn. -->
 <!doctype html>
 <html lang="en">
   <head>
@@ -7,23 +8,21 @@
     <title>The unreasonable effectiveness of HTML — examples</title>
     <style>
       :root {
-        --ivory: #faf9f5;
-        --paper: #ffffff;
-        --slate: #141413;
-        --clay: #d97757;
-        --clay-d: #b85c3e;
-        --oat: #e3dacc;
-        --olive: #788c5d;
-        --g100: #f0eee6;
-        --g200: #e6e3da;
-        --g300: #d1cfc5;
-        --g500: #87867f;
-        --g700: #3d3d3a;
-        --serif: ui-serif, Georgia, 'Times New Roman', Times, serif;
+        color-scheme: light dark;
+
+        --page: light-dark(#ffffff, #161615);
+        --surface: light-dark(#ffffff, #1f1f1d);
+        --ink: light-dark(#141414, #f4f4f0);
+        --accent: light-dark(#d3341f, #ff7a66);
+        --good: light-dark(#1f7a4d, #5cc08d);
+        --fill: light-dark(#dededb, #3a3a37);
+        --gray-100: light-dark(#f1f1ef, #262624);
+        --gray-300: light-dark(#d4d4d0, #41413d);
+        --gray-500: light-dark(#62625e, #a3a39d);
+        --gray-700: light-dark(#3a3a38, #d0d0ca);
         --sans:
-          system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial,
-          sans-serif;
-        --mono: ui-monospace, 'SF Mono', Menlo, Monaco, Consolas, monospace;
+          'Schibsted Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
       }
       * {
         box-sizing: border-box;
@@ -33,8 +32,8 @@
       }
       body {
         margin: 0;
-        background: var(--ivory);
-        color: var(--slate);
+        background: var(--page);
+        color: var(--ink);
         font-family: var(--sans);
         line-height: 1.55;
         -webkit-font-smoothing: antialiased;
@@ -49,72 +48,71 @@
 
       header.masthead {
         padding: 80px 0 56px;
-        border-bottom: 1.5px solid var(--g300);
+        border-bottom: 1.5px solid var(--gray-300);
         margin-bottom: 12px;
         position: relative;
         overflow: visible;
       }
       .eyebrow {
-        font-family: var(--mono);
+        font-family: var(--sans);
         font-size: 12px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--g500);
+        color: var(--gray-500);
         margin-bottom: 18px;
         display: flex;
         align-items: center;
         gap: 12px;
+        font-weight: 600;
       }
       .eyebrow::before {
         content: '';
         width: 24px;
         height: 1.5px;
-        background: var(--clay);
+        background: var(--accent);
       }
       h1 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: clamp(38px, 5.4vw, 62px);
         line-height: 1.06;
-        letter-spacing: -0.018em;
+        letter-spacing: -0.025em;
         margin: 0 0 8px;
         max-width: 17ch;
       }
       h1 em {
         font-style: italic;
-        color: var(--clay);
+        color: var(--accent);
       }
       .intro {
         font-size: 16.5px;
-        color: var(--g700);
+        color: var(--gray-700);
         margin: 22px 0 0;
         max-width: 620px;
       }
       .intro a {
-        color: var(--clay);
-        text-decoration-color: var(--oat);
+        color: var(--accent);
+        text-decoration-color: var(--fill);
         text-underline-offset: 3px;
       }
       .intro a:hover {
-        text-decoration-color: var(--clay);
+        text-decoration-color: var(--accent);
       }
 
       .hero-grid {
         display: grid;
-        grid-template-columns: 1fr 340px;
+        grid-template-columns: minmax(0, 1fr) 340px;
         gap: 48px;
         align-items: end;
       }
       @media (max-width: 880px) {
         .hero-grid {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
         }
       }
 
       /* hero figure — markdown vs html */
       .hero-fig {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 14px;
         align-items: end;
       }
@@ -125,9 +123,9 @@
         }
       }
       .hero-fig .pane {
-        border-radius: 10px;
-        border: 1.5px solid var(--g300);
-        background: var(--paper);
+        border-radius: 0;
+        border: 1.5px solid var(--gray-300);
+        background: var(--surface);
         padding: 14px;
         aspect-ratio: 4/5;
         display: flex;
@@ -136,36 +134,34 @@
         position: relative;
       }
       .hero-fig .pane.md {
-        background: var(--g100);
+        background: var(--gray-100);
         transform: rotate(-2.5deg) translateY(6px);
       }
       .hero-fig .pane.html {
         transform: rotate(1.5deg);
-        border-color: var(--slate);
-        box-shadow: 0 12px 32px rgba(20, 20, 19, 0.1);
+        border-color: var(--ink);
       }
       .hero-fig .tag {
         position: absolute;
         top: -10px;
         left: 12px;
-        font-family: var(--mono);
-        font-size: 9.5px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        background: var(--ivory);
+        font-family: var(--sans);
+        font-size: 12px;
+        background: var(--page);
         padding: 2px 7px;
-        border: 1.5px solid var(--g300);
-        border-radius: 6px;
-        color: var(--g500);
+        border: 1.5px solid var(--gray-300);
+        border-radius: 0;
+        color: var(--gray-500);
+        font-weight: 600;
       }
       .hero-fig .pane.html .tag {
-        border-color: var(--slate);
-        color: var(--slate);
+        border-color: var(--ink);
+        color: var(--ink);
       }
       .hero-fig .l {
         height: 6px;
-        border-radius: 3px;
-        background: var(--g300);
+        border-radius: 0;
+        background: var(--gray-300);
       }
       .hero-fig .l.w90 {
         width: 90%;
@@ -186,12 +182,12 @@
         width: 50%;
       }
       .hero-fig .pane.html .l {
-        background: var(--g200);
+        background: var(--gray-300);
       }
       .hero-fig .pane.html .blk {
-        border-radius: 5px;
+        border-radius: 0;
         flex: 1;
-        background: linear-gradient(135deg, var(--oat), #ece1cf);
+        background: linear-gradient(135deg, var(--fill), var(--gray-100));
         position: relative;
         overflow: hidden;
       }
@@ -202,7 +198,7 @@
         right: 18%;
         top: 28%;
         height: 40%;
-        border: 2px solid var(--clay);
+        border: 2px solid var(--accent);
         border-radius: 50%;
         opacity: 0.7;
       }
@@ -213,23 +209,23 @@
       }
       .hero-fig .pane.html .bar {
         flex: 1;
-        border-radius: 3px 3px 0 0;
+        border-radius: 0;
       }
       .hero-fig .pane.html .bar.b1 {
         height: 14px;
-        background: var(--olive);
+        background: var(--good);
       }
       .hero-fig .pane.html .bar.b2 {
         height: 26px;
-        background: var(--clay);
+        background: var(--accent);
       }
       .hero-fig .pane.html .bar.b3 {
         height: 18px;
-        background: var(--oat);
+        background: var(--fill);
       }
       .hero-fig .pane.html .bar.b4 {
         height: 30px;
-        background: var(--slate);
+        background: var(--ink);
       }
 
       /* ── toc pills ────────────────────────── */
@@ -243,11 +239,11 @@
       nav.toc a {
         font-size: 12.5px;
         padding: 7px 14px;
-        border: 1.5px solid var(--g300);
-        border-radius: 999px;
+        border: 1.5px solid var(--gray-300);
+        border-radius: 0;
         text-decoration: none;
-        color: var(--g700);
-        background: var(--paper);
+        color: var(--gray-700);
+        background: var(--surface);
         transition:
           border-color 120ms,
           color 120ms,
@@ -259,14 +255,14 @@
       nav.toc a .n {
         font-family: var(--mono);
         font-size: 10px;
-        color: var(--g500);
+        color: var(--gray-500);
       }
       nav.toc a:hover {
-        border-color: var(--slate);
-        color: var(--slate);
+        border-color: var(--ink);
+        color: var(--ink);
       }
       nav.toc a:hover .n {
-        color: var(--clay);
+        color: var(--accent);
       }
 
       /* ── section ──────────────────────────── */
@@ -281,34 +277,27 @@
         gap: 16px;
         margin-bottom: 10px;
       }
-      .sec-head .idx {
-        font-family: var(--mono);
-        font-size: 13px;
-        color: var(--clay);
-        font-weight: 600;
-        width: 34px;
-        flex-shrink: 0;
-      }
       .sec-head h2 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: 27px;
         margin: 0;
-        letter-spacing: -0.012em;
+        letter-spacing: -0.025em;
       }
       .sec-head .count {
+        white-space: nowrap;
         font-family: var(--mono);
         font-size: 11px;
-        color: var(--g500);
-        background: var(--g100);
+        color: var(--gray-500);
+        background: var(--gray-100);
         padding: 2px 8px;
-        border-radius: 999px;
+        border-radius: 0;
       }
       .sec-intro {
         font-size: 14.5px;
-        color: var(--g700);
+        color: var(--gray-700);
         max-width: 700px;
-        margin: 0 0 24px 50px;
+        margin: 0 0 24px;
       }
       @media (max-width: 640px) {
         .sec-intro {
@@ -322,7 +311,7 @@
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(316px, 1fr));
         gap: 20px;
-        margin-left: 50px;
+        margin-left: 0;
       }
       @media (max-width: 640px) {
         .grid {
@@ -333,9 +322,9 @@
       a.card {
         display: flex;
         flex-direction: column;
-        background: var(--paper);
-        border: 1.5px solid var(--g300);
-        border-radius: 14px;
+        background: var(--surface);
+        border: 1.5px solid var(--gray-300);
+        border-radius: 0;
         text-decoration: none;
         color: inherit;
         transition:
@@ -346,14 +335,13 @@
       }
       a.card:hover {
         transform: translateY(-3px);
-        box-shadow: 0 10px 30px rgba(20, 20, 19, 0.1);
-        border-color: var(--slate);
+        border-color: var(--ink);
       }
 
       .thumb {
         height: 132px;
-        background: var(--g100);
-        border-bottom: 1.5px solid var(--g200);
+        background: var(--gray-100);
+        border-bottom: 1.5px solid var(--gray-300);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -361,7 +349,7 @@
         transition: background 150ms ease;
       }
       a.card:hover .thumb {
-        background: var(--oat);
+        background: var(--fill);
       }
       .thumb svg {
         width: 100%;
@@ -369,40 +357,40 @@
         overflow: visible;
       }
       .thumb svg .st {
-        stroke: var(--g500);
+        stroke: var(--gray-500);
         fill: none;
         stroke-width: 2.5;
       }
       .thumb svg .fl {
-        fill: var(--g300);
+        fill: var(--gray-300);
       }
       .thumb svg .cl {
-        fill: var(--clay);
+        fill: var(--accent);
       }
       .thumb svg .ol {
-        fill: var(--olive);
+        fill: var(--good);
       }
       .thumb svg .oa {
-        fill: var(--oat);
-        stroke: var(--g500);
+        fill: var(--fill);
+        stroke: var(--gray-500);
         stroke-width: 2.5;
       }
       .thumb svg .sl {
-        fill: var(--slate);
+        fill: var(--ink);
       }
       .thumb svg .wh {
-        fill: var(--paper);
-        stroke: var(--g500);
+        fill: var(--surface);
+        stroke: var(--gray-500);
         stroke-width: 2.5;
       }
       .thumb svg .ln {
-        stroke: var(--g500);
+        stroke: var(--gray-500);
         stroke-width: 2.5;
         fill: none;
         stroke-linecap: round;
       }
       .thumb svg .lc {
-        stroke: var(--clay);
+        stroke: var(--accent);
         stroke-width: 2.5;
         fill: none;
         stroke-linecap: round;
@@ -411,10 +399,10 @@
         stroke-dasharray: 4 4;
       }
       a.card:hover .thumb svg .fl {
-        fill: var(--g500);
+        fill: var(--gray-500);
       }
       a.card:hover .thumb svg .oa {
-        fill: var(--paper);
+        fill: var(--surface);
       }
 
       .body {
@@ -424,17 +412,17 @@
         flex: 1;
       }
       .title {
-        font-family: var(--serif);
+        font-family: var(--sans);
         font-size: 19px;
-        font-weight: 500;
+        font-weight: 700;
         line-height: 1.22;
-        color: var(--slate);
+        color: var(--ink);
         margin-bottom: 7px;
-        letter-spacing: -0.008em;
+        letter-spacing: -0.025em;
       }
       .desc {
         font-size: 13.5px;
-        color: var(--g700);
+        color: var(--gray-700);
         line-height: 1.5;
         margin-bottom: 16px;
         flex: 1;
@@ -442,8 +430,8 @@
       .file {
         font-family: var(--mono);
         font-size: 11px;
-        color: var(--g500);
-        border-top: 1px solid var(--g100);
+        color: var(--gray-500);
+        border-top: 1px solid var(--gray-100);
         padding-top: 11px;
         display: flex;
         align-items: center;
@@ -451,21 +439,21 @@
       }
       .file .arrow {
         transition: transform 150ms ease;
-        color: var(--g300);
+        color: var(--gray-300);
       }
       a.card:hover .file {
-        color: var(--clay);
+        color: var(--accent);
       }
       a.card:hover .file .arrow {
         transform: translateX(3px);
-        color: var(--clay);
+        color: var(--accent);
       }
 
       /* ── footer ───────────────────────────── */
 
       footer {
         margin-top: 100px;
-        border-top: 1.5px solid var(--g300);
+        border-top: 1.5px solid var(--gray-300);
         padding-top: 36px;
         display: flex;
         justify-content: space-between;
@@ -473,316 +461,26 @@
         gap: 20px;
         flex-wrap: wrap;
         font-size: 13px;
-        color: var(--g500);
+        color: var(--gray-500);
       }
       footer .k {
-        font-family: var(--serif);
+        font-family: var(--sans);
         font-style: italic;
-        color: var(--g700);
+        color: var(--gray-700);
         font-size: 15px;
       }
       footer a {
-        color: var(--clay);
-        text-decoration-color: var(--oat);
+        color: var(--accent);
+        text-decoration-color: var(--fill);
         text-underline-offset: 3px;
       }
-    </style>
-    <style data-docscn-template-theme>
-      :root {
-        --docscn-template-bg: #f8efe7;
-        --docscn-template-surface: #fffaf6;
-        --docscn-template-surface-strong: #ffffff;
-        --docscn-template-ink: #181927;
-        --docscn-template-muted: #706977;
-        --docscn-template-border: #decfc2;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #b94719;
-        --docscn-template-accent-soft: rgba(185, 71, 25, 0.12);
-        --docscn-template-accent-strong: #8f3415;
-        --docscn-template-accent-fg: #fff7ef;
-        --docscn-template-shadow: 0 24px 70px rgba(84, 45, 24, 0.12);
-        --docscn-template-radius: 28px;
-        --docscn-template-radius-sm: 14px;
 
-        --bg: var(--docscn-template-bg);
-        --fg: var(--docscn-template-ink);
-        --ink: var(--docscn-template-ink);
-        --slate: var(--docscn-template-ink);
-        --ivory: var(--docscn-template-bg);
-        --paper: var(--docscn-template-surface);
-        --white: var(--docscn-template-surface-strong);
-        --card: var(--docscn-template-surface);
-        --card-bg: linear-gradient(
-          135deg,
-          var(--docscn-template-surface-strong),
-          var(--docscn-template-surface)
-        );
-        --card-border: var(--docscn-template-border);
-        --event-border: var(--docscn-template-border);
-        --line: var(--docscn-template-border);
-        --border: var(--docscn-template-border);
-        --oat: var(--docscn-template-border);
-        --muted: var(--docscn-template-muted);
-        --gray-150: #f3e9df;
-        --gray-200: #eadccd;
-        --gray-300: var(--docscn-template-border);
-        --gray-500: var(--docscn-template-muted);
-        --gray-700: #4f4750;
-        --g100: #f3e9df;
-        --g200: #eadccd;
-        --g300: var(--docscn-template-border);
-        --g500: var(--docscn-template-muted);
-        --g700: #4f4750;
-        --accent: var(--docscn-template-accent);
-        --accent-fg: var(--docscn-template-accent-fg);
-        --clay: var(--docscn-template-accent);
-        --clay-d: var(--docscn-template-accent-strong);
-        --rust: var(--docscn-template-accent-strong);
-        --olive: #8a6f3d;
-        --good: #1f7a62;
-        --warn: #bd7a1f;
-        --sev-border: #d95f37;
-        --sev-fg: var(--docscn-template-accent-strong);
-        --pre-bg: #f4e9df;
-        --code: #f4e9df;
-        --code-bg: #f4e9df;
+      /* docscn sets one of these classes to match the app's theme. */
+      html.light {
+        color-scheme: light;
       }
-
-      @media (prefers-color-scheme: dark) {
-        :root:not(.light):not(.dark) {
-          --docscn-template-bg: #151722;
-          --docscn-template-surface: #1d202d;
-          --docscn-template-surface-strong: #232636;
-          --docscn-template-ink: #f7efe8;
-          --docscn-template-muted: #b9afb7;
-          --docscn-template-border: #38313a;
-          --docscn-template-grid: transparent;
-          --docscn-template-accent: #f08e55;
-          --docscn-template-accent-soft: rgba(240, 142, 85, 0.16);
-          --docscn-template-accent-strong: #ffb083;
-          --docscn-template-accent-fg: #20140f;
-          --docscn-template-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-          --gray-150: #202330;
-          --gray-200: #282a38;
-          --gray-700: #d9d0d3;
-          --g100: #202330;
-          --g200: #282a38;
-          --g700: #d9d0d3;
-          --pre-bg: #171a24;
-          --code: #171a24;
-          --code-bg: #171a24;
-        }
-      }
-
-      html.dark,
-      html[data-docscn-theme='dark'] {
-        --docscn-template-bg: #151722;
-        --docscn-template-surface: #1d202d;
-        --docscn-template-surface-strong: #232636;
-        --docscn-template-ink: #f7efe8;
-        --docscn-template-muted: #b9afb7;
-        --docscn-template-border: #38313a;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #f08e55;
-        --docscn-template-accent-soft: rgba(240, 142, 85, 0.16);
-        --docscn-template-accent-strong: #ffb083;
-        --docscn-template-accent-fg: #20140f;
-        --docscn-template-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-        --gray-150: #202330;
-        --gray-200: #282a38;
-        --gray-700: #d9d0d3;
-        --g100: #202330;
-        --g200: #282a38;
-        --g700: #d9d0d3;
-        --pre-bg: #171a24;
-        --code: #171a24;
-        --code-bg: #171a24;
-      }
-
-      html.light,
-      html[data-docscn-theme='light'] {
-        --docscn-template-bg: #f8efe7;
-        --docscn-template-surface: #fffaf6;
-        --docscn-template-surface-strong: #ffffff;
-        --docscn-template-ink: #181927;
-        --docscn-template-muted: #706977;
-        --docscn-template-border: #decfc2;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #b94719;
-        --docscn-template-accent-soft: rgba(185, 71, 25, 0.12);
-        --docscn-template-accent-strong: #8f3415;
-        --docscn-template-accent-fg: #fff7ef;
-        --docscn-template-shadow: 0 24px 70px rgba(84, 45, 24, 0.12);
-        --gray-150: #f3e9df;
-        --gray-200: #eadccd;
-        --gray-700: #4f4750;
-        --g100: #f3e9df;
-        --g200: #eadccd;
-        --g700: #4f4750;
-        --pre-bg: #f4e9df;
-        --code: #f4e9df;
-        --code-bg: #f4e9df;
-      }
-
-      html {
-        background: var(--docscn-template-bg) !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      body {
-        background:
-          radial-gradient(
-            circle at 86% 12%,
-            var(--docscn-template-accent-soft),
-            transparent 28rem
-          ),
-          linear-gradient(var(--docscn-template-grid) 1px, transparent 1px),
-          linear-gradient(
-            90deg,
-            var(--docscn-template-grid) 1px,
-            transparent 1px
-          ),
-          var(--docscn-template-bg) !important;
-        background-size:
-          auto,
-          36px 36px,
-          36px 36px,
-          auto !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      h1,
-      h2,
-      h3,
-      h4,
-      .title,
-      .headline {
-        color: var(--docscn-template-ink) !important;
-      }
-
-      .eyebrow,
-      .kicker,
-      .label,
-      .tag,
-      .pill,
-      .badge,
-      .chip,
-      .meta,
-      .number,
-      .index {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 30%,
-          var(--docscn-template-border)
-        ) !important;
-        color: var(--docscn-template-accent) !important;
-      }
-
-      a {
-        color: var(--docscn-template-accent) !important;
-      }
-
-      article,
-      section,
-      .card,
-      .panel,
-      .tile,
-      .lane,
-      .column,
-      .module,
-      .node,
-      .box,
-      .callout,
-      .prompt-box,
-      .summary,
-      .preview,
-      .surface,
-      .token,
-      .variant,
-      .report,
-      .slide,
-      .board,
-      .toolbar,
-      .component,
-      .swatch,
-      .flow-node,
-      .step {
-        border-color: var(--docscn-template-border) !important;
-        box-shadow: var(--docscn-template-shadow);
-      }
-
-      .card,
-      .panel,
-      .tile,
-      .node,
-      .box,
-      .callout,
-      .prompt-box,
-      .summary,
-      .preview,
-      .surface,
-      .lane,
-      .slide {
-        background: color-mix(
-          in oklab,
-          var(--docscn-template-surface) 92%,
-          transparent
-        ) !important;
-      }
-
-      pre,
-      .code-block,
-      .terminal,
-      .snippet {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 18%,
-          #101119
-        ) !important;
-        background: #151620 !important;
-        color: #fff7ef !important;
-      }
-
-      pre code,
-      .code-block code,
-      .terminal code,
-      .snippet code {
-        background: transparent !important;
-        color: inherit !important;
-      }
-
-      code:not(pre code),
-      textarea,
-      input,
-      select {
-        border-color: var(--docscn-template-border) !important;
-        background: var(--pre-bg) !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      button,
-      .button,
-      [role='button'] {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 42%,
-          var(--docscn-template-border)
-        ) !important;
-        border-radius: var(--docscn-template-radius-sm);
-      }
-
-      button:not(.ghost),
-      .button:not(.ghost) {
-        background: var(--docscn-template-accent) !important;
-        color: var(--docscn-template-accent-fg) !important;
-      }
-
-      ::selection {
-        background: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 28%,
-          transparent
-        );
+      html.dark {
+        color-scheme: dark;
       }
     </style>
   </head>
@@ -840,7 +538,6 @@
       <!-- ============================== Exploration & Planning ============================== -->
       <section id="exploration">
         <div class="sec-head">
-          <span class="idx">01</span>
           <h2>Exploration &amp; Planning</h2>
           <span class="count">3 demos</span>
         </div>
@@ -855,9 +552,9 @@
           <a class="card" href="01-exploration-code-approaches.html">
             <div class="thumb">
               <svg viewBox="0 0 120 80">
-                <rect class="wh" x="4" y="10" width="32" height="60" rx="5" />
-                <rect class="wh" x="44" y="10" width="32" height="60" rx="5" />
-                <rect class="oa" x="84" y="10" width="32" height="60" rx="5" />
+                <rect class="wh" x="4" y="10" width="32" height="60" />
+                <rect class="wh" x="44" y="10" width="32" height="60" />
+                <rect class="oa" x="84" y="10" width="32" height="60" />
                 <line class="ln" x1="10" y1="26" x2="30" y2="26" />
                 <line class="ln" x1="10" y1="36" x2="26" y2="36" />
                 <line class="ln" x1="50" y1="26" x2="70" y2="26" />
@@ -882,14 +579,14 @@
           <a class="card" href="02-exploration-visual-designs.html">
             <div class="thumb">
               <svg viewBox="0 0 120 80">
-                <rect class="wh" x="6" y="8" width="50" height="30" rx="4" />
-                <rect class="oa" x="64" y="8" width="50" height="30" rx="4" />
-                <rect class="oa" x="6" y="44" width="50" height="30" rx="4" />
-                <rect class="wh" x="64" y="44" width="50" height="30" rx="4" />
+                <rect class="wh" x="6" y="8" width="50" height="30" />
+                <rect class="oa" x="64" y="8" width="50" height="30" />
+                <rect class="oa" x="6" y="44" width="50" height="30" />
+                <rect class="wh" x="64" y="44" width="50" height="30" />
                 <circle class="cl" cx="18" cy="20" r="5" />
-                <rect class="fl" x="28" y="16" width="22" height="4" rx="2" />
-                <rect class="ol" x="72" y="16" width="34" height="6" rx="3" />
-                <rect class="sl" x="14" y="54" width="34" height="6" rx="3" />
+                <rect class="fl" x="28" y="16" width="22" height="4" />
+                <rect class="ol" x="72" y="16" width="34" height="6" />
+                <rect class="sl" x="14" y="54" width="34" height="6" />
                 <circle class="ol" cx="102" cy="58" r="6" />
               </svg>
             </div>
@@ -912,13 +609,13 @@
                 <circle class="cl" cx="14" cy="16" r="5" />
                 <circle class="ol" cx="14" cy="40" r="5" />
                 <circle class="fl" cx="14" cy="64" r="5" />
-                <rect class="fl" x="28" y="12" width="48" height="4" rx="2" />
-                <rect class="fl" x="28" y="21" width="34" height="4" rx="2" />
-                <rect class="fl" x="28" y="36" width="42" height="4" rx="2" />
-                <rect class="fl" x="28" y="45" width="28" height="4" rx="2" />
-                <rect class="fl" x="28" y="60" width="44" height="4" rx="2" />
-                <rect class="oa" x="86" y="12" width="28" height="24" rx="4" />
-                <rect class="wh" x="86" y="44" width="28" height="24" rx="4" />
+                <rect class="fl" x="28" y="12" width="48" height="4" />
+                <rect class="fl" x="28" y="21" width="34" height="4" />
+                <rect class="fl" x="28" y="36" width="42" height="4" />
+                <rect class="fl" x="28" y="45" width="28" height="4" />
+                <rect class="fl" x="28" y="60" width="44" height="4" />
+                <rect class="oa" x="86" y="12" width="28" height="24" />
+                <rect class="wh" x="86" y="44" width="28" height="24" />
                 <line class="lc" x1="92" y1="56" x2="108" y2="56" />
               </svg>
             </div>
@@ -940,7 +637,6 @@
       <!-- ============================== Code Review & Understanding ============================== -->
       <section id="code-review">
         <div class="sec-head">
-          <span class="idx">02</span>
           <h2>Code Review &amp; Understanding</h2>
           <span class="count">3 demos</span>
         </div>
@@ -954,7 +650,7 @@
           <a class="card" href="03-code-review-pr.html">
             <div class="thumb">
               <svg viewBox="0 0 120 80">
-                <rect class="wh" x="6" y="8" width="72" height="64" rx="5" />
+                <rect class="wh" x="6" y="8" width="72" height="64" />
                 <line class="ln" x1="14" y1="20" x2="66" y2="20" />
                 <rect
                   class="ol"
@@ -962,7 +658,6 @@
                   y="28"
                   width="56"
                   height="7"
-                  rx="2"
                   opacity=".5"
                 />
                 <rect
@@ -971,12 +666,11 @@
                   y="38"
                   width="48"
                   height="7"
-                  rx="2"
                   opacity=".5"
                 />
                 <line class="ln" x1="14" y1="52" x2="58" y2="52" />
                 <line class="ln" x1="14" y1="62" x2="50" y2="62" />
-                <rect class="oa" x="86" y="22" width="28" height="20" rx="4" />
+                <rect class="oa" x="86" y="22" width="28" height="20" />
                 <line class="lc da" x1="78" y1="32" x2="86" y2="32" />
                 <circle class="cl" cx="100" cy="58" r="7" />
               </svg>
@@ -995,19 +689,19 @@
           <a class="card" href="17-pr-writeup.html">
             <div class="thumb">
               <svg viewBox="0 0 120 80">
-                <rect class="oa" x="6" y="8" width="48" height="28" rx="4" />
-                <rect class="wh" x="6" y="44" width="48" height="28" rx="4" />
+                <rect class="oa" x="6" y="8" width="48" height="28" />
+                <rect class="wh" x="6" y="44" width="48" height="28" />
                 <line class="ln" x1="14" y1="20" x2="46" y2="20" />
                 <line class="ln" x1="14" y1="28" x2="38" y2="28" />
                 <line class="lc" x1="14" y1="56" x2="46" y2="56" />
                 <line class="ln" x1="14" y1="64" x2="38" y2="64" />
-                <rect class="wh" x="64" y="8" width="50" height="64" rx="5" />
+                <rect class="wh" x="64" y="8" width="50" height="64" />
                 <circle class="cl" cx="74" cy="22" r="5" />
-                <rect class="fl" x="84" y="19" width="24" height="5" rx="2" />
+                <rect class="fl" x="84" y="19" width="24" height="5" />
                 <circle class="ol" cx="74" cy="42" r="5" />
-                <rect class="fl" x="84" y="39" width="22" height="5" rx="2" />
+                <rect class="fl" x="84" y="39" width="22" height="5" />
                 <circle class="fl" cx="74" cy="62" r="5" />
-                <rect class="fl" x="84" y="59" width="26" height="5" rx="2" />
+                <rect class="fl" x="84" y="59" width="26" height="5" />
               </svg>
             </div>
             <div class="body">
@@ -1024,10 +718,10 @@
           <a class="card" href="04-code-understanding.html">
             <div class="thumb">
               <svg viewBox="0 0 120 80">
-                <rect class="wh" x="44" y="8" width="32" height="20" rx="4" />
-                <rect class="oa" x="8" y="52" width="32" height="20" rx="4" />
-                <rect class="cl" x="44" y="52" width="32" height="20" rx="4" />
-                <rect class="wh" x="80" y="52" width="32" height="20" rx="4" />
+                <rect class="wh" x="44" y="8" width="32" height="20" />
+                <rect class="oa" x="8" y="52" width="32" height="20" />
+                <rect class="cl" x="44" y="52" width="32" height="20" />
+                <rect class="wh" x="80" y="52" width="32" height="20" />
                 <line class="ln" x1="50" y1="28" x2="26" y2="52" />
                 <line class="lc" x1="60" y1="28" x2="60" y2="52" />
                 <line class="ln" x1="70" y1="28" x2="94" y2="52" />
@@ -1051,7 +745,6 @@
       <!-- ============================== Design ============================== -->
       <section id="design">
         <div class="sec-head">
-          <span class="idx">03</span>
           <h2>Design</h2>
           <span class="count">2 demos</span>
         </div>
@@ -1065,13 +758,13 @@
           <a class="card" href="05-design-system.html">
             <div class="thumb">
               <svg viewBox="0 0 120 80">
-                <rect class="cl" x="8" y="10" width="22" height="22" rx="4" />
-                <rect class="ol" x="36" y="10" width="22" height="22" rx="4" />
-                <rect class="oa" x="64" y="10" width="22" height="22" rx="4" />
-                <rect class="sl" x="92" y="10" width="22" height="22" rx="4" />
-                <rect class="fl" x="8" y="42" width="80" height="8" rx="2" />
-                <rect class="fl" x="8" y="56" width="56" height="6" rx="2" />
-                <rect class="fl" x="8" y="68" width="40" height="5" rx="2" />
+                <rect class="cl" x="8" y="10" width="22" height="22" />
+                <rect class="ol" x="36" y="10" width="22" height="22" />
+                <rect class="oa" x="64" y="10" width="22" height="22" />
+                <rect class="sl" x="92" y="10" width="22" height="22" />
+                <rect class="fl" x="8" y="42" width="80" height="8" />
+                <rect class="fl" x="8" y="56" width="56" height="6" />
+                <rect class="fl" x="8" y="68" width="40" height="5" />
               </svg>
             </div>
             <div class="body">
@@ -1088,33 +781,12 @@
           <a class="card" href="06-component-variants.html">
             <div class="thumb">
               <svg viewBox="0 0 120 80">
-                <rect class="cl" x="10" y="14" width="44" height="14" rx="7" />
-                <rect class="wh" x="10" y="34" width="44" height="14" rx="7" />
-                <rect class="oa" x="10" y="54" width="44" height="14" rx="7" />
-                <rect
-                  class="cl"
-                  x="66"
-                  y="14"
-                  width="34"
-                  height="11"
-                  rx="5.5"
-                />
-                <rect
-                  class="wh"
-                  x="66"
-                  y="32"
-                  width="34"
-                  height="11"
-                  rx="5.5"
-                />
-                <rect
-                  class="oa"
-                  x="66"
-                  y="50"
-                  width="34"
-                  height="11"
-                  rx="5.5"
-                />
+                <rect class="cl" x="10" y="14" width="44" height="14" />
+                <rect class="wh" x="10" y="34" width="44" height="14" />
+                <rect class="oa" x="10" y="54" width="44" height="14" />
+                <rect class="cl" x="66" y="14" width="34" height="11" />
+                <rect class="wh" x="66" y="32" width="34" height="11" />
+                <rect class="oa" x="66" y="50" width="34" height="11" />
                 <circle class="cl" cx="110" cy="20" r="4" />
                 <circle class="fl" cx="110" cy="37" r="4" />
                 <circle class="ol" cx="110" cy="56" r="4" />
@@ -1138,7 +810,6 @@
       <!-- ============================== Prototyping ============================== -->
       <section id="prototyping">
         <div class="sec-head">
-          <span class="idx">04</span>
           <h2>Prototyping</h2>
           <span class="count">2 demos</span>
         </div>
@@ -1151,7 +822,7 @@
           <a class="card" href="07-prototype-animation.html">
             <div class="thumb">
               <svg viewBox="0 0 120 80">
-                <rect class="wh" x="8" y="10" width="104" height="34" rx="5" />
+                <rect class="wh" x="8" y="10" width="104" height="34" />
                 <path
                   class="lc"
                   d="M16 38 C 40 38, 56 16, 104 16"
@@ -1179,14 +850,14 @@
           <a class="card" href="08-prototype-interaction.html">
             <div class="thumb">
               <svg viewBox="0 0 120 80">
-                <rect class="wh" x="6" y="22" width="28" height="36" rx="4" />
-                <rect class="oa" x="46" y="22" width="28" height="36" rx="4" />
-                <rect class="wh" x="86" y="22" width="28" height="36" rx="4" />
+                <rect class="wh" x="6" y="22" width="28" height="36" />
+                <rect class="oa" x="46" y="22" width="28" height="36" />
+                <rect class="wh" x="86" y="22" width="28" height="36" />
                 <line class="lc" x1="34" y1="40" x2="46" y2="40" />
                 <line class="lc" x1="74" y1="40" x2="86" y2="40" />
                 <circle class="cl" cx="20" cy="50" r="4" />
-                <rect class="fl" x="52" y="30" width="16" height="4" rx="2" />
-                <rect class="ol" x="92" y="46" width="16" height="6" rx="3" />
+                <rect class="fl" x="52" y="30" width="16" height="4" />
+                <rect class="ol" x="92" y="46" width="16" height="6" />
               </svg>
             </div>
             <div class="body">
@@ -1207,7 +878,6 @@
       <!-- ============================== Illustrations & Diagrams ============================== -->
       <section id="illustrations">
         <div class="sec-head">
-          <span class="idx">05</span>
           <h2>Illustrations &amp; Diagrams</h2>
           <span class="count">2 demos</span>
         </div>
@@ -1242,10 +912,10 @@
           <a class="card" href="13-flowchart-diagram.html">
             <div class="thumb">
               <svg viewBox="0 0 120 80">
-                <rect class="wh" x="10" y="10" width="30" height="16" rx="4" />
+                <rect class="wh" x="10" y="10" width="30" height="16" />
                 <path class="oa" d="M60 34 L80 46 L60 58 L40 46 Z" />
-                <rect class="wh" x="82" y="10" width="30" height="16" rx="4" />
-                <rect class="cl" x="82" y="56" width="30" height="16" rx="4" />
+                <rect class="wh" x="82" y="10" width="30" height="16" />
+                <rect class="cl" x="82" y="56" width="30" height="16" />
                 <line class="ln" x1="25" y1="26" x2="25" y2="46" />
                 <line class="ln" x1="25" y1="46" x2="40" y2="46" />
                 <line class="lc" x1="80" y1="46" x2="97" y2="46" />
@@ -1272,7 +942,6 @@
       <!-- ============================== Decks ============================== -->
       <section id="decks">
         <div class="sec-head">
-          <span class="idx">06</span>
           <h2>Decks</h2>
           <span class="count">1 demo</span>
         </div>
@@ -1286,11 +955,11 @@
           <a class="card" href="09-slide-deck.html">
             <div class="thumb">
               <svg viewBox="0 0 120 80">
-                <rect class="oa" x="8" y="18" width="70" height="44" rx="5" />
-                <rect class="wh" x="22" y="12" width="76" height="50" rx="5" />
-                <rect class="cl" x="32" y="24" width="36" height="7" rx="3" />
-                <rect class="fl" x="32" y="36" width="52" height="4" rx="2" />
-                <rect class="fl" x="32" y="44" width="44" height="4" rx="2" />
+                <rect class="oa" x="8" y="18" width="70" height="44" />
+                <rect class="wh" x="22" y="12" width="76" height="50" />
+                <rect class="cl" x="32" y="24" width="36" height="7" />
+                <rect class="fl" x="32" y="36" width="52" height="4" />
+                <rect class="fl" x="32" y="44" width="44" height="4" />
                 <circle class="fl" cx="50" cy="70" r="3" />
                 <circle class="cl" cx="60" cy="70" r="3" />
                 <circle class="fl" cx="70" cy="70" r="3" />
@@ -1313,7 +982,6 @@
       <!-- ============================== Research & Learning ============================== -->
       <section id="research">
         <div class="sec-head">
-          <span class="idx">07</span>
           <h2>Research &amp; Learning</h2>
           <span class="count">2 demos</span>
         </div>
@@ -1333,16 +1001,15 @@
                   y="8"
                   width="104"
                   height="20"
-                  rx="4"
                   opacity=".35"
                 />
-                <rect class="fl" x="14" y="15" width="60" height="6" rx="3" />
-                <rect class="wh" x="8" y="34" width="104" height="14" rx="4" />
-                <rect class="wh" x="8" y="52" width="104" height="14" rx="4" />
+                <rect class="fl" x="14" y="15" width="60" height="6" />
+                <rect class="wh" x="8" y="34" width="104" height="14" />
+                <rect class="wh" x="8" y="52" width="104" height="14" />
                 <path class="ln" d="M16 39 l4 4 l-4 4" />
-                <rect class="fl" x="28" y="38" width="46" height="5" rx="2.5" />
+                <rect class="fl" x="28" y="38" width="46" height="5" />
                 <path class="ln" d="M16 57 l4 4 l-4 4" />
-                <rect class="fl" x="28" y="56" width="38" height="5" rx="2.5" />
+                <rect class="fl" x="28" y="56" width="38" height="5" />
               </svg>
             </div>
             <div class="body">
@@ -1365,10 +1032,10 @@
                 <circle class="ol" cx="68" cy="40" r="5" />
                 <circle class="fl" cx="42" cy="66" r="5" />
                 <circle class="fl" cx="16" cy="40" r="5" />
-                <rect class="fl" x="82" y="20" width="30" height="5" rx="2.5" />
-                <rect class="fl" x="82" y="32" width="24" height="5" rx="2.5" />
-                <rect class="fl" x="82" y="44" width="28" height="5" rx="2.5" />
-                <rect class="fl" x="82" y="56" width="20" height="5" rx="2.5" />
+                <rect class="fl" x="82" y="20" width="30" height="5" />
+                <rect class="fl" x="82" y="32" width="24" height="5" />
+                <rect class="fl" x="82" y="44" width="28" height="5" />
+                <rect class="fl" x="82" y="56" width="20" height="5" />
               </svg>
             </div>
             <div class="body">
@@ -1389,7 +1056,6 @@
       <!-- ============================== Reports ============================== -->
       <section id="reports">
         <div class="sec-head">
-          <span class="idx">08</span>
           <h2>Reports</h2>
           <span class="count">2 demos</span>
         </div>
@@ -1402,27 +1068,25 @@
           <a class="card" href="11-status-report.html">
             <div class="thumb">
               <svg viewBox="0 0 120 80">
-                <rect class="fl" x="8" y="10" width="54" height="6" rx="3" />
+                <rect class="fl" x="8" y="10" width="54" height="6" />
                 <rect
                   class="ol"
                   x="8"
                   y="24"
                   width="36"
                   height="8"
-                  rx="3"
                   opacity=".6"
                 />
-                <rect class="oa" x="8" y="38" width="28" height="8" rx="3" />
+                <rect class="oa" x="8" y="38" width="28" height="8" />
                 <rect
                   class="cl"
                   x="8"
                   y="52"
                   width="20"
                   height="8"
-                  rx="3"
                   opacity=".6"
                 />
-                <rect class="wh" x="72" y="16" width="40" height="48" rx="5" />
+                <rect class="wh" x="72" y="16" width="40" height="48" />
                 <rect class="ol" x="80" y="44" width="6" height="14" />
                 <rect class="cl" x="90" y="34" width="6" height="24" />
                 <rect class="fl" x="100" y="50" width="6" height="8" />
@@ -1447,11 +1111,11 @@
                 <circle class="cl" cx="18" cy="34" r="5" />
                 <circle class="cl" cx="18" cy="50" r="5" />
                 <circle class="ol" cx="18" cy="66" r="5" />
-                <rect class="fl" x="32" y="13" width="40" height="5" rx="2.5" />
-                <rect class="fl" x="32" y="31" width="56" height="5" rx="2.5" />
-                <rect class="fl" x="32" y="47" width="48" height="5" rx="2.5" />
-                <rect class="fl" x="32" y="63" width="36" height="5" rx="2.5" />
-                <rect class="oa" x="94" y="26" width="20" height="30" rx="4" />
+                <rect class="fl" x="32" y="13" width="40" height="5" />
+                <rect class="fl" x="32" y="31" width="56" height="5" />
+                <rect class="fl" x="32" y="47" width="48" height="5" />
+                <rect class="fl" x="32" y="63" width="36" height="5" />
+                <rect class="oa" x="94" y="26" width="20" height="30" />
               </svg>
             </div>
             <div class="body">
@@ -1471,7 +1135,6 @@
       <!-- ============================== Custom Editing Interfaces ============================== -->
       <section id="editors">
         <div class="sec-head">
-          <span class="idx">09</span>
           <h2>Custom Editing Interfaces</h2>
           <span class="count">3 demos</span>
         </div>
@@ -1486,17 +1149,17 @@
           <a class="card" href="18-editor-triage-board.html">
             <div class="thumb">
               <svg viewBox="0 0 120 80">
-                <rect class="wh" x="6" y="10" width="24" height="60" rx="4" />
-                <rect class="wh" x="34" y="10" width="24" height="60" rx="4" />
-                <rect class="wh" x="62" y="10" width="24" height="60" rx="4" />
-                <rect class="wh" x="90" y="10" width="24" height="60" rx="4" />
-                <rect class="cl" x="10" y="18" width="16" height="9" rx="2" />
-                <rect class="fl" x="10" y="31" width="16" height="9" rx="2" />
-                <rect class="fl" x="10" y="44" width="16" height="9" rx="2" />
-                <rect class="fl" x="38" y="18" width="16" height="9" rx="2" />
-                <rect class="ol" x="38" y="31" width="16" height="9" rx="2" />
-                <rect class="fl" x="66" y="18" width="16" height="9" rx="2" />
-                <rect class="oa" x="48" y="50" width="20" height="11" rx="2" />
+                <rect class="wh" x="6" y="10" width="24" height="60" />
+                <rect class="wh" x="34" y="10" width="24" height="60" />
+                <rect class="wh" x="62" y="10" width="24" height="60" />
+                <rect class="wh" x="90" y="10" width="24" height="60" />
+                <rect class="cl" x="10" y="18" width="16" height="9" />
+                <rect class="fl" x="10" y="31" width="16" height="9" />
+                <rect class="fl" x="10" y="44" width="16" height="9" />
+                <rect class="fl" x="38" y="18" width="16" height="9" />
+                <rect class="ol" x="38" y="31" width="16" height="9" />
+                <rect class="fl" x="66" y="18" width="16" height="9" />
+                <rect class="oa" x="48" y="50" width="20" height="11" />
               </svg>
             </div>
             <div class="body">
@@ -1514,18 +1177,18 @@
           <a class="card" href="19-editor-feature-flags.html">
             <div class="thumb">
               <svg viewBox="0 0 120 80">
-                <rect class="wh" x="8" y="10" width="104" height="14" rx="4" />
-                <rect class="wh" x="8" y="30" width="104" height="14" rx="4" />
-                <rect class="wh" x="8" y="50" width="104" height="14" rx="4" />
-                <rect class="ol" x="88" y="13" width="18" height="8" rx="4" />
+                <rect class="wh" x="8" y="10" width="104" height="14" />
+                <rect class="wh" x="8" y="30" width="104" height="14" />
+                <rect class="wh" x="8" y="50" width="104" height="14" />
+                <rect class="ol" x="88" y="13" width="18" height="8" />
                 <circle class="wh" cx="100" cy="17" r="3" />
-                <rect class="fl" x="88" y="33" width="18" height="8" rx="4" />
+                <rect class="fl" x="88" y="33" width="18" height="8" />
                 <circle class="wh" cx="93" cy="37" r="3" />
-                <rect class="cl" x="88" y="53" width="18" height="8" rx="4" />
+                <rect class="cl" x="88" y="53" width="18" height="8" />
                 <circle class="wh" cx="100" cy="57" r="3" />
-                <rect class="fl" x="14" y="14" width="34" height="5" rx="2.5" />
-                <rect class="fl" x="14" y="34" width="42" height="5" rx="2.5" />
-                <rect class="fl" x="14" y="54" width="28" height="5" rx="2.5" />
+                <rect class="fl" x="14" y="14" width="34" height="5" />
+                <rect class="fl" x="14" y="34" width="42" height="5" />
+                <rect class="fl" x="14" y="54" width="28" height="5" />
                 <line class="lc da" x1="62" y1="24" x2="62" y2="50" />
               </svg>
             </div>
@@ -1544,15 +1207,15 @@
           <a class="card" href="20-editor-prompt-tuner.html">
             <div class="thumb">
               <svg viewBox="0 0 120 80">
-                <rect class="wh" x="6" y="10" width="56" height="60" rx="4" />
-                <rect class="fl" x="12" y="18" width="40" height="4" rx="2" />
-                <rect class="cl" x="12" y="26" width="22" height="4" rx="2" />
-                <rect class="fl" x="12" y="34" width="44" height="4" rx="2" />
-                <rect class="ol" x="12" y="42" width="18" height="4" rx="2" />
-                <rect class="fl" x="12" y="50" width="36" height="4" rx="2" />
-                <rect class="oa" x="68" y="10" width="46" height="18" rx="4" />
-                <rect class="oa" x="68" y="32" width="46" height="18" rx="4" />
-                <rect class="oa" x="68" y="54" width="46" height="18" rx="4" />
+                <rect class="wh" x="6" y="10" width="56" height="60" />
+                <rect class="fl" x="12" y="18" width="40" height="4" />
+                <rect class="cl" x="12" y="26" width="22" height="4" />
+                <rect class="fl" x="12" y="34" width="44" height="4" />
+                <rect class="ol" x="12" y="42" width="18" height="4" />
+                <rect class="fl" x="12" y="50" width="36" height="4" />
+                <rect class="oa" x="68" y="10" width="46" height="18" />
+                <rect class="oa" x="68" y="32" width="46" height="18" />
+                <rect class="oa" x="68" y="54" width="46" height="18" />
               </svg>
             </div>
             <div class="body">

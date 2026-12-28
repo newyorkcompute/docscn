@@ -1,4 +1,5 @@
 <!-- Copyright 2026 Anthropic PBC · SPDX-License-Identifier: Apache-2.0 -->
+<!-- Restyled for docscn. -->
 <!doctype html>
 <html lang="en">
   <head>
@@ -7,20 +8,23 @@
     <title>Implementation plan — Comment threads on task cards</title>
     <style>
       :root {
-        --ivory: #faf9f5;
-        --slate: #141413;
-        --clay: #d97757;
-        --oat: #e3dacc;
-        --olive: #788c5d;
-        --gray-150: #f0eee6;
-        --gray-300: #d1cfc5;
-        --gray-500: #87867f;
-        --gray-700: #3d3d3a;
-        --white: #ffffff;
+        color-scheme: light dark;
 
-        --serif: ui-serif, Georgia, 'Times New Roman', serif;
-        --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-        --mono: ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
+        --page: light-dark(#ffffff, #161615);
+        --surface: light-dark(#ffffff, #1f1f1d);
+        --ink: light-dark(#141414, #f4f4f0);
+        --accent: light-dark(#d3341f, #ff7a66);
+        --accent-strong: light-dark(#a52414, #ff9d8d);
+        --good: light-dark(#1f7a4d, #5cc08d);
+        --fill: light-dark(#dededb, #3a3a37);
+        --gray-100: light-dark(#f1f1ef, #262624);
+        --gray-300: light-dark(#d4d4d0, #41413d);
+        --gray-500: light-dark(#62625e, #a3a39d);
+        --gray-700: light-dark(#3a3a38, #d0d0ca);
+        --code-panel: #232321;
+        --sans:
+          'Schibsted Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
       }
 
       * {
@@ -31,7 +35,7 @@
 
       body {
         font-family: var(--sans);
-        background: var(--ivory);
+        background: var(--page);
         color: var(--gray-700);
         line-height: 1.55;
         padding: 56px 32px 120px;
@@ -52,38 +56,36 @@
 
       .eyebrow {
         font-size: 12px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
         color: var(--gray-500);
         margin-bottom: 12px;
+        font-weight: 600;
       }
 
       h1 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: 38px;
         line-height: 1.15;
-        color: var(--slate);
+        color: var(--ink);
         margin-bottom: 18px;
-        letter-spacing: -0.01em;
+        letter-spacing: -0.025em;
       }
 
       .prompt-box {
-        background: var(--gray-150);
+        background: var(--gray-100);
         border: 1.5px solid var(--gray-300);
-        border-radius: 12px;
+        border-radius: 0;
         padding: 16px 20px;
         font-size: 14.5px;
         color: var(--gray-700);
       }
       .prompt-box .label {
-        font-family: var(--mono);
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
+        font-family: var(--sans);
+        font-size: 12px;
         color: var(--gray-500);
         display: block;
         margin-bottom: 6px;
+        font-weight: 600;
       }
 
       /* ---------- section chrome ---------- */
@@ -98,20 +100,12 @@
         gap: 14px;
         margin-bottom: 8px;
       }
-      .sec-head .num {
-        font-family: var(--mono);
-        font-size: 12px;
-        background: var(--oat);
-        color: var(--slate);
-        padding: 3px 9px;
-        border-radius: 8px;
-      }
       .sec-head h2 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: 26px;
-        color: var(--slate);
-        letter-spacing: -0.01em;
+        color: var(--ink);
+        letter-spacing: -0.025em;
       }
       .sec-intro {
         font-size: 14.5px;
@@ -124,36 +118,36 @@
 
       .summary {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 16px;
         margin-bottom: 64px;
       }
       @media (max-width: 900px) {
         .summary {
-          grid-template-columns: repeat(2, 1fr);
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
       }
       .summary .cell {
-        background: var(--white);
+        background: var(--surface);
         border: 1.5px solid var(--gray-300);
-        border-radius: 12px;
+        border-radius: 0;
         padding: 18px 20px;
       }
       .summary .k {
-        font-family: var(--mono);
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
+        font-family: var(--sans);
+        font-size: 12px;
         color: var(--gray-500);
         margin-bottom: 6px;
+        font-weight: 600;
       }
       .summary .v {
+        overflow-wrap: anywhere;
         font-size: 17px;
-        color: var(--slate);
+        color: var(--ink);
         font-weight: 600;
       }
       .summary .v.accent {
-        color: var(--clay);
+        color: var(--accent);
       }
 
       /* ---------- milestone timeline ---------- */
@@ -165,7 +159,7 @@
       }
       .milestone {
         display: grid;
-        grid-template-columns: 120px 28px 1fr;
+        grid-template-columns: 120px 28px minmax(0, 1fr);
         gap: 0 18px;
         position: relative;
       }
@@ -185,14 +179,14 @@
         width: 14px;
         height: 14px;
         border-radius: 50%;
-        background: var(--white);
-        border: 3px solid var(--clay);
+        background: var(--surface);
+        border: 3px solid var(--accent);
         margin-top: 4px;
         flex-shrink: 0;
       }
       .milestone .dot.done {
-        background: var(--olive);
-        border-color: var(--olive);
+        background: var(--good);
+        border-color: var(--good);
       }
       .milestone .line {
         width: 2px;
@@ -207,10 +201,10 @@
         padding-bottom: 36px;
       }
       .milestone .body h3 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: 19px;
-        color: var(--slate);
+        color: var(--ink);
         margin-bottom: 4px;
       }
       .milestone .body p {
@@ -227,9 +221,9 @@
       .milestone .tag {
         font-family: var(--mono);
         font-size: 11.5px;
-        background: var(--gray-150);
+        background: var(--gray-100);
         border: 1px solid var(--gray-300);
-        border-radius: 6px;
+        border-radius: 0;
         padding: 3px 8px;
         color: var(--gray-700);
       }
@@ -237,9 +231,9 @@
       /* ---------- data flow diagram ---------- */
 
       .diagram {
-        background: var(--white);
+        background: var(--surface);
         border: 1.5px solid var(--gray-300);
-        border-radius: 12px;
+        border-radius: 0;
         padding: 28px;
         overflow-x: auto;
       }
@@ -260,29 +254,28 @@
 
       .mocks {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 28px;
       }
       @media (max-width: 900px) {
         .mocks {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
         }
       }
       .mock {
-        background: var(--white);
+        background: var(--surface);
         border: 1.5px solid var(--gray-300);
-        border-radius: 12px;
+        border-radius: 0;
         overflow: hidden;
       }
       .mock .mock-label {
         padding: 12px 18px;
         border-bottom: 1.5px solid var(--gray-300);
-        font-family: var(--mono);
-        font-size: 11.5px;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
+        font-family: var(--sans);
+        font-size: 12px;
         color: var(--gray-500);
-        background: var(--gray-150);
+        background: var(--gray-100);
+        font-weight: 600;
       }
       .mock .mock-body {
         padding: 22px;
@@ -291,14 +284,14 @@
       /* task card mock */
       .card-mock {
         border: 1.5px solid var(--gray-300);
-        border-radius: 10px;
+        border-radius: 0;
         padding: 16px;
-        background: var(--ivory);
+        background: var(--page);
       }
       .card-mock .cm-title {
         font-weight: 600;
         font-size: 15px;
-        color: var(--slate);
+        color: var(--ink);
         margin-bottom: 4px;
       }
       .card-mock .cm-meta {
@@ -322,19 +315,19 @@
       .comment .avatar {
         width: 26px;
         height: 26px;
-        border-radius: 50%;
-        background: var(--oat);
+        border-radius: 0;
+        background: var(--fill);
         flex-shrink: 0;
         display: flex;
         align-items: center;
         justify-content: center;
         font-size: 11px;
         font-weight: 600;
-        color: var(--slate);
+        color: var(--ink);
       }
       .comment .avatar.alt {
-        background: var(--olive);
-        color: var(--white);
+        background: var(--good);
+        color: var(--surface);
       }
       .comment .bubble {
         flex: 1;
@@ -342,7 +335,7 @@
       .comment .author {
         font-size: 12px;
         font-weight: 600;
-        color: var(--slate);
+        color: var(--ink);
       }
       .comment .author .time {
         font-weight: 400;
@@ -356,7 +349,7 @@
       }
       .comment .reply-link {
         font-size: 11.5px;
-        color: var(--clay);
+        color: var(--accent);
         margin-top: 4px;
         cursor: default;
       }
@@ -372,16 +365,16 @@
       .composer .field {
         flex: 1;
         border: 1.5px solid var(--gray-300);
-        border-radius: 8px;
+        border-radius: 0;
         padding: 8px 12px;
         font-size: 13px;
         color: var(--gray-500);
-        background: var(--white);
+        background: var(--surface);
       }
       .composer .send {
-        background: var(--clay);
-        color: var(--white);
-        border-radius: 8px;
+        background: var(--ink);
+        color: var(--surface);
+        border-radius: 0;
         padding: 8px 14px;
         font-size: 13px;
         font-weight: 600;
@@ -398,22 +391,22 @@
         gap: 10px;
         align-items: flex-start;
         padding: 10px 12px;
-        background: var(--ivory);
+        background: var(--page);
         border: 1.5px solid var(--gray-300);
-        border-radius: 8px;
+        border-radius: 0;
       }
       .digest .row.unread {
-        border-left: 3px solid var(--clay);
+        border-left: 3px solid var(--accent);
       }
       .digest .mini-av {
         width: 22px;
         height: 22px;
         border-radius: 50%;
-        background: var(--oat);
+        background: var(--fill);
         flex-shrink: 0;
         font-size: 10px;
         font-weight: 600;
-        color: var(--slate);
+        color: var(--ink);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -424,7 +417,7 @@
         line-height: 1.45;
       }
       .digest .txt strong {
-        color: var(--slate);
+        color: var(--ink);
       }
       .digest .txt .on {
         color: var(--gray-500);
@@ -434,12 +427,12 @@
 
       .code-grid {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 28px;
       }
       @media (max-width: 980px) {
         .code-grid {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
         }
       }
       .code-block {
@@ -453,8 +446,14 @@
         color: var(--gray-500);
       }
       .code {
-        background: var(--slate);
-        border-radius: 12px;
+        color-scheme: dark;
+        --page: #f4f4f0;
+        --fill: #dededb;
+        --gray-100: #e6e6e2;
+        --gray-300: #c9c9c4;
+        --gray-700: #4a4a46;
+        background: var(--code-panel);
+        border-radius: 0;
         padding: 18px 20px;
         overflow-x: auto;
         flex: 1;
@@ -463,38 +462,38 @@
         font-family: var(--mono);
         font-size: 12.5px;
         line-height: 1.65;
-        color: #e8e6de;
+        color: #e6e6e2;
         white-space: pre;
       }
       .code .kw {
-        color: var(--clay);
+        color: var(--accent);
       }
       .code .str {
-        color: var(--olive);
+        color: var(--good);
       }
       .code .cm {
         color: var(--gray-500);
       }
       .code .fn {
-        color: #c9b98a;
+        color: #c9c9c4;
       }
 
       /* ---------- risk table ---------- */
 
       .risks {
         border: 1.5px solid var(--gray-300);
-        border-radius: 12px;
+        border-radius: 0;
         overflow: hidden;
-        background: var(--white);
+        background: var(--surface);
       }
       .risks .row {
         display: grid;
-        grid-template-columns: 1.6fr 90px 1.6fr;
+        grid-template-columns: minmax(0, 1.6fr) 90px minmax(0, 1.6fr);
         gap: 0;
       }
       @media (max-width: 780px) {
         .risks .row {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
         }
       }
       .risks .row + .row {
@@ -514,32 +513,30 @@
         }
       }
       .risks .head {
-        background: var(--gray-150);
+        background: var(--gray-100);
         font-weight: 600;
-        color: var(--slate);
+        color: var(--ink);
         font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
       }
       .sev {
         display: inline-block;
         font-family: var(--mono);
         font-size: 11px;
         padding: 2px 8px;
-        border-radius: 6px;
+        border-radius: 0;
         font-weight: 600;
       }
       .sev.high {
-        background: #f3d9cc;
-        color: #8a3b1e;
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        color: var(--accent-strong);
       }
       .sev.med {
-        background: var(--oat);
-        color: var(--slate);
+        background: var(--fill);
+        color: var(--ink);
       }
       .sev.low {
-        background: #e4e9dc;
-        color: #4b5c39;
+        background: color-mix(in srgb, var(--good) 14%, transparent);
+        color: var(--good);
       }
 
       /* ---------- open questions ---------- */
@@ -551,16 +548,16 @@
         max-width: 820px;
       }
       .q {
-        background: var(--white);
+        background: var(--surface);
         border: 1.5px solid var(--gray-300);
-        border-left: 4px solid var(--clay);
-        border-radius: 10px;
+        border-top: 2px solid var(--ink);
+        border-radius: 0;
         padding: 16px 20px;
       }
       .q .qt {
         font-weight: 600;
         font-size: 15px;
-        color: var(--slate);
+        color: var(--ink);
         margin-bottom: 4px;
       }
       .q .qd {
@@ -573,303 +570,13 @@
         color: var(--gray-500);
         margin-top: 8px;
       }
-    </style>
-    <style data-docscn-template-theme>
-      :root {
-        --docscn-template-bg: #f8efe7;
-        --docscn-template-surface: #fffaf6;
-        --docscn-template-surface-strong: #ffffff;
-        --docscn-template-ink: #181927;
-        --docscn-template-muted: #706977;
-        --docscn-template-border: #decfc2;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #b94719;
-        --docscn-template-accent-soft: rgba(185, 71, 25, 0.12);
-        --docscn-template-accent-strong: #8f3415;
-        --docscn-template-accent-fg: #fff7ef;
-        --docscn-template-shadow: 0 24px 70px rgba(84, 45, 24, 0.12);
-        --docscn-template-radius: 28px;
-        --docscn-template-radius-sm: 14px;
 
-        --bg: var(--docscn-template-bg);
-        --fg: var(--docscn-template-ink);
-        --ink: var(--docscn-template-ink);
-        --slate: var(--docscn-template-ink);
-        --ivory: var(--docscn-template-bg);
-        --paper: var(--docscn-template-surface);
-        --white: var(--docscn-template-surface-strong);
-        --card: var(--docscn-template-surface);
-        --card-bg: linear-gradient(
-          135deg,
-          var(--docscn-template-surface-strong),
-          var(--docscn-template-surface)
-        );
-        --card-border: var(--docscn-template-border);
-        --event-border: var(--docscn-template-border);
-        --line: var(--docscn-template-border);
-        --border: var(--docscn-template-border);
-        --oat: var(--docscn-template-border);
-        --muted: var(--docscn-template-muted);
-        --gray-150: #f3e9df;
-        --gray-200: #eadccd;
-        --gray-300: var(--docscn-template-border);
-        --gray-500: var(--docscn-template-muted);
-        --gray-700: #4f4750;
-        --g100: #f3e9df;
-        --g200: #eadccd;
-        --g300: var(--docscn-template-border);
-        --g500: var(--docscn-template-muted);
-        --g700: #4f4750;
-        --accent: var(--docscn-template-accent);
-        --accent-fg: var(--docscn-template-accent-fg);
-        --clay: var(--docscn-template-accent);
-        --clay-d: var(--docscn-template-accent-strong);
-        --rust: var(--docscn-template-accent-strong);
-        --olive: #8a6f3d;
-        --good: #1f7a62;
-        --warn: #bd7a1f;
-        --sev-border: #d95f37;
-        --sev-fg: var(--docscn-template-accent-strong);
-        --pre-bg: #f4e9df;
-        --code: #f4e9df;
-        --code-bg: #f4e9df;
+      /* docscn sets one of these classes to match the app's theme. */
+      html.light {
+        color-scheme: light;
       }
-
-      @media (prefers-color-scheme: dark) {
-        :root:not(.light):not(.dark) {
-          --docscn-template-bg: #151722;
-          --docscn-template-surface: #1d202d;
-          --docscn-template-surface-strong: #232636;
-          --docscn-template-ink: #f7efe8;
-          --docscn-template-muted: #b9afb7;
-          --docscn-template-border: #38313a;
-          --docscn-template-grid: transparent;
-          --docscn-template-accent: #f08e55;
-          --docscn-template-accent-soft: rgba(240, 142, 85, 0.16);
-          --docscn-template-accent-strong: #ffb083;
-          --docscn-template-accent-fg: #20140f;
-          --docscn-template-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-          --gray-150: #202330;
-          --gray-200: #282a38;
-          --gray-700: #d9d0d3;
-          --g100: #202330;
-          --g200: #282a38;
-          --g700: #d9d0d3;
-          --pre-bg: #171a24;
-          --code: #171a24;
-          --code-bg: #171a24;
-        }
-      }
-
-      html.dark,
-      html[data-docscn-theme='dark'] {
-        --docscn-template-bg: #151722;
-        --docscn-template-surface: #1d202d;
-        --docscn-template-surface-strong: #232636;
-        --docscn-template-ink: #f7efe8;
-        --docscn-template-muted: #b9afb7;
-        --docscn-template-border: #38313a;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #f08e55;
-        --docscn-template-accent-soft: rgba(240, 142, 85, 0.16);
-        --docscn-template-accent-strong: #ffb083;
-        --docscn-template-accent-fg: #20140f;
-        --docscn-template-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-        --gray-150: #202330;
-        --gray-200: #282a38;
-        --gray-700: #d9d0d3;
-        --g100: #202330;
-        --g200: #282a38;
-        --g700: #d9d0d3;
-        --pre-bg: #171a24;
-        --code: #171a24;
-        --code-bg: #171a24;
-      }
-
-      html.light,
-      html[data-docscn-theme='light'] {
-        --docscn-template-bg: #f8efe7;
-        --docscn-template-surface: #fffaf6;
-        --docscn-template-surface-strong: #ffffff;
-        --docscn-template-ink: #181927;
-        --docscn-template-muted: #706977;
-        --docscn-template-border: #decfc2;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #b94719;
-        --docscn-template-accent-soft: rgba(185, 71, 25, 0.12);
-        --docscn-template-accent-strong: #8f3415;
-        --docscn-template-accent-fg: #fff7ef;
-        --docscn-template-shadow: 0 24px 70px rgba(84, 45, 24, 0.12);
-        --gray-150: #f3e9df;
-        --gray-200: #eadccd;
-        --gray-700: #4f4750;
-        --g100: #f3e9df;
-        --g200: #eadccd;
-        --g700: #4f4750;
-        --pre-bg: #f4e9df;
-        --code: #f4e9df;
-        --code-bg: #f4e9df;
-      }
-
-      html {
-        background: var(--docscn-template-bg) !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      body {
-        background:
-          radial-gradient(
-            circle at 86% 12%,
-            var(--docscn-template-accent-soft),
-            transparent 28rem
-          ),
-          linear-gradient(var(--docscn-template-grid) 1px, transparent 1px),
-          linear-gradient(
-            90deg,
-            var(--docscn-template-grid) 1px,
-            transparent 1px
-          ),
-          var(--docscn-template-bg) !important;
-        background-size:
-          auto,
-          36px 36px,
-          36px 36px,
-          auto !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      h1,
-      h2,
-      h3,
-      h4,
-      .title,
-      .headline {
-        color: var(--docscn-template-ink) !important;
-      }
-
-      .eyebrow,
-      .kicker,
-      .label,
-      .tag,
-      .pill,
-      .badge,
-      .chip,
-      .meta,
-      .number,
-      .index {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 30%,
-          var(--docscn-template-border)
-        ) !important;
-        color: var(--docscn-template-accent) !important;
-      }
-
-      a {
-        color: var(--docscn-template-accent) !important;
-      }
-
-      article,
-      section,
-      .card,
-      .panel,
-      .tile,
-      .lane,
-      .column,
-      .module,
-      .node,
-      .box,
-      .callout,
-      .prompt-box,
-      .summary,
-      .preview,
-      .surface,
-      .token,
-      .variant,
-      .report,
-      .slide,
-      .board,
-      .toolbar,
-      .component,
-      .swatch,
-      .flow-node,
-      .step {
-        border-color: var(--docscn-template-border) !important;
-        box-shadow: var(--docscn-template-shadow);
-      }
-
-      .card,
-      .panel,
-      .tile,
-      .node,
-      .box,
-      .callout,
-      .prompt-box,
-      .summary,
-      .preview,
-      .surface,
-      .lane,
-      .slide {
-        background: color-mix(
-          in oklab,
-          var(--docscn-template-surface) 92%,
-          transparent
-        ) !important;
-      }
-
-      pre,
-      .code-block,
-      .terminal,
-      .snippet {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 18%,
-          #101119
-        ) !important;
-        background: #151620 !important;
-        color: #fff7ef !important;
-      }
-
-      pre code,
-      .code-block code,
-      .terminal code,
-      .snippet code {
-        background: transparent !important;
-        color: inherit !important;
-      }
-
-      code:not(pre code),
-      textarea,
-      input,
-      select {
-        border-color: var(--docscn-template-border) !important;
-        background: var(--pre-bg) !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      button,
-      .button,
-      [role='button'] {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 42%,
-          var(--docscn-template-border)
-        ) !important;
-        border-radius: var(--docscn-template-radius-sm);
-      }
-
-      button:not(.ghost),
-      .button:not(.ghost) {
-        background: var(--docscn-template-accent) !important;
-        color: var(--docscn-template-accent-fg) !important;
-      }
-
-      ::selection {
-        background: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 28%,
-          transparent
-        );
+      html.dark {
+        color-scheme: dark;
       }
     </style>
   </head>
@@ -912,7 +619,6 @@
 
       <section>
         <div class="sec-head">
-          <span class="num">01</span>
           <h2>Milestones</h2>
         </div>
         <p class="sec-intro">
@@ -1004,7 +710,6 @@
 
       <section>
         <div class="sec-head">
-          <span class="num">02</span>
           <h2>Data flow</h2>
         </div>
         <p class="sec-intro">
@@ -1025,10 +730,10 @@
                 markerHeight="7"
                 orient="auto-start-reverse"
               >
-                <path d="M0,0 L10,5 L0,10 z" fill="#87867F" />
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--gray-500)" />
               </marker>
               <marker
-                id="arrowClay"
+                id="arrowAccent"
                 viewBox="0 0 10 10"
                 refX="9"
                 refY="5"
@@ -1036,20 +741,19 @@
                 markerHeight="7"
                 orient="auto-start-reverse"
               >
-                <path d="M0,0 L10,5 L0,10 z" fill="#D97757" />
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)" />
               </marker>
             </defs>
 
             <!-- boxes -->
-            <g font-size="12" fill="#141413">
+            <g font-size="12" fill="var(--ink)">
               <rect
                 x="20"
                 y="20"
                 width="180"
                 height="54"
-                rx="10"
-                fill="#FFFFFF"
-                stroke="#D1CFC5"
+                fill="var(--surface)"
+                stroke="var(--gray-300)"
                 stroke-width="1.5"
               />
               <text x="110" y="43" text-anchor="middle" font-weight="600">
@@ -1059,7 +763,7 @@
                 x="110"
                 y="60"
                 text-anchor="middle"
-                fill="#87867F"
+                fill="var(--gray-500)"
                 font-size="10.5"
               >
                 apps/web
@@ -1070,9 +774,8 @@
                 y="150"
                 width="180"
                 height="54"
-                rx="10"
-                fill="#FFFFFF"
-                stroke="#D1CFC5"
+                fill="var(--surface)"
+                stroke="var(--gray-300)"
                 stroke-width="1.5"
               />
               <text x="110" y="173" text-anchor="middle" font-weight="600">
@@ -1082,7 +785,7 @@
                 x="110"
                 y="190"
                 text-anchor="middle"
-                fill="#87867F"
+                fill="var(--gray-500)"
                 font-size="10.5"
               >
                 optimistic insert
@@ -1093,9 +796,8 @@
                 y="150"
                 width="180"
                 height="54"
-                rx="10"
-                fill="#FFFFFF"
-                stroke="#D1CFC5"
+                fill="var(--surface)"
+                stroke="var(--gray-300)"
                 stroke-width="1.5"
               />
               <text x="430" y="173" text-anchor="middle" font-weight="600">
@@ -1105,7 +807,7 @@
                 x="430"
                 y="190"
                 text-anchor="middle"
-                fill="#87867F"
+                fill="var(--gray-500)"
                 font-size="10.5"
               >
                 tRPC · packages/api
@@ -1116,16 +818,15 @@
                 y="266"
                 width="180"
                 height="54"
-                rx="10"
-                fill="#141413"
-                stroke="#141413"
+                fill="var(--ink)"
+                stroke="var(--ink)"
               />
               <text
                 x="430"
                 y="289"
                 text-anchor="middle"
                 font-weight="600"
-                fill="#FAF9F5"
+                fill="var(--page)"
               >
                 comments table
               </text>
@@ -1133,7 +834,7 @@
                 x="430"
                 y="306"
                 text-anchor="middle"
-                fill="#C9B98A"
+                fill="var(--page)"
                 font-size="10.5"
               >
                 postgres · packages/db
@@ -1144,9 +845,8 @@
                 y="150"
                 width="180"
                 height="54"
-                rx="10"
-                fill="#FFFFFF"
-                stroke="#D1CFC5"
+                fill="var(--surface)"
+                stroke="var(--gray-300)"
                 stroke-width="1.5"
               />
               <text x="750" y="173" text-anchor="middle" font-weight="600">
@@ -1156,7 +856,7 @@
                 x="750"
                 y="190"
                 text-anchor="middle"
-                fill="#87867F"
+                fill="var(--gray-500)"
                 font-size="10.5"
               >
                 task:{id}:comments
@@ -1167,9 +867,8 @@
                 y="20"
                 width="180"
                 height="54"
-                rx="10"
-                fill="#FFFFFF"
-                stroke="#D1CFC5"
+                fill="var(--surface)"
+                stroke="var(--gray-300)"
                 stroke-width="1.5"
               />
               <text x="750" y="43" text-anchor="middle" font-weight="600">
@@ -1179,7 +878,7 @@
                 x="750"
                 y="60"
                 text-anchor="middle"
-                fill="#87867F"
+                fill="var(--gray-500)"
                 font-size="10.5"
               >
                 subscribed cards
@@ -1190,9 +889,8 @@
                 y="266"
                 width="180"
                 height="54"
-                rx="10"
-                fill="#FFFFFF"
-                stroke="#D1CFC5"
+                fill="var(--surface)"
+                stroke="var(--gray-300)"
                 stroke-width="1.5"
               />
               <text x="750" y="289" text-anchor="middle" font-weight="600">
@@ -1202,7 +900,7 @@
                 x="750"
                 y="306"
                 text-anchor="middle"
-                fill="#87867F"
+                fill="var(--gray-500)"
                 font-size="10.5"
               >
                 @mentions → queue
@@ -1210,41 +908,41 @@
             </g>
 
             <!-- arrows -->
-            <g stroke="#87867F" stroke-width="1.5" fill="none">
+            <g stroke="var(--gray-500)" stroke-width="1.5" fill="none">
               <path d="M110 74 L110 150" marker-end="url(#arrow)" />
               <path d="M200 177 L340 177" marker-end="url(#arrow)" />
               <path d="M430 204 L430 266" marker-end="url(#arrow)" />
               <path d="M520 293 L660 293" marker-end="url(#arrow)" />
             </g>
             <g
-              stroke="#D97757"
+              stroke="var(--accent)"
               stroke-width="1.5"
               fill="none"
               stroke-dasharray="5 4"
             >
-              <path d="M520 177 L660 177" marker-end="url(#arrowClay)" />
-              <path d="M750 150 L750 74" marker-end="url(#arrowClay)" />
+              <path d="M520 177 L660 177" marker-end="url(#arrowAccent)" />
+              <path d="M750 150 L750 74" marker-end="url(#arrowAccent)" />
               <path
                 d="M660 162 C 540 120, 280 120, 205 162"
-                marker-end="url(#arrowClay)"
+                marker-end="url(#arrowAccent)"
               />
             </g>
 
             <!-- edge labels -->
-            <g font-size="10.5" fill="#87867F">
+            <g font-size="10.5" fill="var(--gray-500)">
               <text x="118" y="118">submit (id=temp)</text>
               <text x="240" y="170">mutate</text>
               <text x="438" y="240">INSERT + read cursor</text>
               <text x="548" y="286">enqueue</text>
-              <text x="548" y="172" fill="#D97757">broadcast row</text>
-              <text x="758" y="118" fill="#D97757">live append</text>
-              <text x="360" y="112" fill="#D97757">
+              <text x="548" y="172" fill="var(--accent)">broadcast row</text>
+              <text x="758" y="118" fill="var(--accent)">live append</text>
+              <text x="360" y="112" fill="var(--accent)">
                 reconcile temp id → real id
               </text>
             </g>
           </svg>
           <p class="caption">
-            Solid = request/response path. Dashed clay = realtime fan-out. The
+            Solid = request/response path. Dashed red = realtime fan-out. The
             composer never waits on the dashed path.
           </p>
         </div>
@@ -1254,7 +952,6 @@
 
       <section>
         <div class="sec-head">
-          <span class="num">03</span>
           <h2>Mockups</h2>
         </div>
         <p class="sec-intro">
@@ -1347,7 +1044,6 @@
 
       <section>
         <div class="sec-head">
-          <span class="num">04</span>
           <h2>Key code</h2>
         </div>
         <p class="sec-intro">
@@ -1419,7 +1115,6 @@
 
       <section>
         <div class="sec-head">
-          <span class="num">05</span>
           <h2>Risks &amp; mitigations</h2>
         </div>
         <div class="risks">
@@ -1469,7 +1164,6 @@
 
       <section>
         <div class="sec-head">
-          <span class="num">06</span>
           <h2>Open questions</h2>
         </div>
         <div class="open-q">
