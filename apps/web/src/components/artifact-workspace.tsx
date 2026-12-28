@@ -1155,7 +1155,7 @@ export function ArtifactWorkspace({
             }
           }}
         >
-          <div className="absolute left-1/2 top-4 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 bg-[#141414] px-3 py-1.5 text-sm font-semibold">
+          <div className="absolute left-1/2 top-4 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 bg-[#141414] px-3 py-1.5 text-sm font-semibold text-white">
             Click anywhere on the artifact to place a comment
           </div>
         </button>
@@ -1163,7 +1163,7 @@ export function ArtifactWorkspace({
 
       {annotationMode === 'text' || annotationMode === 'element' ? (
         <div className={cn(artifactSurfaceClass, 'pointer-events-none z-30')}>
-          <div className="absolute left-1/2 top-4 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 bg-[#141414] px-3 py-1.5 text-sm font-semibold">
+          <div className="absolute left-1/2 top-4 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 bg-[#141414] px-3 py-1.5 text-sm font-semibold text-white">
             {annotationMode === 'text'
               ? 'Select text inside the artifact to comment'
               : 'Click an element inside the artifact to comment'}
