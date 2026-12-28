@@ -96,8 +96,8 @@ markdown for agent artifacts:
 - [Using Claude Code: The unreasonable effectiveness of HTML](https://claude.com/blog/using-claude-code-the-unreasonable-effectiveness-of-html) — Anthropic
 - [The unreasonable effectiveness of HTML — examples](https://thariqs.github.io/html-effectiveness/) — Thariq Shihipar’s companion gallery of browser-open `.html` demos
 
-Within Coinbase, we also run an internal service for sharing these kinds of
-HTML artifacts across teams. docscn is the open-source version of that pattern:
+Most companies probably already have an internal tool for sharing these kinds of
+HTML artifacts across teams. docscn is an open-source version of that pattern:
 a place to host artifacts at stable URLs, review them visually, and send
 structured feedback back into the next revision.
 
