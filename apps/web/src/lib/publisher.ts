@@ -2,6 +2,7 @@ import { verifyApiKey } from '@docscn/db';
 import type { ActorRole } from '@docscn/sdk';
 import { getVerifiedEmail } from './email-verification';
 import { isString } from './payload';
+import { hitRateLimit } from './rate-limit';
 import { getRequestSession } from './session';
 
 export interface RequestPrincipal {
@@ -85,6 +86,22 @@ export async function getRequestPrincipal(
 
 export function hasBearerToken(request: Request) {
   return Boolean(getBearerToken(request));
+}
+
+const commentsPerHour = 300;
+
+/** Counts a new thread or reply, and answers 429 once there are too many. */
+export async function rejectTooManyComments(principal: RequestPrincipal) {
+  return (await hitRateLimit(
+    `comment:${principal.userId}`,
+    commentsPerHour,
+    60 * 60 * 1000,
+  ))
+    ? Response.json(
+        { error: 'You have posted too many comments. Try again in an hour.' },
+        { status: 429 },
+      )
+    : undefined;
 }
 
 /**

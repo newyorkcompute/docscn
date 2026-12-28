@@ -1,3 +1,4 @@
+import { isAnonymousPublishingAllowed } from '../../lib/anonymous-publishing';
 import { getServerSession } from '../../lib/session';
 import { getRequestOrigin } from '../../lib/request-origin';
 import { AppPageHeader } from '../../components/app-page-header';
@@ -15,13 +16,20 @@ export default async function PublishPage() {
   const templateCommand = `docscn template get html-effectiveness-code-approaches --output artifact.html`;
   const publishCommand = `docscn publish artifact.html --host ${origin}`;
 
+  const publishStep = { label: 'Publish it', command: publishCommand };
+  const isAnonymousAllowed = isAnonymousPublishingAllowed();
+
   return (
     <>
       <SiteHeader />
       <main className="app-page">
         <Shell className="grid grid-cols-1 gap-12 py-10">
           <AppPageHeader
-            description="Install the CLI, then publish any self-contained HTML file to a link. You only need an account to own a page, comment on it or keep it private."
+            description={
+              isAnonymousAllowed
+                ? 'Install the CLI, then publish any self-contained HTML file to a link. You only need an account to own a page, comment on it or keep it private.'
+                : 'Install the CLI, sign in, then publish any self-contained HTML file to a link.'
+            }
             title="Publish from your terminal"
           />
 
@@ -29,11 +37,15 @@ export default async function PublishPage() {
             steps={[
               { label: 'Install docscn', command: installCommand },
               { label: 'Copy a starter page', command: templateCommand },
-              { label: 'Publish it', command: publishCommand },
-              {
-                label: 'Sign in to own what you publish',
-                command: loginCommand,
-              },
+              ...(isAnonymousAllowed
+                ? [
+                    publishStep,
+                    {
+                      label: 'Sign in to own what you publish',
+                      command: loginCommand,
+                    },
+                  ]
+                : [{ label: 'Sign in', command: loginCommand }, publishStep]),
             ]}
           />
 

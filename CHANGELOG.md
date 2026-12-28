@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instead of floating over the page
 - The 20 starter templates match the new look in light and dark, and fit on a phone
 
+- Publishing needs an account. **Action needed** if people publish on your instance
+  without one: set `DOCSCN_ALLOW_ANONYMOUS_PUBLISHING=true`
+- Each account can store 200 MB of HTML pages, revisions included. Change it with
+  `DOCSCN_HTML_STORAGE_LIMIT_MB`. Pages published before this count for 4 KB per
+  revision. This adds a column to `artifact_revisions`
+
 ### Fixed
 
 - The comment box could open partly off screen on a phone
@@ -28,6 +34,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   overlapping boxes in the flowchart
 - The page for an artifact you can't open says that it may be private, instead of
   mentioning a local mock artifact
+
+### Security
+
+- Anyone could fill the database by registering apps for the hosted MCP server.
+  Registrations are now smaller and limited per hour
+- One caller could use up the sign-in discovery limit of the hosted MCP server
+  for everyone
+- A batch sent to `/mcp` can hold 10 messages instead of 100
+- Descriptions, summaries, comments and author names have a length limit
+- Limits on accounts created per IP address and on comments per account
+- HTML left in storage when a revision could not be saved is deleted
 
 ## [0.4.1] - 2026-12-27
 

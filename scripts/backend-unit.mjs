@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import postgres from 'postgres';
+import { createTestApiKey } from './lib/test-account.mjs';
 
 const base = process.env.DOCSCN_TEST_URL ?? 'http://localhost:3000';
 const email = `backend-api-${Date.now()}@docscn.local`;
@@ -1742,5 +1743,69 @@ for (const path of [
 const unavailablePage = await fetch(`${base}${checked.result.url}`);
 assert.equal(unavailablePage.status, 200);
 assert.match(await unavailablePage.text(), /could not be loaded/);
+
+// Each account can store a limited amount of HTML, however it gets there.
+const fullKey = await createTestApiKey(base, 'Full Storage');
+const sendHtml = (path, body) =>
+  fetch(`${base}${path}`, {
+    method: 'POST',
+    headers: authHeaders(fullKey),
+    body: JSON.stringify({
+      html: '<!doctype html><html><body>Storage</body></html>',
+      authorName: 'Storage agent',
+      ...body,
+    }),
+  });
+const publishToFull = (fields) =>
+  sendHtml('/api/artifacts', {
+    title: 'Storage',
+    description: 'Fills the storage.',
+    visibility: 'unlisted',
+    kind: 'custom-html',
+    ...fields,
+  });
+const reviseFull = (slug) =>
+  sendHtml(`/api/artifacts/${slug}/revisions`, { summary: 'More' });
+const { result: bigPage } = await (await publishToFull()).json();
+const megabyte = 1024 * 1024;
+const limitBytes =
+  Number(process.env.DOCSCN_HTML_STORAGE_LIMIT_MB || 200) * megabyte;
+const fullSql = postgres(await getDatabaseUrl(), { max: 1 });
+const [sizeBefore] = await fullSql`
+  SELECT html_bytes FROM artifact_revisions WHERE id = ${bigPage.revisionId}
+`;
+assert.ok(sizeBefore.html_bytes > 0 && sizeBefore.html_bytes < 1024);
+// Leaves room for two more small pages, which count for 4 KB each.
+await fullSql`
+  UPDATE artifact_revisions SET html_bytes = ${limitBytes - 2 * 4096}
+  WHERE id = ${bigPage.revisionId}
+`;
+await fullSql.end({ timeout: 5 });
+const atOnce = await Promise.all(
+  Array.from({ length: 5 }, () => publishToFull()),
+);
+assert.deepEqual(
+  atOnce.map((response) => response.status).sort(),
+  [201, 201, 507, 507, 507],
+);
+assert.equal((await reviseFull(bigPage.slug)).status, 507);
+assert.match((await (await publishToFull()).json()).error, /200 MB/);
+await fetch(`${base}/api/artifacts/${bigPage.slug}`, {
+  method: 'DELETE',
+  headers: authHeaders(fullKey),
+});
+const roomAgain = await publishToFull();
+assert.equal(roomAgain.status, 201);
+
+// Text next to the HTML cannot be used to store more.
+const longText = 'x'.repeat(20_001);
+assert.equal((await publishToFull({ description: longText })).status, 400);
+const { result: reviewed } = await roomAgain.json();
+const longComment = await sendHtml(`/api/artifacts/${reviewed.slug}/threads`, {
+  title: 'Long',
+  body: longText,
+});
+assert.equal(longComment.status, 400);
+assert.match((await longComment.json()).error, /20,000 characters/);
 
 console.log('backend api ok');

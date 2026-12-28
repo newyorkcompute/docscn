@@ -13,16 +13,16 @@ Install the command line tool:
 curl https://docscn.ai/install -fsS | bash
 ```
 
-Publish an HTML page. You do not need an account for this:
+Sign in, then publish an HTML page:
 
 ```bash
+docscn login
 docscn publish report.html
 ```
 
 Or publish a folder of Markdown as a docs site:
 
 ```bash
-docscn login
 docscn publish ./docs --title "Acme docs"
 ```
 

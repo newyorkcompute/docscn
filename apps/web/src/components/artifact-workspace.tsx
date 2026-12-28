@@ -333,7 +333,7 @@ export function ArtifactWorkspace({
     ? 'Ask the owner for commenter access to leave review threads and replies.'
     : isAuthenticated
       ? 'Publish your own artifact to attach review threads and revisions.'
-      : 'Anonymous artifacts are easy to share. Login unlocks comments, revision workflows, private sharing, and future analytics.';
+      : 'With an account you can comment, publish revisions and share pages privately.';
   const lockedReplyPlaceholder = isPrivateViewer
     ? 'View-only access'
     : 'Sign in to reply';

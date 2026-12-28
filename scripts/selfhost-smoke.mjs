@@ -57,6 +57,14 @@ assert.ok(stylesheet, 'The home page has no stylesheet.');
 await request(stylesheet);
 await request('/artifacts/html-effectiveness-code-approaches');
 
+// Strangers cannot publish unless the operator allows it.
+const anonymous = await fetch(`${base}/api/artifacts`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: '{}',
+});
+assert.equal(anonymous.status, 401);
+
 const cookie = await getCookie('/api/auth/sign-up/email', {
   ...credentials,
   name: 'Self-host smoke',

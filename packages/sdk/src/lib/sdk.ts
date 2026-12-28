@@ -565,12 +565,15 @@ export function findMentions(text: string, names: string[]) {
 }
 
 export function slugifyArtifactTitle(title: string) {
-  return title
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 72);
+  return (
+    title
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      // The line above leaves at most one dash at each end.
+      .replace(/^-|-$/g, '')
+      .slice(0, 72)
+  );
 }
 
 /** Where people open an artifact or docs site. */

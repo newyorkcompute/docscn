@@ -75,8 +75,12 @@ untrusted networks.
   relative paths.
 - **CLI device login:** User codes are 16 hex characters; approve and poll
   endpoints are rate limited.
-- **Rate limits:** Sign-in, CLI login, anonymous publishing and notification
-  emails are limited. The counts are in Postgres, so all servers share them.
+- **Publishing:** Needs an account, unless the operator sets
+  `DOCSCN_ALLOW_ANONYMOUS_PUBLISHING=true`.
+- **Storage:** Each account has a limit for HTML pages and one for docs site
+  files.
+- **Rate limits:** Sign-up, sign-in, CLI login, app registration, comments,
+  anonymous publishing and notification emails are limited. The counts are in Postgres, so all servers share them.
 - **HTML size:** Publish and revision payloads are limited to 1 MB UTF-8.
 - **Artifact listing:** Visibility rules are unchanged; list queries filter in
   the database instead of loading all rows.

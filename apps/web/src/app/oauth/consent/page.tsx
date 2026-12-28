@@ -4,6 +4,7 @@ import { Card, Shell } from '@docscn/ui';
 import { OAuthConsent } from '../../../components/oauth-consent';
 import { SiteHeader } from '../../../components/site-header';
 import { getAuth } from '../../../lib/auth';
+import { withClientIp } from '../../../lib/rate-limit';
 import { getServerSession } from '../../../lib/session';
 
 interface ConsentPageProps {
@@ -21,14 +22,15 @@ async function findClientName(clientId: unknown) {
     return undefined;
   }
 
-  const response = await getAuth().handler(
-    new Request(
-      new URL(
-        `/api/auth/oauth2/public-client?client_id=${encodeURIComponent(clientId)}`,
-        'http://localhost',
-      ),
-      { headers: await headers() },
+  const request = new Request(
+    new URL(
+      `/api/auth/oauth2/public-client?client_id=${encodeURIComponent(clientId)}`,
+      'http://localhost',
     ),
+    { headers: await headers() },
+  );
+  const response = await getAuth().handler(
+    new Request(request, { headers: withClientIp(request) }),
   );
   const client = response.ok
     ? ((await response.json()) as { client_name?: string })

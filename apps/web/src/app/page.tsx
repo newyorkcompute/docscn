@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Shell } from '@docscn/ui';
+import { isAnonymousPublishingAllowed } from '../lib/anonymous-publishing';
 import { GITHUB_REPO_URL } from '../lib/constants';
 import { exampleArtifacts } from '../lib/example-artifacts';
 import { getGalleryArtifactHref } from '../lib/gallery-artifacts';
@@ -98,7 +99,9 @@ export default async function Index() {
               />
             </div>
             <p className="mt-3 text-[0.9375rem] text-muted-foreground">
-              No account needed to publish.
+              {isAnonymousPublishingAllowed()
+                ? 'No account needed to publish.'
+                : 'Free and open source. Sign in to publish.'}
             </p>
           </div>
         </Shell>

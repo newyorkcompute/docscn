@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
-import { listArtifacts, publishArtifact } from '@docscn/db';
+import {
+  HtmlStorageFullError,
+  listArtifacts,
+  publishArtifact,
+} from '@docscn/db';
 import {
   artifactKinds,
   type ArtifactKind,
@@ -7,10 +11,16 @@ import {
   type CreateArtifactInput,
   visibilityOptions,
 } from '@docscn/sdk';
+import { isAnonymousPublishingAllowed } from '../../../lib/anonymous-publishing';
+import { getAppOrigin } from '../../../lib/app-origin';
 import {
   artifactHtmlMaxBytes,
   artifactTitleMaxLength,
+  findTooLongText,
+  getHtmlStorageLimitBytes,
   getUtf8ByteLength,
+  nameMaxLength,
+  summaryMaxLength,
 } from '../../../lib/artifact-limits';
 import { isIntegrationSource, isString } from '../../../lib/payload';
 import { getRequestPrincipal, hasBearerToken } from '../../../lib/publisher';
@@ -94,6 +104,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid API key.' }, { status: 401 });
   }
 
+  if (!principal && !isAnonymousPublishingAllowed()) {
+    return NextResponse.json(
+      {
+        error: `Sign in to publish. In a terminal, run: docscn login --host ${new URL(getAppOrigin()).origin}`,
+      },
+      { status: 401 },
+    );
+  }
+
   const input = parseCreateArtifactInput(
     await readJson(request, htmlJsonMaxBytes),
   );
@@ -105,11 +124,14 @@ export async function POST(request: Request) {
     );
   }
 
-  if (input.title.trim().length > artifactTitleMaxLength) {
-    return NextResponse.json(
-      { error: `Title must be ${artifactTitleMaxLength} characters or fewer.` },
-      { status: 400 },
-    );
+  const tooLong = findTooLongText([
+    ['Title', input.title.trim(), artifactTitleMaxLength],
+    ['Description', input.description, summaryMaxLength],
+    ['Author name', input.authorName, nameMaxLength],
+  ]);
+
+  if (tooLong) {
+    return NextResponse.json({ error: tooLong }, { status: 400 });
   }
 
   if (getUtf8ByteLength(input.html) > artifactHtmlMaxBytes) {
@@ -131,15 +153,26 @@ export async function POST(request: Request) {
     }
   }
 
-  const published = await publishArtifact({
-    ...input,
-    visibility: principal ? input.visibility : 'unlisted',
-    authorName:
-      principal?.kind === 'session'
-        ? principal.name || input.authorName
-        : input.authorName,
-    ownerUserId: principal?.userId,
-  });
+  try {
+    const published = await publishArtifact(
+      {
+        ...input,
+        visibility: principal ? input.visibility : 'unlisted',
+        authorName:
+          principal?.kind === 'session'
+            ? principal.name || input.authorName
+            : input.authorName,
+        ownerUserId: principal?.userId,
+      },
+      { htmlStorageLimitBytes: getHtmlStorageLimitBytes() },
+    );
 
-  return NextResponse.json(published, { status: 201 });
+    return NextResponse.json(published, { status: 201 });
+  } catch (error) {
+    if (error instanceof HtmlStorageFullError) {
+      return NextResponse.json({ error: error.message }, { status: 507 });
+    }
+
+    throw error;
+  }
 }

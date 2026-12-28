@@ -43,6 +43,16 @@ export function getClientIp(request: Request) {
   return request.headers.get('x-real-ip') || 'unknown';
 }
 
+/**
+ * Better Auth ignores a header with several addresses and then counts everyone
+ * together, so pass on only the one our own limits use.
+ */
+export function withClientIp(request: Request) {
+  const headers = new Headers(request.headers);
+  headers.set('x-forwarded-for', getClientIp(request));
+  return headers;
+}
+
 function countInMemory(key: string, windowMs: number) {
   const now = Date.now();
   deleteExpiredBuckets(now);

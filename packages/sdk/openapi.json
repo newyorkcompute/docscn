@@ -1311,7 +1311,7 @@
       "post": {
         "tags": ["Artifacts"],
         "summary": "Publish a new artifact",
-        "description": "Bearer auth is optional for unlisted, view-only anonymous publishing. Authenticated callers can publish public/private owned artifacts. Invalid bearer tokens return 401.",
+        "description": "Needs a session or bearer token. Without one it returns 401, unless the instance allows anonymous publishing, which is always unlisted and view-only.",
         "security": [
           {
             "bearerAuth": []
@@ -1360,7 +1360,7 @@
             }
           },
           "413": {
-            "description": "Anonymous artifact too large",
+            "description": "HTML over 1 MB",
             "content": {
               "application/json": {
                 "schema": {
@@ -1371,6 +1371,16 @@
           },
           "429": {
             "description": "Anonymous publish rate limit reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "The account's HTML storage is full",
             "content": {
               "application/json": {
                 "schema": {
@@ -2498,6 +2508,16 @@
           },
           "404": {
             "description": "Artifact not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "The account's HTML storage is full",
             "content": {
               "application/json": {
                 "schema": {

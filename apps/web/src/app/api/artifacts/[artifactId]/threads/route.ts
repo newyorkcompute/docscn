@@ -9,6 +9,13 @@ import type {
   ReviewAnchor,
   ReviewThreadStatus,
 } from '@docscn/sdk';
+import {
+  anchorTextMaxLength,
+  artifactTitleMaxLength,
+  commentMaxLength,
+  findTooLongText,
+  nameMaxLength,
+} from '../../../../../lib/artifact-limits';
 import { handOffIfAgentMentioned } from '../../../../../lib/handoffs';
 import { notifyAboutComment } from '../../../../../lib/notify';
 import { isString } from '../../../../../lib/payload';
@@ -16,6 +23,7 @@ import {
   getCommentAuthor,
   getRequestPrincipal,
   hasBearerToken,
+  rejectTooManyComments,
 } from '../../../../../lib/publisher';
 import { readJson } from '../../../../../lib/request-body';
 
@@ -57,22 +65,20 @@ function parseAnchorRect(value: unknown): ReviewAnchor['rect'] | undefined {
     : undefined;
 }
 
+function parseAnchorText(value: unknown) {
+  return isString(value) ? value.slice(0, anchorTextMaxLength) : undefined;
+}
+
 function parseReviewAnchor(
   body: Record<string, unknown>,
 ): ReviewAnchor | undefined {
   if (isRecord(body['anchor']) && isString(body['anchor']['label'])) {
     return {
-      label: body['anchor']['label'],
+      label: body['anchor']['label'].slice(0, anchorTextMaxLength),
       kind: parseAnchorKind(body['anchor']['kind']),
-      selector: isString(body['anchor']['selector'])
-        ? body['anchor']['selector']
-        : undefined,
-      quote: isString(body['anchor']['quote'])
-        ? body['anchor']['quote']
-        : undefined,
-      elementLabel: isString(body['anchor']['elementLabel'])
-        ? body['anchor']['elementLabel']
-        : undefined,
+      selector: parseAnchorText(body['anchor']['selector']),
+      quote: parseAnchorText(body['anchor']['quote']),
+      elementLabel: parseAnchorText(body['anchor']['elementLabel']),
       x: parseAnchorCoordinate(body['anchor']['x']),
       y: parseAnchorCoordinate(body['anchor']['y']),
       rect: parseAnchorRect(body['anchor']['rect']),
@@ -81,15 +87,11 @@ function parseReviewAnchor(
 
   return isString(body['anchorLabel'])
     ? {
-        label: body['anchorLabel'],
+        label: body['anchorLabel'].slice(0, anchorTextMaxLength),
         kind: parseAnchorKind(body['anchorKind']) ?? 'point',
-        selector: isString(body['anchorSelector'])
-          ? body['anchorSelector']
-          : undefined,
-        quote: isString(body['anchorQuote']) ? body['anchorQuote'] : undefined,
-        elementLabel: isString(body['anchorElementLabel'])
-          ? body['anchorElementLabel']
-          : undefined,
+        selector: parseAnchorText(body['anchorSelector']),
+        quote: parseAnchorText(body['anchorQuote']),
+        elementLabel: parseAnchorText(body['anchorElementLabel']),
         x: parseAnchorCoordinate(body['anchorX']),
         y: parseAnchorCoordinate(body['anchorY']),
         rect: parseAnchorRect(body['anchorRect']),
@@ -149,12 +151,32 @@ export async function POST(
     );
   }
 
+  const requestedChange = isString(body.requestedChange)
+    ? body.requestedChange
+    : undefined;
+  const tooLong = findTooLongText([
+    ['Title', body.title, artifactTitleMaxLength],
+    ['Comment', body.body, commentMaxLength],
+    ['Requested change', requestedChange, commentMaxLength],
+    ['Author name', author.name, nameMaxLength],
+  ]);
+
+  if (tooLong) {
+    return NextResponse.json({ error: tooLong }, { status: 400 });
+  }
+
   const revisionId = isString(body.revisionId)
     ? body.revisionId
     : artifact.currentRevisionId;
 
   if (!artifact.revisions.some((revision) => revision.id === revisionId)) {
     return NextResponse.json({ error: 'Revision not found.' }, { status: 404 });
+  }
+
+  const rejection = await rejectTooManyComments(principal);
+
+  if (rejection) {
+    return rejection;
   }
 
   const input: CreateReviewThreadInput = {
@@ -166,9 +188,7 @@ export async function POST(
     authorRole: author.role,
     authorUserId: principal.userId,
     status: isThreadStatus(body.status) ? body.status : 'open',
-    requestedChange: isString(body.requestedChange)
-      ? body.requestedChange
-      : undefined,
+    requestedChange,
     anchor: parseReviewAnchor(body),
   };
 
