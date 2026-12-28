@@ -12,14 +12,71 @@ AI-generated HTML artifacts. Publish interactive plans, reports, diagrams,
 prototypes, and docs from agents, share them at stable URLs, review them with
 your team, and let agents revise from feedback.
 
-The core loop is:
+![Selecting a sentence, leaving a comment, sending it to Claude, and getting version 2 of the page](./.github/images/review-loop.gif)
 
-```text
-publish -> review -> revise
+Select the text you want changed, leave a comment, and send it to your agent.
+The next version lands at the same link.
+
+## Quick start (hosted)
+
+```bash
+curl https://docscn.ai/install -fsS | bash
+docscn template list
+docscn template get html-effectiveness-code-approaches --output artifact.html
+docscn publish artifact.html --host https://docscn.ai
 ```
 
-docscn also hosts multi-page [docs sites](./docs/docs-sites.md) from a folder of
-Markdown.
+Open the published URL, or sign in when you want ownership, comments, revisions,
+private sharing, or API keys:
+
+```bash
+docscn login --host https://docscn.ai
+```
+
+Browse templates in the browser at [docscn.ai/templates](https://docscn.ai/templates).
+Agents can read [docscn.ai/skills.md](https://docscn.ai/skills.md) for the full
+workflow.
+
+## What it looks like
+
+**Review:** comments sit on the page itself, and one button sends them to your
+agent.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./.github/images/review-dark.png">
+  <img alt="An implementation plan with three numbered comments and a button that sends them to an agent" src="./.github/images/review-light.png">
+</picture>
+
+**Templates:** start from [20 self-contained HTML pages](https://docscn.ai/templates).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./.github/images/templates-dark.png">
+  <img alt="The template library, grouped by purpose" src="./.github/images/templates-light.png">
+</picture>
+
+**Docs sites:** publish a folder of Markdown as a website.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./.github/images/docs-site-dark.png">
+  <img alt="A docs site with page navigation, search, and highlighted code" src="./.github/images/docs-site-light.png">
+</picture>
+
+## Docs sites
+
+Publish a folder of Markdown and images as a website with navigation and search:
+
+```bash
+docscn login
+docscn publish ./docs --title "Acme docs"
+docscn revise <site-slug> ./docs    # publish an update
+```
+
+See [docs sites](./docs/docs-sites.md) for page order, titles, links, and
+limits, or start from [`examples/docs-site`](./examples/docs-site). To update a
+site on every push, use the
+[GitHub Action](./docs/docs-sites.md#publish-from-github).
+
+## Why docscn
 
 docscn is not a notes app or markdown editor. It is a collaborative hosting and
 publishing layer for the self-contained HTML artifacts AI agents increasingly
@@ -43,41 +100,6 @@ Within Coinbase, we also run an internal service for sharing these kinds of
 HTML artifacts across teams. docscn is the open-source version of that pattern:
 a place to host artifacts at stable URLs, review them visually, and send
 structured feedback back into the next revision.
-
-## Quick start (hosted)
-
-```bash
-curl https://docscn.ai/install -fsS | bash
-docscn template list
-docscn template get html-effectiveness-code-approaches --output artifact.html
-docscn publish artifact.html --host https://docscn.ai
-```
-
-Open the published URL, or sign in when you want ownership, comments, revisions,
-private sharing, or API keys:
-
-```bash
-docscn login --host https://docscn.ai
-```
-
-Browse templates in the browser at [docscn.ai/templates](https://docscn.ai/templates).
-Agents can read [docscn.ai/skills.md](https://docscn.ai/skills.md) for the full
-workflow.
-
-## Docs sites
-
-Publish a folder of Markdown and images as a website with navigation and search:
-
-```bash
-docscn login
-docscn publish ./docs --title "Acme docs"
-docscn revise <site-slug> ./docs    # publish an update
-```
-
-See [docs sites](./docs/docs-sites.md) for page order, titles, links, and
-limits, or start from [`examples/docs-site`](./examples/docs-site). To update a
-site on every push, use the
-[GitHub Action](./docs/docs-sites.md#publish-from-github).
 
 ## Monorepo
 
