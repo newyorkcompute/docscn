@@ -34,12 +34,19 @@ function unauthorized() {
   });
 }
 
+/** Each call in a batch can return a whole page. */
+const maxBatchSize = 10;
+
 /** Every request stands alone, so any server can answer it. */
 async function serveMcp(request: Request, principal: RequestPrincipal) {
   const parsedBody = await readJson(request, htmlJsonMaxBytes);
 
   if (!parsedBody) {
     return errorResponse(400, 'The body must be JSON and 8 MB or smaller.');
+  }
+
+  if (Array.isArray(parsedBody) && parsedBody.length > maxBatchSize) {
+    return errorResponse(400, `Send up to ${maxBatchSize} messages at once.`);
   }
 
   const server = createHostedDocscnMcpServer({

@@ -6,6 +6,11 @@ import {
   findReviewThread,
 } from '@docscn/db';
 import type { CreateReviewCommentInput } from '@docscn/sdk';
+import {
+  commentMaxLength,
+  findTooLongText,
+  nameMaxLength,
+} from '../../../../../lib/artifact-limits';
 import { handOffIfAgentMentioned } from '../../../../../lib/handoffs';
 import { notifyAboutComment } from '../../../../../lib/notify';
 import { isString } from '../../../../../lib/payload';
@@ -13,6 +18,7 @@ import {
   getCommentAuthor,
   getRequestPrincipal,
   hasBearerToken,
+  rejectTooManyComments,
 } from '../../../../../lib/publisher';
 import { readJson } from '../../../../../lib/request-body';
 
@@ -75,6 +81,21 @@ export async function POST(
       { error: 'Invalid review comment payload.' },
       { status: 400 },
     );
+  }
+
+  const tooLong = findTooLongText([
+    ['Comment', body.body, commentMaxLength],
+    ['Author name', author.name, nameMaxLength],
+  ]);
+
+  if (tooLong) {
+    return NextResponse.json({ error: tooLong }, { status: 400 });
+  }
+
+  const rejection = await rejectTooManyComments(principal);
+
+  if (rejection) {
+    return rejection;
   }
 
   const input: CreateReviewCommentInput = {

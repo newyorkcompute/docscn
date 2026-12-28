@@ -145,6 +145,15 @@ Copy `.env.example` to your deployment environment and set every value below.
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | no | Turns on GitHub sign-in. See [GitHub and Google sign-in](#github-and-google-sign-in) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Turns on Google sign-in |
 
+`DOCSCN_ALLOW_ANONYMOUS_PUBLISHING=true` lets anyone publish unlisted pages
+without an account, up to 20 an hour from one IP address. It is off by default.
+Turn it on only where you trust everyone who can reach the instance, because a
+stranger could otherwise put a phishing page on your domain.
+
+`DOCSCN_HTML_STORAGE_LIMIT_MB` limits how much each account can store in HTML
+pages. It defaults to 200. Every revision counts, for at least 4 KB, and deleting
+a page frees its space.
+
 `DOCSCN_SITE_STORAGE_LIMIT_MB` limits how much each account can store for docs
 sites. It defaults to 500.
 
@@ -459,9 +468,9 @@ installer.
 
 ```bash
 docscn template get html-effectiveness-code-approaches --output artifact.html
-docscn publish artifact.html --host https://docscn.example.com
 docscn login --host https://docscn.example.com
 docscn whoami --host https://docscn.example.com
+docscn publish artifact.html --host https://docscn.example.com
 ```
 
 5. Open the returned URL in a private window to confirm sharing works
@@ -481,7 +490,7 @@ The `Release CLI` workflow builds platform binaries automatically.
 
 ## Maintenance
 
-Anonymous publish recovery tokens expire 90 days after publish. Expired
+If your instance allows anonymous publishing, its recovery tokens expire 90 days after publish. Expired
 unclaimed tokens cannot recover ownership, but their unlisted artifacts remain
 viewable at the original URLs.
 

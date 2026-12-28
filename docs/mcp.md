@@ -8,7 +8,7 @@ There are two ways to run it:
 - **Hosted**, at `https://docscn.ai/mcp`. Nothing to install: you add the address
   to your app and sign in. A self-hosted instance serves its own at `/mcp`.
 - **Local**, from a copy of this repository. It can also publish without an
-  account.
+  account, on an instance that allows it.
 
 ## Connect to the hosted server
 
@@ -45,21 +45,21 @@ on your computer.
 
 ## Tools
 
-| Tool                   | Purpose                                                      | Auth required                           |
-| ---------------------- | ------------------------------------------------------------ | --------------------------------------- |
-| `publish_artifact`     | Publish self-contained HTML to a stable docscn URL           | Optional (anonymous unlisted supported) |
-| `list_artifacts`       | List artifacts visible to the caller                         | Optional                                |
-| `get_artifact`         | Fetch metadata, revisions, threads, and the current HTML     | Optional                                |
-| `get_feedback`         | Fetch structured review threads plus a revision prompt       | Optional                                |
-| `submit_revision`      | Submit replacement HTML and optionally resolve threads       | Yes                                     |
-| `list_handoffs`        | List comments the owner sent to their agent                  | Yes                                     |
-| `claim_handoff`        | Start a handoff and get its comments plus the current HTML   | Yes                                     |
-| `update_handoff`       | Report progress, or finish without a revision                | Yes                                     |
-| `create_thread`        | Create a review thread with optional canvas anchor metadata  | Yes                                     |
-| `add_comment`          | Add a comment to an existing review thread                   | Yes                                     |
-| `update_thread_status` | Change thread status (artifact owner only)                   | Yes                                     |
-| `claim_artifacts`      | Recover anonymous artifacts using saved local claim receipts | Yes                                     |
-| `get_me`               | Return the authenticated caller identity                     | Yes                                     |
+| Tool                   | Purpose                                                      | Auth required                             |
+| ---------------------- | ------------------------------------------------------------ | ----------------------------------------- |
+| `publish_artifact`     | Publish self-contained HTML to a stable docscn URL           | Yes, unless the instance allows anonymous |
+| `list_artifacts`       | List artifacts visible to the caller                         | Optional                                  |
+| `get_artifact`         | Fetch metadata, revisions, threads, and the current HTML     | Optional                                  |
+| `get_feedback`         | Fetch structured review threads plus a revision prompt       | Optional                                  |
+| `submit_revision`      | Submit replacement HTML and optionally resolve threads       | Yes                                       |
+| `list_handoffs`        | List comments the owner sent to their agent                  | Yes                                       |
+| `claim_handoff`        | Start a handoff and get its comments plus the current HTML   | Yes                                       |
+| `update_handoff`       | Report progress, or finish without a revision                | Yes                                       |
+| `create_thread`        | Create a review thread with optional canvas anchor metadata  | Yes                                       |
+| `add_comment`          | Add a comment to an existing review thread                   | Yes                                       |
+| `update_thread_status` | Change thread status (artifact owner only)                   | Yes                                       |
+| `claim_artifacts`      | Recover anonymous artifacts using saved local claim receipts | Yes                                       |
+| `get_me`               | Return the authenticated caller identity                     | Yes                                       |
 
 These tools call the same REST API documented in `/skills.md` and
 `/openapi.json`.
@@ -71,8 +71,9 @@ These tools call the same REST API documented in `/skills.md` and
 1. A running docscn instance (local or hosted)
 2. Optional: a docscn API key for private/public ownership, comments, and revisions
 
+On an instance that sets `DOCSCN_ALLOW_ANONYMOUS_PUBLISHING=true`,
 `publish_artifact` works without an API key for anonymous unlisted, view-only
-artifacts. Anonymous publishes save a local claim receipt in
+artifacts. docscn.ai does not allow it. Anonymous publishes save a local claim receipt in
 `~/.docscn/config.json` (the same file used by `docscn login`). When an API key
 is configured, the MCP server attempts to recover saved anonymous artifacts on
 startup. Claim receipts expire after 90 days; expired artifacts remain viewable
@@ -101,7 +102,7 @@ export DOCSCN_API_KEY=docscn_sk_...
 npm run mcp
 ```
 
-Omit `DOCSCN_API_KEY` for anonymous unlisted publish-only usage. The server also
+Omit `DOCSCN_API_KEY` only to publish without an account. The server also
 reads `~/.docscn/config.json` from `docscn login`.
 
 ### Cursor configuration

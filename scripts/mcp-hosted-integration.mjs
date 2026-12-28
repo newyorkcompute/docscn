@@ -166,6 +166,21 @@ for (const response of [
   );
 }
 
+// Anyone can register an app, so what they send has to stay small.
+const hugeApp = await send('/api/auth/oauth2/register', {
+  body: { client_name: 'x'.repeat(9000), redirect_uris: [redirectUrl] },
+});
+assert.equal(hugeApp.status, 413);
+for (const redirectUri of [
+  'javascript:alert(1)',
+  'javascript://a/%0aalert(1)',
+]) {
+  const scriptApp = await send('/api/auth/oauth2/register', {
+    body: { client_name: 'Script', redirect_uris: [redirectUri] },
+  });
+  assert.equal(scriptApp.status, 400, redirectUri);
+}
+
 // Refusing sends the person back to the app without access.
 const refused = createApp('Refused app');
 await assert.rejects(connect({ authProvider: refused }), UnauthorizedError);
@@ -252,6 +267,22 @@ assert.equal(
   ).status,
   401,
 );
+
+// A batch cannot ask for a hundred pages at once.
+const batch = (length) =>
+  send('/mcp', {
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+      accept: 'application/json, text/event-stream',
+    },
+    body: Array.from({ length }, (_, id) => ({
+      jsonrpc: '2.0',
+      id,
+      method: 'ping',
+    })),
+  });
+assert.equal((await batch(10)).status, 200);
+assert.equal((await batch(11)).status, 400);
 
 // The app stays connected after the person signs out of the website
 const signOut = await send('/api/auth/sign-out', { cookie, body: {} });

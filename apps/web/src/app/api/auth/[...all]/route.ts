@@ -1,21 +1,13 @@
 import { toNextJsHandler } from 'better-auth/next-js';
 import { getAuth } from '../../../../lib/auth';
-import { getClientIp } from '../../../../lib/rate-limit';
+import { withClientIp } from '../../../../lib/rate-limit';
 import { readBody } from '../../../../lib/request-body';
 
 const authBodyMaxBytes = 64 * 1024;
+/** Anyone can register an app, and docscn keeps what they send. */
+const registrationMaxBytes = 8 * 1024;
 
 const handlers = toNextJsHandler((request) => getAuth().handler(request));
-
-/**
- * Better Auth ignores a header with several addresses and then counts everyone
- * together, so pass on only the one our own limits use.
- */
-function withClientIp(request: Request) {
-  const headers = new Headers(request.headers);
-  headers.set('x-forwarded-for', getClientIp(request));
-  return headers;
-}
 
 export function GET(request: Request) {
   return handlers.GET(
@@ -24,7 +16,13 @@ export function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const body = await readBody(request, authBodyMaxBytes);
+  const isRegistration = new URL(request.url).pathname.includes(
+    '/oauth2/register',
+  );
+  const body = await readBody(
+    request,
+    isRegistration ? registrationMaxBytes : authBodyMaxBytes,
+  );
 
   return body
     ? handlers.POST(

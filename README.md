@@ -23,14 +23,8 @@ The next version lands at the same link.
 curl https://docscn.ai/install -fsS | bash
 docscn template list
 docscn template get html-effectiveness-code-approaches --output artifact.html
-docscn publish artifact.html --host https://docscn.ai
-```
-
-Open the published URL, or sign in when you want ownership, comments, revisions,
-private sharing, or API keys:
-
-```bash
 docscn login --host https://docscn.ai
+docscn publish artifact.html --host https://docscn.ai
 ```
 
 Browse templates in the browser at [docscn.ai/templates](https://docscn.ai/templates).
@@ -234,9 +228,9 @@ The core stack is intentionally OSS-friendly and provider-portable:
   way as Neon, Supabase, RDS, or another Postgres-compatible host.
 - **Object storage:** S3-compatible adapter. Local VersityGW can be swapped for
   Cloudflare R2, AWS S3, Tigris, or another compatible provider through env vars.
-- **Publishing credentials:** first publish can be anonymous and unlisted with a
-  local recovery receipt that can claim ownership for 90 days; hashed API keys
-  stored in Postgres unlock owned/private artifacts and collaboration.
+- **Publishing credentials:** hashed API keys stored in Postgres. An instance can also
+  allow publishing without an account, with a local recovery receipt that can
+  claim ownership for 90 days.
 - **Future queues/cache:** Redis-compatible infrastructure is planned for
   automation and scheduled reports; it is not required for the current local
   stack.
@@ -253,9 +247,9 @@ Copy `.env.example` to `.env.local` when wiring real services.
   CLI `template list` / `template get` and a `/templates` browser.
 - Dashboard with AI-native artifact examples and a getting-started empty state.
 - Email/password sign-in, optional GitHub and Google sign-in, and owner-aware artifact publishing.
-- Anonymous unlisted publishing with automatic recovery for 90 days after
-  sign-in, plus hashed API keys for owned agent and CLI publishing through
-  `Authorization: Bearer`.
+- Hashed API keys for agent and CLI publishing through `Authorization: Bearer`.
+- Optional publishing without an account, off by default, with automatic recovery
+  for 90 days after sign-in.
 - Private artifact sharing by email with viewer/commenter roles, plus public and
   unlisted link-sharing modes. Invites grant access immediately; v1 does not send
   email notifications.
@@ -269,7 +263,7 @@ Copy `.env.example` to `.env.local` when wiring real services.
 - Review threads, revision history, and collaboration metadata around each artifact.
 - Figma-style comment pins over the artifact viewer for review context.
 - SDK contracts shaped for publish APIs, MCP tools, skills, and agents.
-- Agent-first CLI flow for no-login unlisted publishing, browser login, local
+- Agent-first CLI flow for browser login, publishing, local
   credential storage, sharing, reading feedback, comments, and revisions.
 - MCP server with tools for publish, list, fetch, sharing, visibility, feedback,
   review threads, revisions, claims, and identity.
@@ -291,8 +285,8 @@ Hosted workflow:
 curl https://docscn.ai/install -fsS | bash
 docscn template list
 docscn template get html-effectiveness-code-approaches --output artifact.html
+docscn login --host https://docscn.ai
 docscn publish artifact.html --host https://docscn.ai
-docscn login --host https://docscn.ai   # optional: claim ownership and collaborate
 ```
 
 Check for CLI updates, or install the latest release in place:

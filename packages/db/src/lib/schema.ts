@@ -427,6 +427,8 @@ export const artifactRevisions = pgTable(
     summary: text('summary').notNull(),
     html: text('html').notNull(),
     htmlObjectKey: text('html_object_key'),
+    /** 0 for docs sites, and for HTML stored in a bucket before this column. */
+    htmlBytes: integer('html_bytes').notNull().default(0),
     createdAt: timestamp('created_at', {
       mode: 'string',
       withTimezone: true,

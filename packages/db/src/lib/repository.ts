@@ -11,6 +11,7 @@ import {
   ne,
   notExists,
   or,
+  sql,
 } from 'drizzle-orm';
 import type {
   Actor,
@@ -244,6 +245,63 @@ async function storeRevisionHtml(input: {
     html: '',
     htmlObjectKey: objectRef.key,
   };
+}
+
+/** The owner's HTML pages use all the storage they may have. */
+export class HtmlStorageFullError extends Error {
+  constructor(limitBytes: number) {
+    super(
+      `Your HTML pages use all ${limitBytes / 1024 / 1024} MB of your storage. Delete a page you no longer need, then try again.`,
+    );
+  }
+}
+
+/** The least a revision counts for, because its row takes up space as well. */
+const minRevisionBytes = 4 * 1024;
+
+/** Throws when another revision would put the owner over their storage limit. */
+async function checkHtmlStorage(
+  tx: DbTransaction,
+  input: { ownerUserId: string; htmlBytes: number; limitBytes: number },
+) {
+  // Lock the owner so simultaneous publishes cannot pass the limit together.
+  await tx
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.id, input.ownerUserId))
+    .for('no key update');
+  const [row] = await tx
+    .select({
+      used: sql`sum(greatest(${artifactRevisions.htmlBytes}, ${minRevisionBytes}::int))`.mapWith(
+        Number,
+      ),
+    })
+    .from(artifactRevisions)
+    .innerJoin(artifacts, eq(artifacts.id, artifactRevisions.artifactId))
+    .where(
+      and(
+        eq(artifacts.ownerUserId, input.ownerUserId),
+        ne(artifacts.kind, 'docs-site'),
+      ),
+    );
+  const newBytes = Math.max(input.htmlBytes, minRevisionBytes);
+
+  if ((row?.used ?? 0) + newBytes > input.limitBytes) {
+    throw new HtmlStorageFullError(input.limitBytes);
+  }
+}
+
+/** Runs a transaction, and deletes the stored HTML again if it fails. */
+async function saveStoredHtml(
+  htmlObjectKey: string | undefined,
+  save: (tx: DbTransaction) => Promise<void>,
+) {
+  try {
+    await getDb().transaction(save);
+  } catch (error) {
+    await deleteStoredObjects(htmlObjectKey ? [htmlObjectKey] : []);
+    throw error;
+  }
 }
 
 /** The HTML exists, but object storage did not return it. */
@@ -1400,7 +1458,10 @@ export async function listReviewThreads(
   return mapThreadRows(threadRows, commentRows);
 }
 
-export async function publishArtifact(input: CreateArtifactInput): Promise<{
+export async function publishArtifact(
+  input: CreateArtifactInput,
+  { htmlStorageLimitBytes }: { htmlStorageLimitBytes: number },
+): Promise<{
   artifact: Artifact;
   result: PublishResult;
 }> {
@@ -1436,7 +1497,7 @@ export async function publishArtifact(input: CreateArtifactInput): Promise<{
     };
   }
 
-  const db = getDb();
+  const htmlBytes = Buffer.byteLength(revision.html);
   const storedRevision = await storeRevisionHtml({
     artifactId: artifact.id,
     revisionId: revision.id,
@@ -1444,7 +1505,15 @@ export async function publishArtifact(input: CreateArtifactInput): Promise<{
   });
 
   revision.htmlObjectKey = storedRevision.htmlObjectKey;
-  await db.transaction(async (tx) => {
+  await saveStoredHtml(storedRevision.htmlObjectKey, async (tx) => {
+    if (artifact.ownerUserId) {
+      await checkHtmlStorage(tx, {
+        ownerUserId: artifact.ownerUserId,
+        htmlBytes,
+        limitBytes: htmlStorageLimitBytes,
+      });
+    }
+
     await tx.insert(artifacts).values({
       id: artifact.id,
       slug: artifact.slug,
@@ -1466,6 +1535,7 @@ export async function publishArtifact(input: CreateArtifactInput): Promise<{
       summary: revision.summary,
       html: storedRevision.html,
       htmlObjectKey: storedRevision.htmlObjectKey,
+      htmlBytes,
       createdAt: revision.createdAt,
       author: revision.author,
       changeRequestIds: revision.changeRequestIds,
@@ -1808,6 +1878,7 @@ export async function insertNextRevision(
     summary: revision.summary,
     html: storedHtml,
     htmlObjectKey: revision.htmlObjectKey,
+    htmlBytes: Buffer.byteLength(revision.html),
     createdAt: revision.createdAt,
     author: revision.author,
     changeRequestIds: revision.changeRequestIds,
@@ -1820,6 +1891,7 @@ export async function insertNextRevision(
 
 export async function createArtifactRevision(
   input: SubmitRevisionInput,
+  { htmlStorageLimitBytes }: { htmlStorageLimitBytes: number },
 ): Promise<ArtifactRevision | undefined> {
   const artifact = await findArtifactOutline(input.artifactId, {
     viewerUserId: input.actorUserId,
@@ -1868,7 +1940,6 @@ export async function createArtifactRevision(
     return revision;
   }
 
-  const db = getDb();
   const storedRevision = await storeRevisionHtml({
     artifactId: artifact.id,
     revisionId: revision.id,
@@ -1876,7 +1947,15 @@ export async function createArtifactRevision(
   });
 
   revision.htmlObjectKey = storedRevision.htmlObjectKey;
-  await db.transaction(async (tx) => {
+  await saveStoredHtml(storedRevision.htmlObjectKey, async (tx) => {
+    if (artifact.ownerUserId) {
+      await checkHtmlStorage(tx, {
+        ownerUserId: artifact.ownerUserId,
+        htmlBytes: Buffer.byteLength(revision.html),
+        limitBytes: htmlStorageLimitBytes,
+      });
+    }
+
     await insertNextRevision(tx, artifact.id, revision, storedRevision.html);
 
     if (input.resolvedThreadIds?.length) {

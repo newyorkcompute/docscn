@@ -6,6 +6,8 @@ import { getRequestScope } from '@docscn/config';
 import { isDatabaseConfigured } from '@docscn/db';
 import { getAppOrigin } from './app-origin';
 
+const oneHourInSeconds = 60 * 60;
+
 /** Lets an app do everything the MCP tools offer. There is no finer choice. */
 export const mcpScope = 'docscn';
 
@@ -49,6 +51,12 @@ export function getMcpAuthPlugins() {
       allowDynamicClientRegistration: true,
       allowUnauthenticatedClientRegistration: true,
       clientRegistrationDefaultApplicationType: 'infer',
+      // Both can save a client before anyone signs in, so an address may only
+      // add a few.
+      rateLimit: {
+        register: { window: oneHourInSeconds, max: 20 },
+        authorize: { window: oneHourInSeconds, max: 60 },
+      },
       // Nobody manages clients by hand.
       clientPrivileges: () => false,
     }),

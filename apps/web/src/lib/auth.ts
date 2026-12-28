@@ -107,7 +107,11 @@ function createAuth() {
           },
         })
       : undefined,
-    rateLimit: { customStorage: authRateLimitStorage },
+    rateLimit: {
+      customStorage: authRateLimitStorage,
+      // Every account comes with its own storage.
+      customRules: { '/sign-up/email': { window: 60 * 60, max: 20 } },
+    },
     ...getSocialAuthOptions(),
     onAPIError: {
       errorURL: new URL('/sign-in', getAppOrigin()).toString(),

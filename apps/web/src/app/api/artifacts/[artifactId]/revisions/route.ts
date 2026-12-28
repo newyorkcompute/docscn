@@ -4,12 +4,17 @@ import {
   createArtifactRevision,
   findAgentHandoff,
   HandoffClosedError,
+  HtmlStorageFullError,
   findArtifactOutline,
 } from '@docscn/db';
 import type { SubmitRevisionInput } from '@docscn/sdk';
 import {
   artifactHtmlMaxBytes,
+  findTooLongText,
+  getHtmlStorageLimitBytes,
   getUtf8ByteLength,
+  nameMaxLength,
+  summaryMaxLength,
 } from '../../../../../lib/artifact-limits';
 import { listHandoffResolvedThreadIds } from '../../../../../lib/handoffs';
 import { notifyAboutRevision } from '../../../../../lib/notify';
@@ -77,6 +82,15 @@ export async function POST(
     );
   }
 
+  const tooLong = findTooLongText([
+    ['Summary', body.summary, summaryMaxLength],
+    ['Author name', body.authorName, nameMaxLength],
+  ]);
+
+  if (tooLong) {
+    return NextResponse.json({ error: tooLong }, { status: 400 });
+  }
+
   if (getUtf8ByteLength(body.html) > artifactHtmlMaxBytes) {
     return NextResponse.json(
       { error: 'HTML must be 1 MB or smaller.' },
@@ -122,10 +136,16 @@ export async function POST(
   let revision;
 
   try {
-    revision = await createArtifactRevision(input);
+    revision = await createArtifactRevision(input, {
+      htmlStorageLimitBytes: getHtmlStorageLimitBytes(),
+    });
   } catch (error) {
     if (error instanceof HandoffClosedError) {
       return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+
+    if (error instanceof HtmlStorageFullError) {
+      return NextResponse.json({ error: error.message }, { status: 507 });
     }
 
     throw error;

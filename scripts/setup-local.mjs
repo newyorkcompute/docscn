@@ -5,6 +5,8 @@ import net from 'node:net';
 
 const envExamplePath = '.env.example';
 const envLocalPath = '.env.local';
+// Off in .env.example, because people also copy that file to servers.
+const localOnlyLine = 'DOCSCN_ALLOW_ANONYMOUS_PUBLISHING=true';
 const requiredEnvKeys = [
   'NEXT_PUBLIC_APP_URL',
   'BETTER_AUTH_SECRET',
@@ -74,10 +76,12 @@ async function ensureEnvLocal() {
   try {
     local = await readFile(envLocalPath, 'utf8');
   } catch {
-    local = example.replace(
-      'BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters',
-      `BETTER_AUTH_SECRET=${generateLocalSecret()}`,
-    );
+    local = example
+      .replace(
+        'BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters',
+        `BETTER_AUTH_SECRET=${generateLocalSecret()}`,
+      )
+      .replace(`# ${localOnlyLine}`, localOnlyLine);
     await writeFile(envLocalPath, local);
     console.log('Created .env.local from .env.example');
     return;
@@ -92,6 +96,11 @@ async function ensureEnvLocal() {
       ? requiredEnvKeys.includes(match[1]) && !localKeys.has(match[1])
       : false;
   });
+
+  if (!localKeys.has(localOnlyLine.split('=')[0])) {
+    missingLines.push(localOnlyLine);
+  }
+
   let nextLocal = local;
 
   if (missingLines.length) {
