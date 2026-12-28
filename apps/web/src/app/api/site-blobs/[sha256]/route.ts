@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { saveSiteBlobs } from '@docscn/db';
 import { siteLimits } from '@docscn/sites';
+import { readBody } from '../../../../lib/request-body';
 import { getRequestPrincipal, hasBearerToken } from '../../../../lib/publisher';
 import {
   createStorageFullResponse,
@@ -29,13 +30,9 @@ export async function PUT(
       { status: 413 },
     );
 
-  if (Number(request.headers.get('content-length')) > siteLimits.fileBytes) {
-    return tooLarge();
-  }
+  const bytes = await readBody(request, siteLimits.fileBytes);
 
-  const bytes = new Uint8Array(await request.arrayBuffer());
-
-  if (bytes.length > siteLimits.fileBytes) {
+  if (!bytes) {
     return tooLarge();
   }
 

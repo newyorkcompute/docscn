@@ -14,6 +14,7 @@ import {
   getRequestPrincipal,
   hasBearerToken,
 } from '../../../../../lib/publisher';
+import { readJson } from '../../../../../lib/request-body';
 
 export async function POST(
   request: Request,
@@ -65,10 +66,7 @@ export async function POST(
     );
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
+  const body = await readJson(request);
 
   const author = body && getCommentAuthor(principal, body);
 

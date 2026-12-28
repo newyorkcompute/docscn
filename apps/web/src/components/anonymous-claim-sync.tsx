@@ -86,7 +86,7 @@ export function AnonymousClaimSync({
   }
 
   return (
-    <Card className="border-primary/25 bg-primary/10 p-4 text-sm text-primary">
+    <Card className="border-2 border-foreground p-4 text-sm font-medium">
       {message}
     </Card>
   );

@@ -29,7 +29,7 @@ runs:
       shell: bash
       env:
         # A fixed release, so that pinning this action also pins the CLI.
-        CLI_VERSION: v0.4.0
+        CLI_VERSION: v0.4.1
 
     - name: Publish docs
       id: publish

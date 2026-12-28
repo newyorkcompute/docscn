@@ -8,6 +8,7 @@ import {
   inArray,
   isNull,
   max,
+  ne,
   notExists,
   or,
 } from 'drizzle-orm';
@@ -43,6 +44,7 @@ import type {
 import { slugifyArtifactTitle, toArtifactOutline } from '@docscn/sdk';
 import { getArtifactStorage } from '@docscn/storage';
 import { getDb, isDatabaseConfigured } from './client';
+import { disconnectAllApps } from './connected-apps';
 import { completeHandoffWithRevision } from './handoffs';
 import {
   apiKeys,
@@ -386,7 +388,9 @@ export function createPublishedArtifact(input: CreateArtifactInput): Artifact {
 
   return {
     id,
-    slug: `${slugBase}-${id.slice(-8)}`,
+    // Whoever knows the slug can open an unlisted artifact, so it must be too
+    // long to guess.
+    slug: `${slugBase}-${randomBytes(8).toString('hex')}`,
     ownerUserId: input.ownerUserId,
     currentRevisionId: revisionId,
     metadata: {
@@ -571,8 +575,9 @@ export async function revokeApiKey(input: {
 }
 
 /**
- * Revokes every API key and drops CLI logins that could still create one.
- * Password resets use this so that whoever had the account loses access.
+ * Revokes every API key, disconnects every app, and drops CLI logins that could
+ * still create a key. Password resets use this so that whoever had the account
+ * loses access.
  */
 export async function revokeAllApiAccess(userId: string) {
   if (!isDatabaseConfigured()) {
@@ -593,6 +598,7 @@ export async function revokeAllApiAccess(userId: string) {
     .update(apiKeys)
     .set({ revokedAt: new Date().toISOString() })
     .where(and(eq(apiKeys.userId, userId), isNull(apiKeys.revokedAt)));
+  await disconnectAllApps(userId);
 }
 
 export async function verifyApiKey(
@@ -607,6 +613,7 @@ export async function verifyApiKey(
       apiKeyId: apiKeys.id,
       userId: apiKeys.userId,
       name: apiKeys.name,
+      userName: user.name,
       lastUsedAt: apiKeys.lastUsedAt,
       revokedAt: apiKeys.revokedAt,
       email: user.email,
@@ -636,6 +643,7 @@ export async function verifyApiKey(
     apiKeyId: row.apiKeyId,
     userId: row.userId,
     name: row.name,
+    userName: row.userName,
     email: row.email,
     emailVerified: row.emailVerified,
   };
@@ -691,15 +699,29 @@ export async function approveCliLoginRequest(input: {
     return { userCode: normalizedUserCode, status: 'expired' };
   }
 
-  await getDb()
+  // The first approval counts. Otherwise someone who sees the code could
+  // connect this CLI to their own account instead.
+  const approvedRows = await getDb()
     .update(cliDeviceLogins)
     .set({
       approvedAt: new Date().toISOString(),
       approvedUserId: input.userId,
     })
-    .where(eq(cliDeviceLogins.id, pendingLogin.id));
+    .where(
+      and(
+        eq(cliDeviceLogins.id, pendingLogin.id),
+        or(
+          isNull(cliDeviceLogins.approvedUserId),
+          eq(cliDeviceLogins.approvedUserId, input.userId),
+        ),
+      ),
+    )
+    .returning({ id: cliDeviceLogins.id });
 
-  return { userCode: normalizedUserCode, status: 'approved' };
+  return {
+    userCode: normalizedUserCode,
+    status: approvedRows.length ? 'approved' : 'already-consumed',
+  };
 }
 
 export async function pollCliLoginRequest(
@@ -851,13 +873,27 @@ export async function listWorkspaceArtifacts(viewer: {
         slug: artifact.slug,
         metadata: artifact.metadata,
         revisionCount: artifact.revisions.length,
+        openThreadCount: runtimeThreads.filter(
+          (thread) =>
+            thread.artifactId === artifact.id && thread.status !== 'resolved',
+        ).length,
         isOwner: artifact.ownerUserId === viewer.userId,
       }));
   }
 
   const isOwned = eq(artifacts.ownerUserId, viewer.userId);
   const rows = await getDb()
-    .select({ artifact: artifacts, revisionCount: count(artifactRevisions.id) })
+    .select({
+      artifact: artifacts,
+      revisionCount: count(artifactRevisions.id),
+      openThreadCount: getDb().$count(
+        reviewThreads,
+        and(
+          eq(reviewThreads.artifactId, artifacts.id),
+          ne(reviewThreads.status, 'resolved'),
+        ),
+      ),
+    })
     .from(artifacts)
     .leftJoin(artifactRevisions, eq(artifactRevisions.artifactId, artifacts.id))
     .where(
@@ -868,11 +904,12 @@ export async function listWorkspaceArtifacts(viewer: {
     .groupBy(artifacts.id)
     .orderBy(desc(artifacts.createdAt));
 
-  return rows.map(({ artifact, revisionCount }) => ({
+  return rows.map(({ artifact, revisionCount, openThreadCount }) => ({
     id: artifact.id,
     slug: artifact.slug,
     metadata: mapArtifactMetadata(artifact),
     revisionCount,
+    openThreadCount,
     isOwner: artifact.ownerUserId === viewer.userId,
   }));
 }

@@ -341,14 +341,9 @@ CLI releases: bump `packages/cli/package.json`, tag `v*`, and push to trigger th
 
 ## MCP server
 
-For MCP-native clients (Cursor, Claude Desktop), use the docscn MCP server:
-
-```bash
-npm run mcp
-```
-
-It exposes the full docscn REST API as MCP tools over stdio. See
-[docs/mcp.md](./docs/mcp.md) for configuration examples.
+Add `https://docscn.ai/mcp` to Claude, Cursor, or another MCP client and sign in.
+Self-hosted instances serve the same at `/mcp`. To run the server on your own
+machine instead, use `npm run mcp`. See [docs/mcp.md](./docs/mcp.md) for both.
 
 REST clients can use the OpenAPI spec at `/openapi.json` (source:
 `packages/sdk/openapi.yaml`).

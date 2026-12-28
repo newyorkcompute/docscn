@@ -59,15 +59,15 @@ function buildAnnotationBridgeScript(
   const style = document.createElement('style');
   style.textContent = \`
     [data-docscn-element-hover] {
-      outline: 2px solid #1677ff !important;
-      outline-offset: 3px !important;
-      box-shadow: 0 0 0 6px rgba(22, 119, 255, 0.18) !important;
+      outline: 3px solid #ffe04a !important;
+      outline-offset: 0 !important;
+      box-shadow: 0 0 0 5px #141414 !important;
       cursor: crosshair !important;
     }
     [data-docscn-pin-highlight] {
-      outline: 2px solid #f97316 !important;
-      outline-offset: 2px !important;
-      box-shadow: 0 0 0 6px rgba(249, 115, 22, 0.15) !important;
+      outline: 3px solid #ffe04a !important;
+      outline-offset: 0 !important;
+      box-shadow: 0 0 0 5px #141414 !important;
       transition: outline-color 150ms, box-shadow 150ms !important;
     }
   \`;
@@ -500,8 +500,8 @@ function buildArtifactThemeBootScript(initialTheme: ArtifactTheme) {
 function buildTemplateAppSurfaceStyle() {
   return `
   :root {
-    --docscn-app-background: oklch(0.975 0.014 78);
-    --docscn-app-card: oklch(0.995 0.006 78);
+    --docscn-app-background: #ffffff;
+    --docscn-app-card: #ffffff;
     --docscn-app-field: color-mix(
       in oklch,
       var(--docscn-app-background) 90%,
@@ -515,8 +515,8 @@ function buildTemplateAppSurfaceStyle() {
 
   html.dark,
   html[data-docscn-theme='dark'] {
-    --docscn-app-background: oklch(0.145 0.022 268);
-    --docscn-app-card: oklch(0.185 0.024 268);
+    --docscn-app-background: #161615;
+    --docscn-app-card: #1f1f1d;
   }
 
   html,
@@ -850,10 +850,7 @@ export function ArtifactFrame({
 
   return (
     <div
-      className={cn(
-        'overflow-hidden rounded-xl border border-border bg-card shadow-sm shadow-black/4',
-        className,
-      )}
+      className={cn('overflow-hidden border border-border bg-card', className)}
     >
       {initialArtifactTheme ? (
         <iframe

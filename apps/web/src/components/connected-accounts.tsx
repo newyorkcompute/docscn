@@ -22,16 +22,14 @@ export function ConnectedAccounts({
 
   return (
     <Card className="p-6">
-      <h2 className="font-display text-lg font-semibold tracking-tight">
-        Connected accounts
-      </h2>
+      <h2 className="text-lg font-bold tracking-tight">Connected accounts</h2>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
         Connect an account that uses the same email to sign in with it. This
         also verifies your email.
       </p>
       {errorMessage ? (
         <p
-          className="mt-4 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+          className="mt-4 border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
           role="alert"
         >
           {errorMessage}

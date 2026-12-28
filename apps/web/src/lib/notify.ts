@@ -26,6 +26,8 @@ import type { RequestPrincipal } from './publisher';
 import { hitRateLimit } from './rate-limit';
 
 const emailsPerArtifactPerHour = 20;
+/** Across artifacts, so publishing many of them does not send more email. */
+const emailsPerSenderPerHour = 100;
 
 type Recipient = { person: ArtifactPerson; type: NotificationType };
 
@@ -77,6 +79,7 @@ async function deliver(input: {
   artifact: ArtifactOutline;
   threadId?: string;
   actor: Actor;
+  senderUserId: string;
   excerpt: string;
   recipients: Recipient[];
 }) {
@@ -94,11 +97,16 @@ async function deliver(input: {
 
       if (
         !to ||
-        hitRateLimit(
+        (await hitRateLimit(
           `notification-email:${person.id}:${input.artifact.id}`,
           emailsPerArtifactPerHour,
           60 * 60 * 1000,
-        )
+        )) ||
+        (await hitRateLimit(
+          `notification-email-sender:${input.senderUserId}`,
+          emailsPerSenderPerHour,
+          60 * 60 * 1000,
+        ))
       ) {
         continue;
       }
@@ -183,6 +191,7 @@ export function notifyAboutComment(input: {
       artifact,
       threadId: input.threadId,
       actor: input.actor,
+      senderUserId: principal.userId,
       excerpt: input.body,
       recipients,
     });
@@ -208,6 +217,7 @@ export function notifyAboutRevision(input: {
     await deliver({
       artifact,
       actor: input.actor,
+      senderUserId: principal.userId,
       excerpt: input.summary,
       recipients: people.flatMap<Recipient>((person) => {
         if (person.id === principal.userId && principal.kind === 'session') {
@@ -246,6 +256,7 @@ export function notifyAboutHandoff(input: {
             ? input.handoff.threadIds[0]
             : undefined,
         actor: input.actor,
+        senderUserId: owner.id,
         excerpt: input.handoff.message ?? '',
         recipients: [{ person: owner, type: input.type }],
       });

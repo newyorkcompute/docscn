@@ -611,14 +611,30 @@ async function apiFetchOptional<T>(
   return payload;
 }
 
+/**
+ * The address comes from the server. Opening anything but a web page could
+ * start a program or a local file on this computer.
+ */
+function parseWebUrl(value: string) {
+  const url = URL.canParse(value) ? new URL(value) : undefined;
+
+  if (url?.protocol !== 'https:' && url?.protocol !== 'http:') {
+    throw new Error('The server sent a login link that is not a web address.');
+  }
+
+  return url.href;
+}
+
 function openBrowser(url: string) {
   const command =
     process.platform === 'darwin'
       ? 'open'
       : process.platform === 'win32'
-        ? 'cmd'
+        ? 'rundll32'
         : 'xdg-open';
-  const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url];
+  // Not `cmd /c start`, which would run what follows an "&" in the address.
+  const args =
+    process.platform === 'win32' ? ['url.dll,FileProtocolHandler', url] : [url];
   const child = spawn(command, args, {
     detached: true,
     stdio: 'ignore',
@@ -990,10 +1006,12 @@ export async function loginFromCli(args: string[]) {
     throw new Error(login?.error ?? `Login failed with ${response.status}.`);
   }
 
-  console.log(`Opening ${login.verificationUrl}`);
+  const verificationUrl = parseWebUrl(login.verificationUrl);
+
+  console.log(`Opening ${verificationUrl}`);
   console.log(`Code: ${login.userCode}`);
 
-  openBrowser(login.verificationUrl);
+  openBrowser(verificationUrl);
 
   let intervalMs = (login.intervalSeconds ?? 2) * 1000;
 

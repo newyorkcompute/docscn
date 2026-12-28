@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createActorFromName, updateAgentHandoff } from '@docscn/db';
 import { getOwnedHandoff } from '../../../../lib/handoffs';
 import { notifyAboutHandoff } from '../../../../lib/notify';
+import { readJson } from '../../../../lib/request-body';
 
 const messageMaxLength = 500;
 
@@ -22,10 +23,7 @@ export async function PATCH(
     return owned.response;
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
+  const body = await readJson(request);
   const status = body?.status;
   const message =
     typeof body?.message === 'string' && body.message.trim()
@@ -56,7 +54,7 @@ export async function PATCH(
   }
 
   if (
-    owned.principal.kind === 'api-key' &&
+    owned.principal.kind !== 'session' &&
     (status === 'done' || status === 'failed')
   ) {
     await notifyAboutHandoff({

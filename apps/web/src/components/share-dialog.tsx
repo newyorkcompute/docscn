@@ -216,7 +216,7 @@ export function ShareDialog({
     <div
       aria-labelledby="share-dialog-title"
       aria-modal="true"
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/35 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/35 px-4"
       role="dialog"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
@@ -224,14 +224,11 @@ export function ShareDialog({
         }
       }}
     >
-      <section className="w-full max-w-[560px] overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-2xl shadow-black/25">
+      <section className="w-full max-w-[560px] overflow-hidden border-2 border-foreground bg-card text-card-foreground">
         <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
           <div>
-            <p className="text-xs font-medium uppercase tracking-[0.26em] text-muted-foreground">
-              Sharing
-            </p>
             <h2
-              className="mt-1 font-display text-2xl font-semibold tracking-tight"
+              className="text-2xl font-bold tracking-tight"
               id="share-dialog-title"
             >
               Share "{artifactTitle}"
@@ -239,7 +236,7 @@ export function ShareDialog({
           </div>
           <Button
             aria-label="Close sharing dialog"
-            className="h-9 w-9 rounded-full px-0"
+            className="h-9 w-9 px-0"
             type="button"
             variant="ghost"
             onClick={onClose}
@@ -253,7 +250,7 @@ export function ShareDialog({
             <label className="sr-only" htmlFor="share-email">
               Email address
             </label>
-            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-border bg-background px-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2 border border-border bg-background px-3">
               <MailPlus className="h-4 w-4 shrink-0 text-muted-foreground" />
               <input
                 className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
@@ -268,7 +265,7 @@ export function ShareDialog({
               Permission
             </label>
             <select
-              className="h-11 rounded-2xl border border-border bg-background px-3 text-sm outline-none"
+              className="h-11 border border-border bg-background px-3 text-sm outline-none"
               id="share-role"
               value={role}
               onChange={(event) =>
@@ -284,7 +281,7 @@ export function ShareDialog({
           </form>
 
           {error ? (
-            <p className="rounded-2xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <p className="border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
             </p>
           ) : null}
@@ -294,7 +291,7 @@ export function ShareDialog({
               <Users className="h-4 w-4 text-muted-foreground" />
               People with access
             </div>
-            <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border">
+            <div className="divide-y divide-border overflow-hidden border border-border">
               <div className="flex items-center justify-between gap-3 bg-secondary/40 px-4 py-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{ownerLabel}</p>
@@ -317,14 +314,10 @@ export function ShareDialog({
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge
-                        tone={share.role === 'commenter' ? 'default' : 'muted'}
-                      >
-                        {roleLabel(share.role)}
-                      </Badge>
+                      <Badge tone="muted">{roleLabel(share.role)}</Badge>
                       <Button
                         aria-label={`Remove access for ${share.email}`}
-                        className="h-8 w-8 rounded-full px-0"
+                        className="h-8 w-8 px-0"
                         disabled={pending === `remove-${share.email}`}
                         size="sm"
                         type="button"
@@ -355,9 +348,9 @@ export function ShareDialog({
                 return (
                   <button
                     className={cn(
-                      'flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition',
+                      'flex items-center gap-3 border px-4 py-3 text-left transition',
                       isSelected
-                        ? 'border-primary bg-primary/10'
+                        ? 'border-foreground bg-secondary ring-1 ring-inset ring-foreground'
                         : 'border-border hover:bg-secondary/50',
                     )}
                     disabled={pending === `visibility-${option}`}
@@ -365,7 +358,7 @@ export function ShareDialog({
                     type="button"
                     onClick={() => updateVisibility(option)}
                   >
-                    <span className="grid h-9 w-9 place-items-center rounded-full bg-secondary text-secondary-foreground">
+                    <span className="grid h-9 w-9 place-items-center bg-secondary text-secondary-foreground">
                       <Icon className="h-4 w-4" />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -376,9 +369,7 @@ export function ShareDialog({
                         {item.text}
                       </span>
                     </span>
-                    {isSelected ? (
-                      <Check className="h-4 w-4 text-primary" />
-                    ) : null}
+                    {isSelected ? <Check className="h-4 w-4" /> : null}
                   </button>
                 );
               })}

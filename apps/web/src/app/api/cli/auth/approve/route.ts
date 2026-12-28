@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { approveCliLoginRequest } from '@docscn/db';
 import { getClientIp, hitRateLimit } from '../../../../../lib/rate-limit';
 import { getRequestSession } from '../../../../../lib/session';
+import { readJson } from '../../../../../lib/request-body';
 
 const cliApproveLimit = 10;
 const cliApproveWindowMs = 10 * 60 * 1000;
@@ -23,16 +24,16 @@ export async function POST(request: Request) {
   const clientIp = getClientIp(request);
 
   if (
-    hitRateLimit(
+    (await hitRateLimit(
       `cli-approve:ip:${clientIp}`,
       cliApproveLimit,
       cliApproveWindowMs,
-    ) ||
-    hitRateLimit(
+    )) ||
+    (await hitRateLimit(
       `cli-approve:user:${session.user.id}`,
       cliApproveLimit,
       cliApproveWindowMs,
-    )
+    ))
   ) {
     return NextResponse.json(
       { error: 'CLI login approval rate limit reached. Try again later.' },
@@ -40,10 +41,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
+  const body = await readJson(request);
 
   if (!body || !isUserCode(body.userCode)) {
     return NextResponse.json(

@@ -54,7 +54,8 @@ credentials.
 To use docscn from other machines on a trusted local network without HTTPS, set
 `DOCSCN_BIND=0.0.0.0` and `DOCSCN_PUBLIC_URL=http://<server-ip>:3000`. Copy
 buttons do not work there, because browsers only allow them over HTTPS or on
-`localhost`.
+`localhost`. MCP clients cannot sign in there either, so give them an API key as
+described in [mcp.md](./mcp.md).
 
 ### Update
 
@@ -408,8 +409,8 @@ To deploy on every push, connect the repo under **Workers & Pages** with
 To try the Workers version locally, put the same variables in `.dev.vars` and run
 `npm run cloudflare:preview`.
 
-Rate limits are kept in memory, so on Workers and Vercel they apply per running
-instance. Add a Cloudflare or Vercel firewall rule if you need strict limits.
+Rate limits are counted in Postgres, so all running instances share them. If the
+database cannot be reached, each instance counts in its own memory.
 
 ### Other managed platforms
 

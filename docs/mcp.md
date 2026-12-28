@@ -1,7 +1,47 @@
 # docscn MCP server
 
 The docscn MCP server exposes the publish → review → revise loop to MCP clients
-(Cursor, Claude Desktop, and other Model Context Protocol hosts).
+(any app that supports the Model Context Protocol, such as Cursor or Claude).
+
+There are two ways to run it:
+
+- **Hosted**, at `https://docscn.ai/mcp`. Nothing to install: you add the address
+  to your app and sign in. A self-hosted instance serves its own at `/mcp`.
+- **Local**, from a copy of this repository. It can also publish without an
+  account.
+
+## Connect to the hosted server
+
+Any MCP client that supports remote servers (Streamable HTTP) works. Add
+`https://docscn.ai/mcp` as a server and sign in when it asks. For example:
+
+| App                           | How                                                                         |
+| ----------------------------- | --------------------------------------------------------------------------- |
+| Claude, on the web or desktop | Settings → Connectors → Add custom connector, then paste the address        |
+| Claude Code                   | `claude mcp add --transport http docscn https://docscn.ai/mcp`, then `/mcp` |
+| Cursor                        | Add the JSON below to `.cursor/mcp.json`                                    |
+| Any other MCP client          | Add a remote or HTTP server with the address                                |
+
+```json
+{
+  "mcpServers": {
+    "docscn": { "url": "https://docscn.ai/mcp" }
+  }
+}
+```
+
+The app opens docscn in your browser, where you sign in and confirm. It then has
+the same access as you to your pages until you disconnect it under **Settings →
+Connected apps**. Resetting your password disconnects every app.
+
+Some apps stop waiting if you take too long. Claude Code waits five minutes, then
+shows a timeout. Start again from the app, because the old page no longer works.
+
+An app that cannot open a browser, such as a CI job, can send an API key from
+**Settings** instead, in the header `Authorization: Bearer docscn_sk_...`.
+
+`claim_artifacts` is only in the local server, because claim receipts are files
+on your computer.
 
 ## Tools
 
@@ -24,7 +64,9 @@ The docscn MCP server exposes the publish → review → revise loop to MCP clie
 These tools call the same REST API documented in `/skills.md` and
 `/openapi.json`.
 
-## Prerequisites
+## Run the local server
+
+### Prerequisites
 
 1. A running docscn instance (local or hosted)
 2. Optional: a docscn API key for private/public ownership, comments, and revisions
@@ -43,7 +85,7 @@ collaboration features:
 docscn login --host http://localhost:3000
 ```
 
-## Run locally
+### Start it
 
 Build and start the stdio MCP server:
 
@@ -62,7 +104,7 @@ npm run mcp
 Omit `DOCSCN_API_KEY` for anonymous unlisted publish-only usage. The server also
 reads `~/.docscn/config.json` from `docscn login`.
 
-## Cursor configuration
+### Cursor configuration
 
 Add this to `.cursor/mcp.json` (or Cursor MCP settings):
 
@@ -84,7 +126,7 @@ Replace the path with your local clone after `npm run build` or `nx build mcp`.
 Add `DOCSCN_API_KEY` when the MCP host should create public/private owned
 artifacts, review artifacts, or submit revisions.
 
-## Claude Desktop configuration
+### Claude Desktop configuration
 
 ```json
 {

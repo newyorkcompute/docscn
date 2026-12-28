@@ -53,21 +53,40 @@ function formatCommentTime(value: string) {
   });
 }
 
+const statusBadges: Record<
+  ReviewThreadStatus,
+  { label: string; tone: 'mark' | 'muted' | 'outline' }
+> = {
+  open: { label: 'Open', tone: 'outline' },
+  'needs-revision': { label: 'Needs a change', tone: 'outline' },
+  resolved: { label: 'Resolved', tone: 'muted' },
+};
+
+export function ThreadStatusBadge({ status }: { status: ReviewThreadStatus }) {
+  const { label, tone } = statusBadges[status];
+
+  return <Badge tone={tone}>{label}</Badge>;
+}
+
 export function ToolbarTip({
   align = 'center',
   children,
   label,
+  side = 'top',
 }: {
   align?: 'center' | 'right';
   children: React.ReactNode;
   label: string;
+  /** `bottom` is for the workspace header, which moves down on small screens. */
+  side?: 'top' | 'bottom';
 }) {
   return (
     <div className="group relative flex">
       {children}
       <span
         className={cn(
-          'pointer-events-none absolute bottom-full mb-2 whitespace-nowrap rounded-full border border-white/10 bg-neutral-950 px-2.5 py-1 text-xs text-white opacity-0 shadow-lg shadow-black/20 transition group-hover:opacity-100 group-focus-within:opacity-100',
+          'pointer-events-none absolute bottom-full z-10 mb-1 whitespace-nowrap bg-[#141414] px-2.5 py-1 text-xs font-medium text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
+          side === 'bottom' && 'lg:bottom-auto lg:top-full lg:mb-0 lg:mt-1',
           align === 'right' ? 'right-0' : 'left-1/2 -translate-x-1/2',
         )}
       >
@@ -130,8 +149,8 @@ export const ArtifactThreadCard = memo(function ArtifactThreadCard({
   return (
     <div
       className={cn(
-        'rounded-2xl border border-border bg-card p-4 shadow-sm transition',
-        isActive && 'border-primary/40 ring-4 ring-primary/10',
+        'py-5',
+        isActive && '-mx-3 bg-secondary px-3',
         thread.status === 'resolved' && 'opacity-70',
       )}
       id={`thread-${thread.id}`}
@@ -139,25 +158,15 @@ export const ArtifactThreadCard = memo(function ArtifactThreadCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+            <span className="marked grid h-7 w-7 place-items-center text-sm font-extrabold">
               {index + 1}
             </span>
-            <Badge
-              tone={
-                thread.status === 'resolved'
-                  ? 'success'
-                  : thread.status === 'needs-revision'
-                    ? 'warning'
-                    : 'muted'
-              }
-            >
-              {thread.status}
-            </Badge>
+            <ThreadStatusBadge status={thread.status} />
             {thread.status === 'resolved' ? null : (
               <HandoffBadge handoff={handoff} />
             )}
           </div>
-          <h3 className="mt-3 text-sm font-medium leading-5">{thread.title}</h3>
+          <h3 className="mt-3 font-bold leading-6">{thread.title}</h3>
         </div>
         <div className="relative flex items-center gap-1">
           <ToolbarTip
@@ -175,7 +184,7 @@ export const ArtifactThreadCard = memo(function ArtifactThreadCard({
                   : 'Resolve thread'
               }
               checked={thread.status === 'resolved'}
-              className="h-4 w-4 rounded border-border accent-primary"
+              className="h-4 w-4 border-border accent-primary"
               disabled={
                 pendingAction === `status-${thread.id}-resolved` ||
                 pendingAction === `status-${thread.id}-open`
@@ -193,7 +202,7 @@ export const ArtifactThreadCard = memo(function ArtifactThreadCard({
             <button
               aria-expanded={isMenuOpen}
               aria-label="More comment actions"
-              className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+              className="p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
               type="button"
               onClick={() => actions.setMenuOpen(thread.id, !isMenuOpen)}
             >
@@ -201,9 +210,9 @@ export const ArtifactThreadCard = memo(function ArtifactThreadCard({
             </button>
           </ToolbarTip>
           {isMenuOpen ? (
-            <div className="app-popover absolute right-6 top-12 z-10 w-56 overflow-hidden rounded-xl p-1 text-sm text-popover-foreground shadow-xl">
+            <div className="app-popover absolute right-6 top-12 z-10 w-56 overflow-hidden p-1 text-sm text-popover-foreground">
               <button
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-secondary"
+                className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-secondary"
                 type="button"
                 onClick={() => actions.highlightThreadOnArtifact(thread, index)}
               >
@@ -212,7 +221,7 @@ export const ArtifactThreadCard = memo(function ArtifactThreadCard({
               </button>
               {canSendToAgent ? (
                 <button
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-secondary"
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-secondary"
                   disabled={pendingAction === 'handoff'}
                   type="button"
                   onClick={async () => {
@@ -226,7 +235,7 @@ export const ArtifactThreadCard = memo(function ArtifactThreadCard({
               ) : null}
               {thread.status !== 'resolved' ? (
                 <button
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-secondary"
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-secondary"
                   disabled={pendingAction === `status-${thread.id}-resolved`}
                   type="button"
                   onClick={async () => {
@@ -239,7 +248,7 @@ export const ArtifactThreadCard = memo(function ArtifactThreadCard({
                 </button>
               ) : (
                 <button
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-secondary"
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-secondary"
                   disabled={pendingAction === `status-${thread.id}-open`}
                   type="button"
                   onClick={async () => {
@@ -253,7 +262,7 @@ export const ArtifactThreadCard = memo(function ArtifactThreadCard({
               )}
               {thread.status !== 'needs-revision' ? (
                 <button
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-secondary"
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-secondary"
                   disabled={
                     pendingAction === `status-${thread.id}-needs-revision`
                   }
@@ -271,7 +280,7 @@ export const ArtifactThreadCard = memo(function ArtifactThreadCard({
                 </button>
               ) : null}
               <button
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-secondary"
+                className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-secondary"
                 type="button"
                 onClick={async () => {
                   actions.setMenuOpen(thread.id, false);
@@ -287,30 +296,26 @@ export const ArtifactThreadCard = memo(function ArtifactThreadCard({
       </div>
 
       {thread.anchor ? (
-        <p className="mt-4 rounded-xl bg-secondary/45 p-3 text-xs leading-5 text-muted-foreground">
-          {getAnchorSummary(thread.anchor)}
-        </p>
+        <p className="mt-0.5 leading-6">{getAnchorSummary(thread.anchor)}</p>
       ) : null}
       {thread.requestedChange ? (
-        <p className="mt-3 rounded-xl bg-primary/10 p-3 text-xs leading-5 text-muted-foreground">
-          {thread.requestedChange}
-        </p>
+        <p className="mt-2 text-sm leading-6">{thread.requestedChange}</p>
       ) : null}
 
       <div className="mt-4 space-y-4">
         {thread.comments.map((comment) => (
           <div className="flex gap-3" key={comment.id}>
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-secondary text-xs font-medium text-secondary-foreground">
+            <span className="grid h-8 w-8 shrink-0 place-items-center bg-foreground text-xs font-bold text-background">
               {getInitials(comment.author.name)}
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <p className="text-sm font-medium">{comment.author.name}</p>
+                <p className="font-semibold">{comment.author.name}</p>
                 <span className="text-xs text-muted-foreground">
                   {formatCommentTime(comment.createdAt)}
                 </span>
               </div>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              <p className="mt-0.5 leading-6">
                 <MentionText names={mentionNames} text={comment.body} />
               </p>
             </div>
@@ -323,7 +328,7 @@ export const ArtifactThreadCard = memo(function ArtifactThreadCard({
         ) : null}
       </div>
 
-      <div className="mt-4 flex items-end gap-2 rounded-2xl border border-border bg-background px-3 py-2">
+      <div className="mt-4 flex items-end gap-2 border border-input bg-background py-1.5 pl-3 pr-1.5 focus-within:border-foreground">
         <MentionTextarea
           className="min-h-8 w-full resize-none bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground"
           disabled={!canComment}
@@ -334,7 +339,7 @@ export const ArtifactThreadCard = memo(function ArtifactThreadCard({
           onValueChange={(value) => actions.setDraft(thread.id, value)}
         />
         <Button
-          className="h-8 rounded-full px-3 text-xs"
+          className="h-8 px-3 text-xs"
           disabled={
             !canComment ||
             !draft.trim() ||

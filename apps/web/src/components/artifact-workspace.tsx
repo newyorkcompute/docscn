@@ -12,11 +12,10 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  Clock3,
+  ArrowLeft,
   Copy,
   Eye,
   EyeOff,
-  GitCommitHorizontal,
   MessageCircle,
   MousePointer2,
   MessageSquareText,
@@ -43,7 +42,7 @@ import {
   formatAgentFeedbackJson,
   formatAgentFeedbackPrompt,
 } from '@docscn/sdk';
-import { Badge, Button, Card, Eyebrow, Shell, cn } from '@docscn/ui';
+import { Button, Card, Shell, cn } from '@docscn/ui';
 import {
   AgentHandoffPanel,
   isActiveHandoff,
@@ -59,6 +58,7 @@ import {
 import {
   ArtifactThreadCard,
   getAnchorSummary,
+  ThreadStatusBadge,
   ToolbarTip,
   type ThreadCardActions,
 } from './artifact-thread-card';
@@ -170,6 +170,17 @@ function getPopoverPoint(
   return {
     x: Math.min(Math.max(point.x, 4), 96),
     y: Math.min(Math.max(point.y, 6), 94),
+  };
+}
+
+/** Places a popover beside its pin and keeps it inside the page's sides. */
+function getPopoverStyle(point: { x: number; y: number }, width: number) {
+  const offset = point.x > 62 ? -(width + 14) : 14;
+
+  return {
+    left: `clamp(1rem, calc(${point.x}% + ${offset}px), max(1rem, calc(100% - ${width}px - 1rem)))`,
+    top: `${point.y}%`,
+    transform: `translateY(${point.y > 58 ? 'calc(-100% - 14px)' : '14px'})`,
   };
 }
 
@@ -786,11 +797,13 @@ export function ArtifactWorkspace({
     return (
       <Shell className="py-20">
         <Card className="mx-auto max-w-2xl p-8 text-center">
-          <Eyebrow>artifact missing</Eyebrow>
-          <h1 className="mt-3 text-3xl font-semibold">No artifact found</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">
+            No artifact found
+          </h1>
           <p className="mt-3 text-muted-foreground">
-            This can happen if a local mock artifact was published in another
-            browser or the URL was typed manually.
+            {isAuthenticated
+              ? 'The link may be wrong, or your account may not have access to this artifact.'
+              : 'The link may be wrong, or the artifact may be private. If it was shared with you, sign in to open it.'}
           </p>
           <Button asChild className="mt-6">
             <Link href="/publish">Publish a new artifact</Link>
@@ -802,13 +815,10 @@ export function ArtifactWorkspace({
 
   const sidebarWidthClass = 'md:right-[420px]';
   const artifactSurfaceClass = cn(
-    'fixed inset-y-0 left-0 right-0 overflow-hidden transition-[right] duration-200',
+    'fixed bottom-14 left-0 right-0 top-14 overflow-hidden transition-[right] duration-200 lg:bottom-0',
     isReviewOpen && sidebarWidthClass,
   );
-  const toolbarPositionClass = cn(
-    'fixed bottom-4 z-40 transition-[right] duration-200',
-    isReviewOpen ? 'right-4 md:right-[436px]' : 'right-4',
-  );
+  const popoverLayerClass = 'pointer-events-none z-40 overflow-visible';
   const activeThreadPopoverPoint =
     activeThreadPopover && activeThreadPopoverIndex >= 0
       ? getPopoverPoint(
@@ -855,9 +865,9 @@ export function ArtifactWorkspace({
           <ArtifactFrame
             annotationBridgeId={annotationBridgeId}
             annotationMode={annotationMode}
-            className="h-full rounded-none border-0 shadow-none"
+            className="h-full border-0"
             html={selectedHtml}
-            iframeClassName="h-screen min-h-screen"
+            iframeClassName="h-full"
             title={artifact.metadata.title}
             focusAnchor={focusedArtifactAnchor}
             highlightedAnchor={highlightedAnchor}
@@ -869,18 +879,44 @@ export function ArtifactWorkspace({
         )}
       </div>
 
-      <div
-        className={cn(
-          toolbarPositionClass,
-          'flex items-center gap-1 rounded-full border border-white/10 bg-neutral-950/90 p-1 text-white shadow-2xl shadow-black/20 backdrop-blur-xl',
-        )}
-      >
-        <ToolbarTip label="Point comment">
+      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-3 border-b-2 border-foreground bg-background px-2 sm:px-4">
+        <Button
+          asChild
+          className="h-10 w-10 shrink-0 px-0"
+          size="sm"
+          variant="ghost"
+        >
+          <Link
+            aria-label={isAuthenticated ? 'Your pages' : 'docscn home'}
+            href={isAuthenticated ? '/dashboard' : '/'}
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+        </Button>
+        <h1 className="min-w-0 truncate font-bold tracking-tight">
+          {artifact.metadata.title}
+        </h1>
+        <button
+          aria-label={`Open revision history, currently version ${selectedRevision.version}`}
+          className="h-10 shrink-0 px-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          type="button"
+          onClick={() => {
+            setActiveDrawerView('revisions');
+            setIsReviewOpen(true);
+          }}
+        >
+          Version {selectedRevision.version}
+        </button>
+      </header>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 flex h-14 items-center justify-center gap-0.5 border-t-2 border-foreground bg-background px-2 lg:inset-x-auto lg:bottom-auto lg:right-4 lg:top-0 lg:z-[55] lg:h-[calc(3.5rem-2px)] lg:border-0 lg:px-0">
+        <ToolbarTip side="bottom" label="Point comment">
           <Button
             aria-label="Place a point comment"
             className={cn(
-              'h-9 rounded-full px-3 text-white hover:bg-white/10 hover:text-white',
-              annotationMode === 'point' && 'bg-white/15',
+              'h-10 w-10 px-0',
+              annotationMode === 'point' &&
+                'bg-mark text-mark-foreground hover:bg-mark',
             )}
             size="sm"
             type="button"
@@ -902,15 +938,16 @@ export function ArtifactWorkspace({
               );
             }}
           >
-            <MessageCircle className="h-[18px] w-[18px]" />
+            <MessageCircle className="h-5 w-5" />
           </Button>
         </ToolbarTip>
-        <ToolbarTip label="Text annotation">
+        <ToolbarTip side="bottom" label="Text annotation">
           <Button
             aria-label="Annotate selected text"
             className={cn(
-              'h-9 rounded-full px-3 text-white hover:bg-white/10 hover:text-white',
-              annotationMode === 'text' && 'bg-white/15',
+              'h-10 w-10 px-0',
+              annotationMode === 'text' &&
+                'bg-mark text-mark-foreground hover:bg-mark',
             )}
             size="sm"
             type="button"
@@ -931,15 +968,16 @@ export function ArtifactWorkspace({
               );
             }}
           >
-            <Type className="h-[18px] w-[18px]" />
+            <Type className="h-5 w-5" />
           </Button>
         </ToolbarTip>
-        <ToolbarTip label="Element annotation">
+        <ToolbarTip side="bottom" label="Element annotation">
           <Button
             aria-label="Annotate an element"
             className={cn(
-              'h-9 rounded-full px-3 text-white hover:bg-white/10 hover:text-white',
-              annotationMode === 'element' && 'bg-white/15',
+              'h-10 w-10 px-0',
+              annotationMode === 'element' &&
+                'bg-mark text-mark-foreground hover:bg-mark',
             )}
             size="sm"
             type="button"
@@ -960,21 +998,19 @@ export function ArtifactWorkspace({
               );
             }}
           >
-            <MousePointer2 className="h-[18px] w-[18px]" />
+            <MousePointer2 className="h-5 w-5" />
           </Button>
         </ToolbarTip>
-        <div className="mx-1 h-6 w-px bg-white/15" />
+        <div className="mx-1 h-6 w-px bg-border" />
         <ToolbarTip
+          side="bottom"
           label={showCommentPins ? 'Hide comment pins' : 'Show comment pins'}
         >
           <Button
             aria-label={
               showCommentPins ? 'Hide comment pins' : 'Show comment pins'
             }
-            className={cn(
-              'h-9 rounded-full px-3 text-white hover:bg-white/10 hover:text-white',
-              !showCommentPins && 'bg-white/15',
-            )}
+            className={cn('h-10 w-10 px-0', !showCommentPins && 'bg-secondary')}
             size="sm"
             type="button"
             variant="ghost"
@@ -994,38 +1030,17 @@ export function ArtifactWorkspace({
             }}
           >
             {showCommentPins ? (
-              <EyeOff className="h-[18px] w-[18px]" />
+              <EyeOff className="h-5 w-5" />
             ) : (
-              <Eye className="h-[18px] w-[18px]" />
+              <Eye className="h-5 w-5" />
             )}
-          </Button>
-        </ToolbarTip>
-        <ToolbarTip label={`Revision history: v${selectedRevision.version}`}>
-          <Button
-            aria-label={`Open revision history, currently version ${selectedRevision.version}`}
-            className={cn(
-              'h-9 rounded-full px-3 text-white hover:bg-white/10 hover:text-white',
-              isReviewOpen && activeDrawerView === 'revisions' && 'bg-white/15',
-            )}
-            size="sm"
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              setActiveDrawerView('revisions');
-              setIsReviewOpen(true);
-            }}
-          >
-            <GitCommitHorizontal className="h-[18px] w-[18px]" />
           </Button>
         </ToolbarTip>
         {canRevise ? (
-          <ToolbarTip label="Share artifact">
+          <ToolbarTip side="bottom" label="Share artifact">
             <Button
               aria-label="Open sharing settings"
-              className={cn(
-                'h-9 rounded-full px-3 text-white hover:bg-white/10 hover:text-white',
-                isShareOpen && 'bg-white/15',
-              )}
+              className={cn('h-10 w-10 px-0', isShareOpen && 'bg-secondary')}
               size="sm"
               type="button"
               variant="ghost"
@@ -1036,18 +1051,15 @@ export function ArtifactWorkspace({
                 setIsShareOpen(true);
               }}
             >
-              <Share2 className="h-[18px] w-[18px]" />
+              <Share2 className="h-5 w-5" />
             </Button>
           </ToolbarTip>
         ) : null}
         {canRevise ? (
-          <ToolbarTip align="right" label="Rename or delete">
+          <ToolbarTip side="bottom" align="right" label="Rename or delete">
             <Button
               aria-label="Open artifact settings"
-              className={cn(
-                'h-9 rounded-full px-3 text-white hover:bg-white/10 hover:text-white',
-                isSettingsOpen && 'bg-white/15',
-              )}
+              className={cn('h-10 w-10 px-0', isSettingsOpen && 'bg-secondary')}
               size="sm"
               type="button"
               variant="ghost"
@@ -1058,27 +1070,28 @@ export function ArtifactWorkspace({
                 setIsSettingsOpen(true);
               }}
             >
-              <Settings2 className="h-[18px] w-[18px]" />
+              <Settings2 className="h-5 w-5" />
             </Button>
           </ToolbarTip>
         ) : null}
-        <ToolbarTip align="right" label="Theme">
+        <ToolbarTip side="bottom" align="right" label="Theme">
           <ThemeToggle
-            className="h-9 rounded-full px-3 text-white hover:bg-white/10 hover:text-white"
-            iconClassName="h-5 w-5 [stroke-width:2.2]"
+            className="h-10 w-10 px-0"
+            iconClassName="h-5 w-5"
             variant="ghost"
           />
         </ToolbarTip>
         <div className="relative">
           <ToolbarTip
+            side="bottom"
             align="right"
             label={`Review threads (${openThreads.length} open)`}
           >
             <Button
               aria-label={`Open review drawer, ${openThreads.length} open threads`}
               className={cn(
-                'h-9 rounded-full px-3 text-white hover:bg-white/10 hover:text-white',
-                isReviewOpen && activeDrawerView === 'review' && 'bg-white/15',
+                'h-10 w-10 px-0',
+                isReviewOpen && activeDrawerView === 'review' && 'bg-secondary',
               )}
               size="sm"
               type="button"
@@ -1092,14 +1105,14 @@ export function ArtifactWorkspace({
                 );
               }}
             >
-              <MessageSquareText className="h-[18px] w-[18px]" />
+              <MessageSquareText className="h-5 w-5" />
               <span className="sr-only">
                 {isReviewOpen ? 'Hide review' : 'Review'}
               </span>
             </Button>
           </ToolbarTip>
           {openThreads.length ? (
-            <span className="pointer-events-none absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+            <span className="marked pointer-events-none absolute right-0 top-0 grid h-[1.125rem] min-w-[1.125rem] place-items-center px-1 text-[0.6875rem] font-bold leading-none">
               {openThreads.length}
             </span>
           ) : null}
@@ -1133,10 +1146,7 @@ export function ArtifactWorkspace({
       {annotationMode === 'point' ? (
         <button
           aria-label="Place comment on artifact"
-          className={cn(
-            artifactSurfaceClass,
-            'z-30 cursor-crosshair bg-primary/5',
-          )}
+          className={cn(artifactSurfaceClass, 'z-30 cursor-crosshair')}
           type="button"
           onClick={placeCommentAnchor}
           onKeyDown={(event) => {
@@ -1145,7 +1155,7 @@ export function ArtifactWorkspace({
             }
           }}
         >
-          <div className="absolute left-1/2 top-20 -translate-x-1/2 rounded-full border border-primary/30 bg-background px-3 py-1 text-xs text-primary shadow-sm">
+          <div className="absolute left-1/2 top-4 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 bg-[#141414] px-3 py-1.5 text-sm font-semibold">
             Click anywhere on the artifact to place a comment
           </div>
         </button>
@@ -1153,7 +1163,7 @@ export function ArtifactWorkspace({
 
       {annotationMode === 'text' || annotationMode === 'element' ? (
         <div className={cn(artifactSurfaceClass, 'pointer-events-none z-30')}>
-          <div className="absolute left-1/2 top-20 -translate-x-1/2 rounded-full border border-primary/30 bg-background px-3 py-1 text-xs text-primary shadow-sm">
+          <div className="absolute left-1/2 top-4 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 bg-[#141414] px-3 py-1.5 text-sm font-semibold">
             {annotationMode === 'text'
               ? 'Select text inside the artifact to comment'
               : 'Click an element inside the artifact to comment'}
@@ -1174,10 +1184,8 @@ export function ArtifactWorkspace({
               <button
                 aria-label={`Open comment: ${thread.title}`}
                 className={cn(
-                  'pointer-events-auto absolute grid h-8 w-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border text-xs font-semibold shadow-sm transition',
-                  thread.id === activeThreadId
-                    ? 'border-primary bg-primary text-primary-foreground ring-4 ring-primary/15'
-                    : 'border-background bg-primary text-primary-foreground hover:scale-105',
+                  'pointer-events-auto absolute grid h-8 w-8 -translate-x-1/2 -translate-y-1/2 place-items-center border-2 border-[#141414] bg-mark text-sm font-extrabold text-mark-foreground',
+                  thread.id === activeThreadId && 'z-10 ring-4 ring-[#141414]',
                   thread.status === 'resolved' && 'opacity-45',
                 )}
                 key={thread.id}
@@ -1198,101 +1206,85 @@ export function ArtifactWorkspace({
       showCommentPins &&
       activeThreadPopoverPoint &&
       activeThreadPopoverVisible ? (
-        <div
-          className="fixed z-50 w-[min(360px,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-neutral-950/95 p-4 text-white shadow-2xl shadow-black/30 backdrop-blur-xl"
-          style={{
-            left: `${activeThreadPopoverPoint.x}%`,
-            top: `${activeThreadPopoverPoint.y}%`,
-            transform: `translate(${
-              activeThreadPopoverPoint.x > 62 ? 'calc(-100% - 14px)' : '14px'
-            }, ${
-              activeThreadPopoverPoint.y > 58 ? 'calc(-100% - 14px)' : '14px'
-            })`,
-          }}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-                  {activeThreadPopoverIndex + 1}
-                </span>
-                <Badge
-                  tone={
-                    activeThreadPopover.status === 'resolved'
-                      ? 'success'
-                      : activeThreadPopover.status === 'needs-revision'
-                        ? 'warning'
-                        : 'muted'
-                  }
-                >
-                  {activeThreadPopover.status}
-                </Badge>
+        <div className={cn(artifactSurfaceClass, popoverLayerClass)}>
+          <div
+            className="app-popover pointer-events-auto absolute z-50 w-[min(360px,calc(100vw-2rem))] p-4 text-popover-foreground"
+            style={getPopoverStyle(activeThreadPopoverPoint, 360)}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="marked grid h-7 w-7 place-items-center text-sm font-extrabold">
+                    {activeThreadPopoverIndex + 1}
+                  </span>
+                  <ThreadStatusBadge status={activeThreadPopover.status} />
+                </div>
+                <h3 className="mt-3 text-sm font-semibold leading-5">
+                  {activeThreadPopover.title}
+                </h3>
               </div>
-              <h3 className="mt-3 text-sm font-medium leading-5 text-white">
-                {activeThreadPopover.title}
-              </h3>
+              <button
+                className="px-2 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
+                type="button"
+                onClick={() => setActiveThreadPopoverId(undefined)}
+              >
+                Close
+              </button>
             </div>
-            <button
-              className="rounded-full px-2 py-1 text-xs text-white/55 hover:bg-white/10 hover:text-white"
-              type="button"
-              onClick={() => setActiveThreadPopoverId(undefined)}
-            >
-              Close
-            </button>
-          </div>
-          {getAnchorSummary(activeThreadPopover.anchor) ? (
-            <p className="mt-3 rounded-lg bg-white/10 p-3 text-xs leading-5 text-white/70">
-              {getAnchorSummary(activeThreadPopover.anchor)}
-            </p>
-          ) : null}
-          <div className="mt-3 max-h-36 space-y-3 overflow-auto">
-            {activeThreadPopover.comments.map((comment) => (
-              <div key={comment.id} className="text-sm">
-                <p className="font-medium text-white">{comment.author.name}</p>
-                <p className="mt-1 leading-5 text-white/65">
-                  <MentionText names={mentionNames} text={comment.body} />
-                </p>
-              </div>
-            ))}
-          </div>
-          <MentionTextarea
-            className="min-h-16 w-full resize-none rounded-xl border border-white/10 bg-white/10 px-3 py-2 text-sm text-white outline-none placeholder:text-white/35 focus:ring-2 focus:ring-primary"
-            disabled={!canComment}
-            placeholder={
-              canComment ? 'Reply to this thread' : lockedReplyPlaceholder
-            }
-            names={mentionNames}
-            value={commentBodies[activeThreadPopover.id] ?? ''}
-            wrapperClassName="mt-4"
-            onValueChange={(value) =>
-              setCommentBodies((current) => ({
-                ...current,
-                [activeThreadPopover.id]: value,
-              }))
-            }
-          />
-          <div className="mt-3 flex items-center justify-between gap-2">
-            <button
-              className="rounded-full px-3 py-2 text-sm text-white/55 hover:bg-white/10 hover:text-white"
-              type="button"
-              onClick={() => selectThreadInDrawer(activeThreadPopover.id)}
-            >
-              Open details
-            </button>
-            <Button
-              className="rounded-full bg-primary px-4 text-primary-foreground hover:bg-primary/90"
-              disabled={
-                !canComment ||
-                pendingAction === `comment-${activeThreadPopover.id}`
+            {getAnchorSummary(activeThreadPopover.anchor) ? (
+              <p className="mt-3 bg-secondary p-3 text-sm leading-5">
+                {getAnchorSummary(activeThreadPopover.anchor)}
+              </p>
+            ) : null}
+            <div className="mt-3 max-h-36 space-y-3 overflow-auto">
+              {activeThreadPopover.comments.map((comment) => (
+                <div key={comment.id} className="text-sm">
+                  <p className="font-semibold">{comment.author.name}</p>
+                  <p className="mt-1 leading-5 text-foreground">
+                    <MentionText names={mentionNames} text={comment.body} />
+                  </p>
+                </div>
+              ))}
+            </div>
+            <MentionTextarea
+              className="min-h-16 w-full resize-none app-field px-3 py-2 text-sm"
+              disabled={!canComment}
+              placeholder={
+                canComment ? 'Reply to this thread' : lockedReplyPlaceholder
               }
-              size="sm"
-              type="button"
-              onClick={() => addComment(activeThreadPopover.id)}
-            >
-              {pendingAction === `comment-${activeThreadPopover.id}`
-                ? 'Adding...'
-                : 'Reply'}
-            </Button>
+              names={mentionNames}
+              value={commentBodies[activeThreadPopover.id] ?? ''}
+              wrapperClassName="mt-4"
+              onValueChange={(value) =>
+                setCommentBodies((current) => ({
+                  ...current,
+                  [activeThreadPopover.id]: value,
+                }))
+              }
+            />
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <button
+                className="px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
+                type="button"
+                onClick={() => selectThreadInDrawer(activeThreadPopover.id)}
+              >
+                Open details
+              </button>
+              <Button
+                className="px-4"
+                disabled={
+                  !canComment ||
+                  pendingAction === `comment-${activeThreadPopover.id}`
+                }
+                size="sm"
+                type="button"
+                onClick={() => addComment(activeThreadPopover.id)}
+              >
+                {pendingAction === `comment-${activeThreadPopover.id}`
+                  ? 'Adding...'
+                  : 'Reply'}
+              </Button>
+            </div>
           </div>
         </div>
       ) : null}
@@ -1301,7 +1293,7 @@ export function ArtifactWorkspace({
         <div className={cn(artifactSurfaceClass, 'pointer-events-none z-30')}>
           <button
             aria-label="Pending comment pin"
-            className="absolute grid h-8 w-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-background bg-primary text-xs font-semibold text-primary-foreground shadow-sm ring-4 ring-primary/15"
+            className="absolute grid h-8 w-8 -translate-x-1/2 -translate-y-1/2 place-items-center border-2 border-[#141414] bg-mark text-sm font-extrabold text-mark-foreground"
             style={{
               left: `${pendingViewportPoint.x}%`,
               top: `${pendingViewportPoint.y}%`,
@@ -1317,103 +1309,99 @@ export function ArtifactWorkspace({
       pendingAnchor &&
       pendingPopoverPoint &&
       !isReviewOpen ? (
-        <form
-          className="fixed z-50 w-[min(340px,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-neutral-950/95 p-4 text-white shadow-2xl shadow-black/30 backdrop-blur-xl"
-          style={{
-            left: `${pendingPopoverPoint.x}%`,
-            top: `${pendingPopoverPoint.y}%`,
-            transform: `translate(${
-              pendingPopoverPoint.x > 62 ? 'calc(-100% - 14px)' : '14px'
-            }, ${pendingPopoverPoint.y > 58 ? 'calc(-100% - 14px)' : '14px'})`,
-          }}
-          onSubmit={createThread}
-        >
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="truncate font-mono text-xs text-white/60">
-              {getAnchorSummary(pendingAnchor) || pendingAnchor.label}
-            </p>
-            <button
-              className="rounded-full px-2 py-1 text-xs text-white/55 hover:bg-white/10 hover:text-white"
-              type="button"
-              onClick={cancelPendingComment}
-            >
-              Cancel
-            </button>
-          </div>
-          <MentionTextarea
-            autoFocus
-            className="min-h-24 w-full resize-none rounded-xl border border-white/10 bg-white/10 px-3 py-2 text-sm text-white outline-none placeholder:text-white/35 focus:ring-2 focus:ring-primary"
-            placeholder="What should change?"
-            names={mentionNames}
-            value={reviewBody}
-            onValueChange={setReviewBody}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                cancelPendingComment();
-              }
-            }}
-          />
-          {actionError ? (
-            <p className="mt-2 text-xs text-red-300">{actionError}</p>
-          ) : null}
-          <div className="mt-3 flex items-center justify-end gap-2">
-            <button
-              className="rounded-full px-3 py-2 text-sm text-white/55 hover:bg-white/10 hover:text-white"
-              type="button"
-              onClick={cancelPendingComment}
-            >
-              Cancel
-            </button>
-            <Button
-              className="rounded-full bg-primary px-4 text-primary-foreground hover:bg-primary/90"
-              disabled={pendingAction === 'thread' || !reviewBody.trim()}
-              size="sm"
-              type="submit"
-            >
-              {pendingAction === 'thread' ? 'Adding...' : 'Add'}
-            </Button>
-          </div>
-        </form>
+        <div className={cn(artifactSurfaceClass, popoverLayerClass)}>
+          <form
+            className="app-popover pointer-events-auto absolute z-50 w-[min(340px,calc(100vw-2rem))] p-4 text-popover-foreground"
+            style={getPopoverStyle(pendingPopoverPoint, 340)}
+            onSubmit={createThread}
+          >
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <p className="truncate font-mono text-xs text-muted-foreground">
+                {getAnchorSummary(pendingAnchor) || pendingAnchor.label}
+              </p>
+              <button
+                className="px-2 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
+                type="button"
+                onClick={cancelPendingComment}
+              >
+                Cancel
+              </button>
+            </div>
+            <MentionTextarea
+              autoFocus
+              className="min-h-24 w-full resize-none app-field px-3 py-2 text-sm"
+              placeholder="What should change?"
+              names={mentionNames}
+              value={reviewBody}
+              onValueChange={setReviewBody}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  cancelPendingComment();
+                }
+              }}
+            />
+            {actionError ? (
+              <p className="mt-2 text-xs text-destructive">{actionError}</p>
+            ) : null}
+            <div className="mt-3 flex items-center justify-end gap-2">
+              <button
+                className="px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
+                type="button"
+                onClick={cancelPendingComment}
+              >
+                Cancel
+              </button>
+              <Button
+                className="px-4"
+                disabled={pendingAction === 'thread' || !reviewBody.trim()}
+                size="sm"
+                type="submit"
+              >
+                {pendingAction === 'thread' ? 'Adding...' : 'Add'}
+              </Button>
+            </div>
+          </form>
+        </div>
       ) : null}
 
       {isReviewOpen ? (
         <>
-          <aside className="fixed bottom-0 right-0 top-0 z-50 w-full space-y-4 overflow-y-auto border-l border-border bg-background p-4 shadow-2xl shadow-black/10 md:w-[420px]">
-            <div className="flex items-center justify-between gap-3 px-1">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                  {activeDrawerView === 'review' ? 'Review' : 'Revisions'}
-                </p>
-                <p className="text-sm font-medium">{artifact.metadata.title}</p>
-              </div>
+          <aside
+            aria-label={activeDrawerView === 'review' ? 'Comments' : 'Versions'}
+            className="fixed bottom-0 right-0 top-14 z-50 flex w-full flex-col overflow-y-auto border-foreground bg-background md:w-[420px] md:border-l-2"
+          >
+            <div className="flex items-center justify-between gap-3 px-5 pt-5">
+              <h2 className="text-2xl font-extrabold tracking-[-0.03em]">
+                {activeDrawerView === 'revisions'
+                  ? 'Versions'
+                  : openThreads.length
+                    ? `${openThreads.length} ${openThreads.length === 1 ? 'comment' : 'comments'} open`
+                    : 'No open comments'}
+              </h2>
               <Button
                 aria-label="Close review drawer"
-                className="h-9 w-9 rounded-full p-0"
+                className="h-10 w-10 px-0"
                 size="sm"
                 type="button"
                 variant="ghost"
                 onClick={() => setIsReviewOpen(false)}
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </Button>
             </div>
             {actionError ? (
-              <Card className="border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+              <Card className="mx-5 mt-4 border-destructive p-4 text-sm text-destructive">
                 {actionError}
               </Card>
             ) : null}
 
             {activeDrawerView === 'review' ? (
-              <section className="px-1">
+              <section className="flex flex-1 flex-col px-5 pt-2">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <MessageSquareText className="h-4 w-4 text-primary" />
-                    <h2 className="font-semibold">Comments</h2>
-                  </div>
                   <div className="flex items-center gap-1">
                     <ToolbarTip label="Copy an agent-ready feedback prompt">
                       <Button
-                        className="h-7 rounded-full px-2 text-xs text-muted-foreground"
+                        className="h-8 px-2 text-sm font-medium text-muted-foreground first:pl-0"
                         size="sm"
                         type="button"
                         variant="ghost"
@@ -1430,7 +1418,7 @@ export function ArtifactWorkspace({
                       label="Copy structured feedback JSON"
                     >
                       <Button
-                        className="h-7 rounded-full px-2 text-xs text-muted-foreground"
+                        className="h-8 px-2 text-sm font-medium text-muted-foreground first:pl-0"
                         size="sm"
                         type="button"
                         variant="ghost"
@@ -1444,13 +1432,13 @@ export function ArtifactWorkspace({
                     </ToolbarTip>
                   </div>
                 </div>
-                <div className="mt-4 flex items-center gap-4 border-b border-border">
+                <div className="mt-3 flex items-center gap-5 border-b border-border">
                   <button
                     className={cn(
-                      'inline-flex border-b-2 px-1 pb-2 text-sm font-medium transition',
+                      '-mb-px border-b-4 pb-2 pt-1 text-[0.9375rem] font-semibold',
                       reviewThreadFilter === 'remaining'
-                        ? 'border-primary text-primary'
-                        : 'border-b-0 text-muted-foreground hover:text-foreground',
+                        ? 'border-foreground'
+                        : 'border-transparent text-muted-foreground hover:text-foreground',
                     )}
                     type="button"
                     onClick={() => setReviewThreadFilter('remaining')}
@@ -1459,10 +1447,10 @@ export function ArtifactWorkspace({
                   </button>
                   <button
                     className={cn(
-                      'inline-flex border-b-2 px-1 pb-2 text-sm font-medium transition',
+                      '-mb-px border-b-4 pb-2 pt-1 text-[0.9375rem] font-semibold',
                       reviewThreadFilter === 'resolved'
-                        ? 'border-primary text-primary'
-                        : 'border-b-0 text-muted-foreground hover:text-foreground',
+                        ? 'border-foreground'
+                        : 'border-transparent text-muted-foreground hover:text-foreground',
                     )}
                     type="button"
                     onClick={() => setReviewThreadFilter('resolved')}
@@ -1471,7 +1459,7 @@ export function ArtifactWorkspace({
                   </button>
                 </div>
                 {!canComment ? (
-                  <Card className="mt-4 border-primary/25 bg-primary/10 p-4">
+                  <Card className="mt-4 border-2 border-foreground p-4">
                     <p className="text-sm font-medium">{lockedCommentTitle}</p>
                     <p className="mt-2 text-sm leading-6 text-muted-foreground">
                       {lockedCommentDescription}
@@ -1487,20 +1475,9 @@ export function ArtifactWorkspace({
                     ) : null}
                   </Card>
                 ) : null}
-                {canRevise ? (
-                  <AgentHandoffPanel
-                    handoffs={handoffs}
-                    isBusy={pendingAction === 'handoff'}
-                    sendableCount={sendableThreads.length}
-                    onCancel={cancelHandoff}
-                    onSend={() =>
-                      sendToAgent(sendableThreads.map((thread) => thread.id))
-                    }
-                  />
-                ) : null}
-                <div className="mt-5 space-y-3">
+                <div className="mb-6 divide-y divide-border">
                   {visibleThreadEntries.length === 0 ? (
-                    <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
+                    <p className="py-5 leading-6 text-muted-foreground">
                       {reviewThreadFilter === 'resolved'
                         ? 'No resolved threads yet.'
                         : 'No remaining threads. This artifact is ready for the next revision.'}
@@ -1537,72 +1514,66 @@ export function ArtifactWorkspace({
                     ))
                   )}
                 </div>
+                {canRevise ? (
+                  <AgentHandoffPanel
+                    handoffs={handoffs}
+                    isBusy={pendingAction === 'handoff'}
+                    sendableCount={sendableThreads.length}
+                    onCancel={cancelHandoff}
+                    onSend={() =>
+                      sendToAgent(sendableThreads.map((thread) => thread.id))
+                    }
+                  />
+                ) : null}
               </section>
             ) : null}
 
             {activeDrawerView === 'revisions' ? (
-              <Card className="p-5">
-                <div className="flex items-start gap-3">
-                  <GitCommitHorizontal className="mt-0.5 h-4 w-4 text-primary" />
-                  <div>
-                    <h2 className="font-semibold">Revision timeline</h2>
-                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                      Select an earlier version to preview it. Agents and the
-                      CLI submit new revisions.
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-5 border-l border-border pl-4">
+              <section className="px-5 pb-6 pt-2">
+                <p className="leading-6 text-muted-foreground">
+                  Pick a version to look at it. Agents and the CLI publish new
+                  ones.
+                </p>
+                <ol className="mt-5 border-t-2 border-foreground">
                   {artifact.revisions
                     .slice()
                     .reverse()
                     .map((revision) => (
-                      <button
-                        className={cn(
-                          'relative mb-4 block w-full rounded-xl border bg-card p-4 text-left transition last:mb-0 hover:border-primary/50',
-                          revision.id === selectedRevision.id
-                            ? 'border-primary/45 bg-primary/10'
-                            : 'border-border',
-                        )}
-                        key={revision.id}
-                        type="button"
-                        onClick={() => void selectRevision(revision)}
-                      >
-                        <span
+                      <li className="border-b border-border" key={revision.id}>
+                        <button
+                          aria-current={
+                            revision.id === selectedRevision.id || undefined
+                          }
                           className={cn(
-                            'absolute left-[-1.35rem] top-5 h-2.5 w-2.5 rounded-full border bg-background',
+                            'block w-full px-3 py-4 text-left',
                             revision.id === selectedRevision.id
-                              ? 'border-primary bg-primary'
-                              : 'border-border',
+                              ? 'bg-foreground text-background'
+                              : 'hover:bg-secondary',
                           )}
-                        />
-                        <div className="flex items-center justify-between gap-3">
-                          <Badge
-                            tone={
-                              revision.id === selectedRevision.id
-                                ? 'default'
-                                : 'muted'
-                            }
-                          >
-                            v{revision.version}
-                          </Badge>
-                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                            <Clock3 className="h-3 w-3" />
-                            {new Date(revision.createdAt).toLocaleDateString()}
+                          type="button"
+                          onClick={() => void selectRevision(revision)}
+                        >
+                          <span className="flex items-baseline justify-between gap-3">
+                            <span className="font-bold">
+                              v{revision.version}
+                              {revision.id === artifact.currentRevisionId
+                                ? ', current'
+                                : ''}
+                            </span>
+                            <span className="text-sm">
+                              {new Date(
+                                revision.createdAt,
+                              ).toLocaleDateString()}
+                            </span>
                           </span>
-                        </div>
-                        <p className="mt-3 text-sm text-muted-foreground">
-                          {revision.summary}
-                        </p>
-                        {revision.id === artifact.currentRevisionId ? (
-                          <p className="mt-2 font-mono text-[0.68rem] uppercase tracking-[0.14em] text-primary">
-                            Current version
-                          </p>
-                        ) : null}
-                      </button>
+                          <span className="mt-1 block text-sm leading-6">
+                            {revision.summary}
+                          </span>
+                        </button>
+                      </li>
                     ))}
-                </div>
-              </Card>
+                </ol>
+              </section>
             ) : null}
           </aside>
         </>

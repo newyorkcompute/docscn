@@ -49,7 +49,7 @@ docscn update
 or roll back, pass a tag or version:
 
 ```bash
-docscn update --version v0.4.0
+docscn update --version v0.4.1
 ```
 
 Defaults:

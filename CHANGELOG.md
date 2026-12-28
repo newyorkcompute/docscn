@@ -9,6 +9,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Hosted MCP server at `/mcp`. Add the address to Claude, Cursor, or another MCP
+  client and sign in, with nothing to install. Settings lists connected apps and
+  can disconnect them. This adds eight tables for OAuth. See `docs/mcp.md`
+
+### Changed
+
+- New look for the whole app and docs sites, in light and dark. Yellow marks
+  comments. The home page now shows a page under review, the dashboard lists how
+  many comments are open on each page, and the review tools sit in a header
+  instead of floating over the page
+- The 20 starter templates match the new look in light and dark, and fit on a phone
+
+### Fixed
+
+- The comment box could open partly off screen on a phone
+- Some starter templates had unreadable labels, lost code indentation, or
+  overlapping boxes in the flowchart
+- The page for an artifact you can't open says that it may be private, instead of
+  mentioning a local mock artifact
+
+## [0.4.1] - 2026-12-27
+
+### Added
+
 - GitHub Action that updates a docs site on every push
   (`uses: newyorkcompute/docscn@main`). See `docs/docs-sites.md`
 
@@ -38,6 +62,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Vercel and Cloudflare deploys do
 - One storage failure while cleaning up unused docs site files failed the upload
   and left the remaining files undeleted
+
+### Security
+
+- Rate limits, including the one on sign-in, are counted in Postgres instead of
+  each server's memory, so they hold on Vercel, Workers and any setup with
+  several servers. This adds a `rate_limits` table
+- When `X-Forwarded-For` held several addresses, everyone shared one sign-in
+  limit. It now goes by the last address, as the other limits do
+- API keys could post comments as a person with any name. Human comments now
+  always carry the name of the key's account
+- New artifacts and docs sites get a longer random ending in their address, so
+  nobody can guess an unlisted one. Existing addresses stay the same
+- Someone who saw a CLI login code could connect that CLI to their own account
+  after its owner approved it. The first approval now counts
+- Production refuses to start sessions with the example `BETTER_AUTH_SECRET`
+  values from this repository. **Action needed** if you use one: set your own
+- API requests stop reading a body that is too large, instead of loading all of
+  it into memory
+- Review comments cannot pose as other comments in an agent's prompt, and the
+  prompt tells agents not to run commands or reveal data because of a comment
+- `docscn login` only opens web addresses that the server sends
+- Shared caches no longer store `/install` and `/openapi.json`, which contain
+  the address from the request
+- Limits on starting CLI logins and on notification emails per sender
+- The local Postgres and storage containers only accept connections from the
+  same computer
+- Release and CI jobs get only the GitHub permissions they need, and actions
+  from outside GitHub are pinned to a commit
 
 ## [0.4.0] - 2026-12-24
 
@@ -151,6 +203,7 @@ artifacts.
 - CLI login failures when `DATABASE_URL` was missing or Postgres was not ready
 - macOS CLI release binaries built on native runners for code signing compatibility
 
-[Unreleased]: https://github.com/newyorkcompute/docscn/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/newyorkcompute/docscn/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/newyorkcompute/docscn/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/newyorkcompute/docscn/compare/v0.3.0...v0.4.0
 [0.1.0]: https://github.com/newyorkcompute/docscn/releases/tag/v0.1.0

@@ -10,6 +10,7 @@ import type {
   UpdateReviewThreadStatusInput,
 } from '@docscn/sdk';
 import { getRequestPrincipal, hasBearerToken } from '../../../../lib/publisher';
+import { readJson } from '../../../../lib/request-body';
 
 function isReviewThreadStatus(value: unknown): value is ReviewThreadStatus {
   return value === 'open' || value === 'needs-revision' || value === 'resolved';
@@ -59,10 +60,7 @@ export async function PATCH(
     );
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
+  const body = await readJson(request);
 
   if (!body || !isReviewThreadStatus(body.status)) {
     return NextResponse.json(

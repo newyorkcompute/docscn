@@ -13,6 +13,8 @@ import {
 import { SocialProviderButton } from './social-provider-button';
 
 interface AuthFormProps {
+  /** Set while an app connects: the request to continue with after sign-in. */
+  appRequest?: string;
   callbackURL?: string;
   mode: 'sign-in' | 'sign-up';
   socialError?: string;
@@ -20,6 +22,7 @@ interface AuthFormProps {
 }
 
 export function AuthForm({
+  appRequest,
   callbackURL: callbackURLProp,
   mode,
   socialError,
@@ -35,6 +38,11 @@ export function AuthForm({
   );
   const [isPending, setIsPending] = useState(false);
   const isSignUp = mode === 'sign-up';
+  const linkQuery = appRequest
+    ? `?${appRequest}`
+    : callbackURLProp
+      ? `?callbackURL=${encodeURIComponent(callbackURL)}`
+      : '';
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,6 +51,11 @@ export function AuthForm({
 
     const callbacks = {
       onSuccess: () => {
+        // Better Auth's client is already on its way to the app's next step.
+        if (appRequest) {
+          return;
+        }
+
         router.push(callbackURL);
         router.refresh();
       },
@@ -82,11 +95,13 @@ export function AuthForm({
   return (
     <Shell className="py-16">
       <Card className="mx-auto max-w-md p-8">
-        <h1 className="font-display text-2xl font-semibold tracking-tight">
+        <h1 className="text-2xl font-bold tracking-tight">
           {isSignUp ? 'Create your docscn account' : 'Sign in to docscn'}
         </h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Publish pages, collect feedback, and open what people share with you.
+          {appRequest
+            ? 'Then you can connect your app.'
+            : 'Publish pages, collect feedback, and open what people share with you.'}
         </p>
 
         {socialProviders.length ? (
@@ -115,7 +130,7 @@ export function AuthForm({
             <label className="grid gap-2 text-sm">
               Name
               <input
-                className="app-field rounded-md px-3 py-2 text-foreground"
+                className="app-field px-3 py-2 text-foreground"
                 minLength={2}
                 onChange={(event) => setName(event.target.value)}
                 required
@@ -126,7 +141,7 @@ export function AuthForm({
           <label className="grid gap-2 text-sm">
             Email
             <input
-              className="app-field rounded-md px-3 py-2 text-foreground"
+              className="app-field px-3 py-2 text-foreground"
               onChange={(event) => setEmail(event.target.value)}
               required
               type="email"
@@ -136,7 +151,7 @@ export function AuthForm({
           <label className="grid gap-2 text-sm">
             Password
             <input
-              className="app-field rounded-md px-3 py-2 text-foreground"
+              className="app-field px-3 py-2 text-foreground"
               minLength={8}
               onChange={(event) => setPassword(event.target.value)}
               required
@@ -146,7 +161,7 @@ export function AuthForm({
           </label>
           {isSignUp ? null : (
             <Link
-              className="justify-self-start text-sm text-primary hover:underline"
+              className="justify-self-start text-sm underline underline-offset-4"
               href="/forgot-password"
             >
               Forgot password?
@@ -154,7 +169,7 @@ export function AuthForm({
           )}
 
           {error ? (
-            <p className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            <p className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
               {error}
             </p>
           ) : null}
@@ -167,8 +182,8 @@ export function AuthForm({
         <p className="mt-6 text-sm text-muted-foreground">
           {isSignUp ? 'Already have an account?' : 'New to docscn?'}{' '}
           <Link
-            className="text-primary hover:underline"
-            href={isSignUp ? '/sign-in' : '/sign-up'}
+            className="underline underline-offset-4"
+            href={`${isSignUp ? '/sign-in' : '/sign-up'}${linkQuery}`}
           >
             {isSignUp ? 'Sign in' : 'Create account'}
           </Link>

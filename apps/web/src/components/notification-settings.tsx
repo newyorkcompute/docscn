@@ -36,13 +36,11 @@ export function NotificationSettings({
 
   return (
     <Card className="p-6">
-      <h2 className="font-display text-lg font-semibold tracking-tight">
-        Notifications
-      </h2>
+      <h2 className="text-lg font-bold tracking-tight">Notifications</h2>
       <label className="mt-4 flex items-start gap-3 text-sm">
         <input
           checked={emailEnabled}
-          className="mt-1 h-4 w-4 rounded border-border accent-primary"
+          className="mt-1 h-4 w-4 border-border accent-primary"
           disabled={isSaving}
           type="checkbox"
           onChange={(event) => save(event.currentTarget.checked)}

@@ -51,7 +51,7 @@ export function ForgotPasswordForm() {
           Email
           <input
             autoComplete="email"
-            className="app-field rounded-md px-3 py-2 text-foreground"
+            className="app-field px-3 py-2 text-foreground"
             onChange={(event) => setEmail(event.target.value)}
             required
             type="email"
@@ -60,7 +60,7 @@ export function ForgotPasswordForm() {
         </label>
         {error ? (
           <p
-            className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+            className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
             role="alert"
           >
             {error}

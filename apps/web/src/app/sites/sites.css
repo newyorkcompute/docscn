@@ -13,7 +13,6 @@
 .site-nav-link,
 .site-nav-folder {
   display: block;
-  border-radius: var(--radius-sm);
   padding: 0.3rem 0.625rem;
   overflow-wrap: anywhere;
 }
@@ -33,8 +32,8 @@
 }
 
 .site-nav-link[aria-current='page'] {
-  background: color-mix(in oklch, var(--primary) 10%, transparent);
-  color: var(--color-primary);
+  background: var(--color-foreground);
+  color: var(--color-background);
 }
 
 .site-pager {
@@ -44,7 +43,8 @@
 }
 
 .site-pager:hover {
-  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .site-content {
@@ -55,21 +55,22 @@
 
 .site-content :is(h1, h2, h3, h4, h5, h6) {
   scroll-margin-top: 5rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.25;
 }
 
 .site-content h1 {
   margin-bottom: 1.25rem;
-  font-family: var(--font-display);
-  font-size: 2.25rem;
-  letter-spacing: -0.02em;
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
 }
 
 .site-content h2 {
   margin: 2.5rem 0 0.75rem;
-  font-size: 1.5rem;
-  letter-spacing: -0.01em;
+  font-size: 1.625rem;
+  letter-spacing: -0.02em;
 }
 
 .site-content h3 {
@@ -89,7 +90,7 @@
 .site-content a {
   color: var(--color-primary);
   text-decoration: underline;
-  text-decoration-color: color-mix(in oklch, var(--primary) 35%, transparent);
+  text-decoration-color: var(--color-muted-foreground);
   text-underline-offset: 0.2em;
 }
 
@@ -127,7 +128,6 @@
 }
 
 .site-content code {
-  border-radius: var(--radius-sm);
   background: var(--color-secondary);
   padding: 0.15em 0.35em;
   font-family: var(--font-mono);
@@ -136,9 +136,7 @@
 
 .site-content pre {
   overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: color-mix(in oklab, var(--secondary) 55%, transparent);
+  background: var(--color-secondary);
   padding: 0.9rem 1.1rem;
   font-size: 0.875rem;
   line-height: 1.6;
@@ -194,7 +192,6 @@
 
 .site-content kbd {
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
   padding: 0.1em 0.4em;
   font-family: var(--font-mono);
   font-size: 0.8em;
@@ -209,7 +206,7 @@
 
 /* light-dark() follows color-scheme, which the theme toggle sets. */
 .site-content :is(.hljs-comment, .hljs-quote) {
-  color: light-dark(oklch(0.52 0.02 268), oklch(0.66 0.02 268));
+  color: light-dark(#5c5c58, #aaaaa4);
 }
 
 .site-content

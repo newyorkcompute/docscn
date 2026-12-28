@@ -14,7 +14,7 @@ export default function ForgotPasswordPage() {
       <main className="app-page">
         <Shell className="py-16">
           <Card className="mx-auto max-w-md p-8">
-            <h1 className="font-display text-2xl font-semibold tracking-tight">
+            <h1 className="text-2xl font-bold tracking-tight">
               Reset your password
             </h1>
             {canSendEmail() ? (
@@ -26,7 +26,7 @@ export default function ForgotPasswordPage() {
               </p>
             )}
             <p className="mt-6 text-sm text-muted-foreground">
-              <Link className="text-primary hover:underline" href="/sign-in">
+              <Link className="underline underline-offset-4" href="/sign-in">
                 Back to sign in
               </Link>
             </p>

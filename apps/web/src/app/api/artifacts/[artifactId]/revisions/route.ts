@@ -18,6 +18,7 @@ import {
   getRequestPrincipal,
   hasBearerToken,
 } from '../../../../../lib/publisher';
+import { htmlJsonMaxBytes, readJson } from '../../../../../lib/request-body';
 
 export async function POST(
   request: Request,
@@ -61,10 +62,7 @@ export async function POST(
     );
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
+  const body = await readJson(request, htmlJsonMaxBytes);
 
   if (
     !body ||
@@ -114,9 +112,9 @@ export async function POST(
     actorUserId: principal.userId,
     source: isIntegrationSource(body.source)
       ? body.source
-      : principal.kind === 'api-key'
-        ? 'automation'
-        : 'web',
+      : principal.kind === 'session'
+        ? 'web'
+        : 'automation',
     resolvedThreadIds,
     handoffId: handoff?.id,
   };

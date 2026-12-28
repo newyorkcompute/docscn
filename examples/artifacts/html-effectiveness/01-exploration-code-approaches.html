@@ -1,4 +1,5 @@
 <!-- Copyright 2026 Anthropic PBC · SPDX-License-Identifier: Apache-2.0 -->
+<!-- Restyled for docscn. -->
 <!doctype html>
 <html lang="en">
   <head>
@@ -7,20 +8,22 @@
     <title>Debounced search — three approaches</title>
     <style>
       :root {
-        --ivory: #faf9f5;
-        --slate: #141413;
-        --clay: #d97757;
-        --oat: #e3dacc;
-        --olive: #788c5d;
-        --gray-150: #f0eee6;
-        --gray-300: #d1cfc5;
-        --gray-500: #87867f;
-        --gray-700: #3d3d3a;
-        --white: #ffffff;
+        color-scheme: light dark;
 
-        --serif: ui-serif, Georgia, 'Times New Roman', serif;
-        --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-        --mono: ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
+        --page: light-dark(#ffffff, #161615);
+        --surface: light-dark(#ffffff, #1f1f1d);
+        --ink: light-dark(#141414, #f4f4f0);
+        --accent: light-dark(#d3341f, #ff7a66);
+        --good: light-dark(#1f7a4d, #5cc08d);
+        --fill: light-dark(#dededb, #3a3a37);
+        --gray-100: light-dark(#f1f1ef, #262624);
+        --gray-300: light-dark(#d4d4d0, #41413d);
+        --gray-500: light-dark(#62625e, #a3a39d);
+        --gray-700: light-dark(#3a3a38, #d0d0ca);
+        --code-panel: #232321;
+        --sans:
+          'Schibsted Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
       }
 
       * {
@@ -31,7 +34,7 @@
 
       body {
         font-family: var(--sans);
-        background: var(--ivory);
+        background: var(--page);
         color: var(--gray-700);
         line-height: 1.55;
         padding: 56px 32px 96px;
@@ -52,39 +55,37 @@
 
       .eyebrow {
         font-size: 12px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
         color: var(--gray-500);
         margin-bottom: 12px;
+        font-weight: 600;
       }
 
       h1 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: 38px;
         line-height: 1.15;
-        color: var(--slate);
+        color: var(--ink);
         margin-bottom: 18px;
-        letter-spacing: -0.01em;
+        letter-spacing: -0.025em;
       }
 
       .prompt-box {
-        background: var(--gray-150);
+        background: var(--gray-100);
         border: 1.5px solid var(--gray-300);
-        border-radius: 12px;
+        border-radius: 0;
         padding: 16px 20px;
         font-size: 14.5px;
         color: var(--gray-700);
       }
 
       .prompt-box .label {
-        font-family: var(--mono);
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
+        font-family: var(--sans);
+        font-size: 12px;
         color: var(--gray-500);
         display: block;
         margin-bottom: 6px;
+        font-weight: 600;
       }
 
       /* ---------- approach grid ---------- */
@@ -98,14 +99,14 @@
 
       @media (max-width: 1100px) {
         .approaches {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
         }
       }
 
       .approach {
-        background: var(--white);
+        background: var(--surface);
         border: 1.5px solid var(--gray-300);
-        border-radius: 12px;
+        border-radius: 0;
         padding: 24px;
         display: flex;
         flex-direction: column;
@@ -113,10 +114,10 @@
       }
 
       .approach-head h2 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: 21px;
-        color: var(--slate);
+        color: var(--ink);
         margin-bottom: 6px;
       }
 
@@ -124,10 +125,10 @@
         display: inline-block;
         font-family: var(--mono);
         font-size: 12px;
-        background: var(--oat);
-        color: var(--slate);
+        background: var(--fill);
+        color: var(--ink);
         padding: 2px 8px;
-        border-radius: 8px;
+        border-radius: 0;
         margin-right: 8px;
         vertical-align: 3px;
       }
@@ -140,8 +141,14 @@
       /* ---------- code panel ---------- */
 
       .code {
-        background: var(--slate);
-        border-radius: 12px;
+        color-scheme: dark;
+        --page: #f4f4f0;
+        --fill: #dededb;
+        --gray-100: #e6e6e2;
+        --gray-300: #c9c9c4;
+        --gray-700: #4a4a46;
+        background: var(--code-panel);
+        border-radius: 0;
         padding: 18px 20px;
         overflow-x: auto;
       }
@@ -150,35 +157,35 @@
         font-family: var(--mono);
         font-size: 12.5px;
         line-height: 1.65;
-        color: #e8e6de;
+        color: #e6e6e2;
         white-space: pre;
       }
 
       .code .kw {
-        color: var(--clay);
+        color: var(--accent);
       } /* keywords */
       .code .str {
-        color: var(--olive);
+        color: var(--good);
       } /* strings  */
       .code .cm {
         color: var(--gray-500);
       } /* comments */
       .code .fn {
-        color: #c9b98a;
+        color: #c9c9c4;
       } /* identifiers, subtle warm */
 
       /* ---------- tradeoffs table ---------- */
 
       .tradeoffs {
         border: 1.5px solid var(--gray-300);
-        border-radius: 8px;
+        border-radius: 0;
         overflow: hidden;
         font-size: 13px;
       }
 
       .tradeoffs .row {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       }
 
       .tradeoffs .row + .row {
@@ -194,12 +201,10 @@
       }
 
       .tradeoffs .head {
-        background: var(--gray-150);
+        background: var(--gray-100);
         font-weight: 600;
-        color: var(--slate);
+        color: var(--ink);
         font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
       }
 
       .tradeoffs .pro::before,
@@ -213,10 +218,10 @@
         vertical-align: 2px;
       }
       .tradeoffs .pro::before {
-        background: var(--olive);
+        background: var(--good);
       }
       .tradeoffs .con::before {
-        background: var(--clay);
+        background: var(--accent);
       }
 
       /* ---------- chip footer ---------- */
@@ -230,34 +235,34 @@
       .chip {
         font-family: var(--mono);
         font-size: 11.5px;
-        background: var(--gray-150);
+        background: var(--gray-100);
         border: 1.5px solid var(--gray-300);
         color: var(--gray-700);
         padding: 5px 10px;
-        border-radius: 8px;
+        border-radius: 0;
         white-space: nowrap;
       }
 
       .chip strong {
-        color: var(--slate);
+        color: var(--ink);
         font-weight: 600;
       }
 
       /* ---------- recommendation ---------- */
 
       .reco {
-        border-left: 4px solid var(--clay);
-        background: var(--white);
-        border-radius: 0 12px 12px 0;
+        background: var(--surface);
+        border-radius: 0;
         padding: 24px 28px;
         max-width: 860px;
+        border-top: 2px solid var(--ink);
       }
 
       .reco h2 {
-        font-family: var(--serif);
-        font-weight: 500;
+        font-family: var(--sans);
+        font-weight: 700;
         font-size: 22px;
-        color: var(--slate);
+        color: var(--ink);
         margin-bottom: 10px;
       }
 
@@ -269,307 +274,17 @@
       .reco code {
         font-family: var(--mono);
         font-size: 0.92em;
-        background: var(--gray-150);
+        background: var(--gray-100);
         padding: 1px 6px;
-        border-radius: 4px;
-      }
-    </style>
-    <style data-docscn-template-theme>
-      :root {
-        --docscn-template-bg: #f8efe7;
-        --docscn-template-surface: #fffaf6;
-        --docscn-template-surface-strong: #ffffff;
-        --docscn-template-ink: #181927;
-        --docscn-template-muted: #706977;
-        --docscn-template-border: #decfc2;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #b94719;
-        --docscn-template-accent-soft: rgba(185, 71, 25, 0.12);
-        --docscn-template-accent-strong: #8f3415;
-        --docscn-template-accent-fg: #fff7ef;
-        --docscn-template-shadow: 0 24px 70px rgba(84, 45, 24, 0.12);
-        --docscn-template-radius: 28px;
-        --docscn-template-radius-sm: 14px;
-
-        --bg: var(--docscn-template-bg);
-        --fg: var(--docscn-template-ink);
-        --ink: var(--docscn-template-ink);
-        --slate: var(--docscn-template-ink);
-        --ivory: var(--docscn-template-bg);
-        --paper: var(--docscn-template-surface);
-        --white: var(--docscn-template-surface-strong);
-        --card: var(--docscn-template-surface);
-        --card-bg: linear-gradient(
-          135deg,
-          var(--docscn-template-surface-strong),
-          var(--docscn-template-surface)
-        );
-        --card-border: var(--docscn-template-border);
-        --event-border: var(--docscn-template-border);
-        --line: var(--docscn-template-border);
-        --border: var(--docscn-template-border);
-        --oat: var(--docscn-template-border);
-        --muted: var(--docscn-template-muted);
-        --gray-150: #f3e9df;
-        --gray-200: #eadccd;
-        --gray-300: var(--docscn-template-border);
-        --gray-500: var(--docscn-template-muted);
-        --gray-700: #4f4750;
-        --g100: #f3e9df;
-        --g200: #eadccd;
-        --g300: var(--docscn-template-border);
-        --g500: var(--docscn-template-muted);
-        --g700: #4f4750;
-        --accent: var(--docscn-template-accent);
-        --accent-fg: var(--docscn-template-accent-fg);
-        --clay: var(--docscn-template-accent);
-        --clay-d: var(--docscn-template-accent-strong);
-        --rust: var(--docscn-template-accent-strong);
-        --olive: #8a6f3d;
-        --good: #1f7a62;
-        --warn: #bd7a1f;
-        --sev-border: #d95f37;
-        --sev-fg: var(--docscn-template-accent-strong);
-        --pre-bg: #f4e9df;
-        --code: #f4e9df;
-        --code-bg: #f4e9df;
+        border-radius: 0;
       }
 
-      @media (prefers-color-scheme: dark) {
-        :root:not(.light):not(.dark) {
-          --docscn-template-bg: #151722;
-          --docscn-template-surface: #1d202d;
-          --docscn-template-surface-strong: #232636;
-          --docscn-template-ink: #f7efe8;
-          --docscn-template-muted: #b9afb7;
-          --docscn-template-border: #38313a;
-          --docscn-template-grid: transparent;
-          --docscn-template-accent: #f08e55;
-          --docscn-template-accent-soft: rgba(240, 142, 85, 0.16);
-          --docscn-template-accent-strong: #ffb083;
-          --docscn-template-accent-fg: #20140f;
-          --docscn-template-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-          --gray-150: #202330;
-          --gray-200: #282a38;
-          --gray-700: #d9d0d3;
-          --g100: #202330;
-          --g200: #282a38;
-          --g700: #d9d0d3;
-          --pre-bg: #171a24;
-          --code: #171a24;
-          --code-bg: #171a24;
-        }
+      /* docscn sets one of these classes to match the app's theme. */
+      html.light {
+        color-scheme: light;
       }
-
-      html.dark,
-      html[data-docscn-theme='dark'] {
-        --docscn-template-bg: #151722;
-        --docscn-template-surface: #1d202d;
-        --docscn-template-surface-strong: #232636;
-        --docscn-template-ink: #f7efe8;
-        --docscn-template-muted: #b9afb7;
-        --docscn-template-border: #38313a;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #f08e55;
-        --docscn-template-accent-soft: rgba(240, 142, 85, 0.16);
-        --docscn-template-accent-strong: #ffb083;
-        --docscn-template-accent-fg: #20140f;
-        --docscn-template-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-        --gray-150: #202330;
-        --gray-200: #282a38;
-        --gray-700: #d9d0d3;
-        --g100: #202330;
-        --g200: #282a38;
-        --g700: #d9d0d3;
-        --pre-bg: #171a24;
-        --code: #171a24;
-        --code-bg: #171a24;
-      }
-
-      html.light,
-      html[data-docscn-theme='light'] {
-        --docscn-template-bg: #f8efe7;
-        --docscn-template-surface: #fffaf6;
-        --docscn-template-surface-strong: #ffffff;
-        --docscn-template-ink: #181927;
-        --docscn-template-muted: #706977;
-        --docscn-template-border: #decfc2;
-        --docscn-template-grid: transparent;
-        --docscn-template-accent: #b94719;
-        --docscn-template-accent-soft: rgba(185, 71, 25, 0.12);
-        --docscn-template-accent-strong: #8f3415;
-        --docscn-template-accent-fg: #fff7ef;
-        --docscn-template-shadow: 0 24px 70px rgba(84, 45, 24, 0.12);
-        --gray-150: #f3e9df;
-        --gray-200: #eadccd;
-        --gray-700: #4f4750;
-        --g100: #f3e9df;
-        --g200: #eadccd;
-        --g700: #4f4750;
-        --pre-bg: #f4e9df;
-        --code: #f4e9df;
-        --code-bg: #f4e9df;
-      }
-
-      html {
-        background: var(--docscn-template-bg) !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      body {
-        background:
-          radial-gradient(
-            circle at 86% 12%,
-            var(--docscn-template-accent-soft),
-            transparent 28rem
-          ),
-          linear-gradient(var(--docscn-template-grid) 1px, transparent 1px),
-          linear-gradient(
-            90deg,
-            var(--docscn-template-grid) 1px,
-            transparent 1px
-          ),
-          var(--docscn-template-bg) !important;
-        background-size:
-          auto,
-          36px 36px,
-          36px 36px,
-          auto !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      h1,
-      h2,
-      h3,
-      h4,
-      .title,
-      .headline {
-        color: var(--docscn-template-ink) !important;
-      }
-
-      .eyebrow,
-      .kicker,
-      .label,
-      .tag,
-      .pill,
-      .badge,
-      .chip,
-      .meta,
-      .number,
-      .index {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 30%,
-          var(--docscn-template-border)
-        ) !important;
-        color: var(--docscn-template-accent) !important;
-      }
-
-      a {
-        color: var(--docscn-template-accent) !important;
-      }
-
-      article,
-      section,
-      .card,
-      .panel,
-      .tile,
-      .lane,
-      .column,
-      .module,
-      .node,
-      .box,
-      .callout,
-      .prompt-box,
-      .summary,
-      .preview,
-      .surface,
-      .token,
-      .variant,
-      .report,
-      .slide,
-      .board,
-      .toolbar,
-      .component,
-      .swatch,
-      .flow-node,
-      .step {
-        border-color: var(--docscn-template-border) !important;
-        box-shadow: var(--docscn-template-shadow);
-      }
-
-      .card,
-      .panel,
-      .tile,
-      .node,
-      .box,
-      .callout,
-      .prompt-box,
-      .summary,
-      .preview,
-      .surface,
-      .lane,
-      .slide {
-        background: color-mix(
-          in oklab,
-          var(--docscn-template-surface) 92%,
-          transparent
-        ) !important;
-      }
-
-      pre,
-      .code-block,
-      .terminal,
-      .snippet {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 18%,
-          #101119
-        ) !important;
-        background: #151620 !important;
-        color: #fff7ef !important;
-      }
-
-      pre code,
-      .code-block code,
-      .terminal code,
-      .snippet code {
-        background: transparent !important;
-        color: inherit !important;
-      }
-
-      code:not(pre code),
-      textarea,
-      input,
-      select {
-        border-color: var(--docscn-template-border) !important;
-        background: var(--pre-bg) !important;
-        color: var(--docscn-template-ink) !important;
-      }
-
-      button,
-      .button,
-      [role='button'] {
-        border-color: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 42%,
-          var(--docscn-template-border)
-        ) !important;
-        border-radius: var(--docscn-template-radius-sm);
-      }
-
-      button:not(.ghost),
-      .button:not(.ghost) {
-        background: var(--docscn-template-accent) !important;
-        color: var(--docscn-template-accent-fg) !important;
-      }
-
-      ::selection {
-        background: color-mix(
-          in oklab,
-          var(--docscn-template-accent) 28%,
-          transparent
-        );
+      html.dark {
+        color-scheme: dark;
       }
     </style>
   </head>

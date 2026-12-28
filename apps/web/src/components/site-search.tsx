@@ -104,7 +104,7 @@ export function SiteSearch({
     <>
       <button
         aria-label="Search docs"
-        className="flex h-8 items-center gap-2 rounded-md border border-border bg-background/50 px-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground sm:w-56"
+        className="flex h-8 items-center gap-2 border border-border bg-background/50 px-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground sm:w-56"
         onClick={() => dialogRef.current?.showModal()}
         type="button"
       >
@@ -117,7 +117,7 @@ export function SiteSearch({
 
       <dialog
         aria-label="Search docs"
-        className="app-popover mx-auto mt-[12vh] w-[min(38rem,calc(100vw-2rem))] rounded-xl p-0 text-foreground backdrop:bg-black/40"
+        className="app-popover mx-auto mt-[12vh] w-[min(38rem,calc(100vw-2rem))] p-0 text-foreground backdrop:bg-black/40"
         onClick={(event) => {
           if (event.target === event.currentTarget) {
             dialogRef.current?.close();
@@ -152,7 +152,7 @@ export function SiteSearch({
             <a
               aria-selected={index === selected}
               className={cn(
-                'block rounded-md px-3 py-2.5 text-sm',
+                'block px-3 py-2.5 text-sm',
                 index === selected && 'bg-accent text-accent-foreground',
               )}
               href={getResultHref(siteSlug, result)}

@@ -5,8 +5,11 @@ import { dirname, join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 
-const { docscnMcpToolNames, createDocscnMcpServer } =
-  await import('../dist/packages/mcp/src/lib/server.js');
+const {
+  docscnMcpToolNames,
+  createDocscnMcpServer,
+  createHostedDocscnMcpServer,
+} = await import('../dist/packages/mcp/src/lib/server.js');
 const { createDocscnApiClient } =
   await import('../dist/packages/mcp/src/lib/client.js');
 const {
@@ -28,8 +31,7 @@ async function assertRejectsWith(callback, match) {
 }
 
 // Asks a connected server for its tools and what it says about sign-in.
-async function describeServer() {
-  const server = await createDocscnMcpServer();
+async function describeServer(server) {
   const client = new Client({ name: 'docscn-mcp-unit', version: '0.0.0' });
   const [clientTransport, serverTransport] =
     InMemoryTransport.createLinkedPair();
@@ -42,11 +44,23 @@ async function describeServer() {
   return { toolNames: tools.map((tool) => tool.name), instructions };
 }
 
+const hostedServer = await describeServer(
+  createHostedDocscnMcpServer({
+    baseUrl: 'https://docscn.ai',
+    fetchAsUser: async () => new Response('{}'),
+  }),
+);
+assert.deepEqual(
+  hostedServer.toolNames.sort(),
+  docscnMcpToolNames.filter((name) => name !== 'claim_artifacts').sort(),
+);
+assert.match(hostedServer.instructions, /as the signed-in user/);
+
 const emptyConfigDir = await mkdtemp(join(tmpdir(), 'docscn-mcp-empty-'));
 process.env.DOCSCN_CONFIG_DIR = emptyConfigDir;
 
 try {
-  const anonymousServer = await describeServer();
+  const anonymousServer = await describeServer(await createDocscnMcpServer());
   assert.deepEqual(
     anonymousServer.toolNames.sort(),
     [...docscnMcpToolNames].sort(),
@@ -56,7 +70,7 @@ try {
 
   process.env.DOCSCN_API_KEY = 'docscn_sk_mcp_unit';
   assert.match(
-    (await describeServer()).instructions,
+    (await describeServer(await createDocscnMcpServer())).instructions,
     /Authenticated with an API key/,
   );
 } finally {

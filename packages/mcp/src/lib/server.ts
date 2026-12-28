@@ -1,8 +1,12 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { createDocscnApiClient } from './client.js';
-import { resolveDocscnCredentials } from './credentials.js';
+import {
+  createDocscnApiClient,
+  type DocscnApiClient,
+  type DocscnConnection,
+} from './client.ts';
+import { resolveDocscnCredentials } from './credentials.ts';
 
 export const docscnMcpVersion = '0.0.1';
 
@@ -203,41 +207,29 @@ const claimArtifactsShape = {
     ),
 };
 
-export async function createDocscnMcpServer() {
-  const credentials = await resolveDocscnCredentials();
-  const client = createDocscnApiClient(credentials);
+const loopInstructions = [
+  'Use publish_artifact, list_artifacts, get_artifact, get_feedback, share_artifact, create_thread, add_comment, submit_revision, and update_thread_status for the full loop.',
+  'When the user asks you to handle comments sent to you, use list_handoffs, claim_handoff, then submit_revision with the handoffId.',
+  'Artifacts must include a complete <html> document. Prefer unlisted visibility unless the user asks otherwise.',
+];
 
-  if (credentials.apiKey) {
-    try {
-      await client.claimArtifacts();
-    } catch {
-      // Non-fatal: the host may not be reachable during MCP startup.
-    }
-  }
-
-  const server = new McpServer(
-    {
-      name: 'docscn',
-      version: docscnMcpVersion,
-    },
+function createServer(instructions: string[]) {
+  return new McpServer(
+    { name: 'docscn', version: docscnMcpVersion },
     {
       instructions: [
         'docscn hosts self-contained HTML artifacts for publish → review → revise workflows.',
-        `Connected to ${credentials.baseUrl}.`,
-        credentials.apiKey
-          ? 'Authenticated with an API key. Full publish, review, revision, and claim flows are available.'
-          : 'No API key found; publish_artifact can still create anonymous unlisted view-only artifacts and saves local claim receipts.',
-        'Use publish_artifact, list_artifacts, get_artifact, get_feedback, share_artifact, create_thread, add_comment, submit_revision, and update_thread_status for the full loop.',
-        'When the user asks you to handle comments sent to you, use list_handoffs, claim_handoff, then submit_revision with the handoffId.',
-        'Artifacts must include a complete <html> document. Prefer unlisted visibility unless the user asks otherwise.',
-        'Public/private publishing, comments, threads, revisions, and claim_artifacts require login or DOCSCN_API_KEY.',
+        ...instructions,
       ].join(' '),
     },
   );
+}
 
+/** Tools that work the same on a local and on a hosted server. */
+function registerSharedTools(server: McpServer, client: DocscnApiClient) {
   server.tool(
     'publish_artifact',
-    'Publish a self-contained HTML artifact to docscn and return its stable URL. Works without an API key for anonymous unlisted artifacts; claim receipts are saved locally for recovery after login.',
+    'Publish a self-contained HTML artifact to docscn and return its stable URL.',
     publishArtifactShape,
     async (input) => jsonToolResult(await client.publishArtifact(input)),
   );
@@ -346,18 +338,60 @@ export async function createDocscnMcpServer() {
   );
 
   server.tool(
+    'get_me',
+    'Return the authenticated caller identity. Requires authentication.',
+    {},
+    async () => jsonToolResult(await client.getMe()),
+  );
+}
+
+/** Runs on the user's machine, with an API key or anonymously. */
+export async function createDocscnMcpServer() {
+  const credentials = await resolveDocscnCredentials();
+  const client = createDocscnApiClient(credentials);
+
+  if (credentials.apiKey) {
+    try {
+      await client.claimArtifacts();
+    } catch {
+      // Non-fatal: the host may not be reachable during MCP startup.
+    }
+  }
+
+  const server = createServer([
+    `Connected to ${credentials.baseUrl}.`,
+    credentials.apiKey
+      ? 'Authenticated with an API key. Full publish, review, revision, and claim flows are available.'
+      : 'No API key found; publish_artifact can still create anonymous unlisted view-only artifacts and saves local claim receipts.',
+    ...loopInstructions,
+    'Public/private publishing, comments, threads, revisions, and claim_artifacts require login or DOCSCN_API_KEY.',
+  ]);
+
+  registerSharedTools(server, client);
+
+  server.tool(
     'claim_artifacts',
     'Recover anonymous artifacts for the authenticated caller using saved local claim receipts or explicit receipts. Requires authentication.',
     claimArtifactsShape,
     async (input) => jsonToolResult(await client.claimArtifacts(input)),
   );
 
-  server.tool(
-    'get_me',
-    'Return the authenticated caller identity for the configured API key. Requires authentication.',
-    {},
-    async () => jsonToolResult(await client.getMe()),
-  );
+  return server;
+}
+
+/**
+ * Runs inside the web app for one signed-in user. It leaves out
+ * `claim_artifacts`, whose receipts are files on the user's machine.
+ */
+export function createHostedDocscnMcpServer(
+  connection: Required<Pick<DocscnConnection, 'baseUrl' | 'fetchAsUser'>>,
+) {
+  const server = createServer([
+    `Connected to ${connection.baseUrl} as the signed-in user.`,
+    ...loopInstructions,
+  ]);
+
+  registerSharedTools(server, createDocscnApiClient(connection));
 
   return server;
 }

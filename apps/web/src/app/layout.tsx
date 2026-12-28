@@ -1,32 +1,15 @@
 import './global.css';
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import { Fraunces, IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
+import { Schibsted_Grotesk } from 'next/font/google';
 import { getAppOrigin } from '../lib/app-origin';
 
-const display = Fraunces({
+const sans = Schibsted_Grotesk({
   subsets: ['latin'],
-  variable: '--font-family-display',
-  display: 'swap',
-  adjustFontFallback: true,
-  preload: false,
-});
-
-const sans = IBM_Plex_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
   variable: '--font-family-sans',
   display: 'swap',
   adjustFontFallback: true,
   preload: true,
-});
-
-const mono = IBM_Plex_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
-  variable: '--font-family-mono',
-  display: 'swap',
-  preload: false,
 });
 
 const appOrigin = getAppOrigin();
@@ -88,7 +71,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${display.variable} ${sans.variable} ${mono.variable}`}
+      className={sans.variable}
       // Smooth scrolling is for anchors. New pages open at their top at once.
       data-scroll-behavior="smooth"
       suppressHydrationWarning

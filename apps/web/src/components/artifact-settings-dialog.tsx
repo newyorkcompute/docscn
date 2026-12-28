@@ -88,7 +88,7 @@ export function ArtifactSettingsDialog({
     <div
       aria-labelledby="artifact-settings-title"
       aria-modal="true"
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/35 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/35 px-4"
       role="dialog"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
@@ -96,17 +96,17 @@ export function ArtifactSettingsDialog({
         }
       }}
     >
-      <section className="w-full max-w-[480px] overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-2xl shadow-black/25">
+      <section className="w-full max-w-[480px] overflow-hidden border-2 border-foreground bg-card text-card-foreground">
         <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-5">
           <h2
-            className="font-display text-2xl font-semibold tracking-tight"
+            className="text-2xl font-bold tracking-tight"
             id="artifact-settings-title"
           >
             Artifact settings
           </h2>
           <Button
             aria-label="Close artifact settings"
-            className="h-9 w-9 rounded-full px-0"
+            className="h-9 w-9 px-0"
             type="button"
             variant="ghost"
             onClick={onClose}
@@ -118,7 +118,7 @@ export function ArtifactSettingsDialog({
         <div className="space-y-6 px-6 py-5">
           {error ? (
             <p
-              className="rounded-2xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              className="border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
               role="alert"
             >
               {error}
@@ -135,7 +135,7 @@ export function ArtifactSettingsDialog({
             <div className="mt-2 flex gap-3">
               <input
                 autoFocus
-                className="h-10 min-w-0 flex-1 rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-10 min-w-0 flex-1 border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 id="artifact-settings-name"
                 maxLength={artifactTitleMaxLength}
                 value={title}
@@ -168,7 +168,7 @@ export function ArtifactSettingsDialog({
               {isConfirmingDelete ? (
                 <>
                   <Button
-                    className="bg-destructive text-white shadow-none hover:bg-destructive/90"
+                    className="bg-destructive text-white hover:bg-destructive/90"
                     disabled={Boolean(pending)}
                     type="button"
                     onClick={remove}
