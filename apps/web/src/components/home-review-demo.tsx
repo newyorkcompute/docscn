@@ -1,4 +1,7 @@
+'use client';
+
 import { type ReactNode } from 'react';
+import { sampleCommentCount, useHomeComments } from './home-comments';
 
 const timeline: { time: string; event: ReactNode }[] = [
   { time: '14:02', event: 'Config change cfg-9a12 promoted to production.' },
@@ -47,19 +50,31 @@ function Comment({
   author,
   children,
   number,
+  onDelete,
 }: {
   author: string;
   children: ReactNode;
   number: number;
+  onDelete?: () => void;
 }) {
   return (
     <li className="flex gap-3">
       <span className="grid h-7 w-7 shrink-0 place-items-center bg-[#141414] text-sm font-extrabold text-mark">
         {number}
       </span>
-      <div className="leading-6">
+      <div className="min-w-0 leading-6">
         <p className="font-bold">{author}</p>
-        <p>{children}</p>
+        <p className="whitespace-pre-wrap break-words">{children}</p>
+        {onDelete ? (
+          <button
+            aria-label={`Delete comment ${number}`}
+            className="mt-1 text-sm underline underline-offset-4"
+            type="button"
+            onClick={onDelete}
+          >
+            Delete
+          </button>
+        ) : null}
       </div>
     </li>
   );
@@ -68,11 +83,17 @@ function Comment({
 /**
  * A sample page with comments on it. The page is an incident report from the
  * starter templates. It stays light in dark mode, as a published page would.
+ * Visitors can add their own comments, which are listed after the sample ones.
  */
 export function HomeReviewDemo() {
+  const { commentOnSample, removeComment, reportComments } = useHomeComments();
+
   return (
     <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
-      <div className="grid gap-6 bg-white p-5 font-[Arial,Helvetica,sans-serif] text-[#1a1a1a] sm:p-10 lg:px-16 lg:py-14">
+      <div
+        className="grid gap-6 bg-white p-5 font-[Arial,Helvetica,sans-serif] text-[#1a1a1a] sm:p-10 lg:px-16 lg:py-14"
+        data-report
+      >
         <div>
           <p className="text-sm text-[#595959]">
             INC-2025-0412, resolved, owner Devon Park
@@ -86,7 +107,7 @@ export function HomeReviewDemo() {
             <Commented number={1}>
               returned 502s for roughly 21% of requests
             </Commented>{' '}
-            over 47 minutes. No data was lost.
+            over 47 minutes. <span data-comment-sample>No data was lost.</span>
           </p>
         </div>
         <div aria-hidden="true" className="flex h-[5.875rem] items-end gap-1">
@@ -113,7 +134,7 @@ export function HomeReviewDemo() {
         </dl>
       </div>
 
-      <div className="grid gap-9 lg:pt-28">
+      <div className="grid gap-9 lg:pt-28" data-no-comments>
         <ul className="grid gap-9">
           <Comment author="Priya" number={1}>
             21% of all requests, or only sync?
@@ -121,10 +142,37 @@ export function HomeReviewDemo() {
           <Comment author="Sam" number={2}>
             Which dashboard? Link it so the next on-call can find it.
           </Comment>
+          {reportComments.map(({ body, number }) => (
+            <Comment
+              author="You"
+              key={number}
+              number={number}
+              onDelete={() => removeComment(number)}
+            >
+              {body}
+            </Comment>
+          ))}
         </ul>
         <div className="border-t-2 border-[#141414] pt-5">
           <p className="text-[1.375rem] font-bold leading-7 tracking-tight">
-            Claude is working on 2 comments
+            Your turn
+          </p>
+          <p className="mt-3 leading-6">
+            Select any words on this page, or{' '}
+            <button
+              className="font-semibold underline underline-offset-4"
+              type="button"
+              onClick={commentOnSample}
+            >
+              comment on this report
+            </button>
+            .
+          </p>
+        </div>
+        <div className="border-t-2 border-[#141414] pt-5">
+          <p className="text-[1.375rem] font-bold leading-7 tracking-tight">
+            Claude is working on {sampleCommentCount + reportComments.length}{' '}
+            comments
           </p>
           <p className="mt-3 leading-6">
             Version 4 will replace this page. The link stays the same.

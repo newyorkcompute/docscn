@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hosted MCP server at `/mcp`. Add the address to Claude, Cursor, or another MCP
   client and sign in, with nothing to install. Settings lists connected apps and
   can disconnect them. This adds eight tables for OAuth. See `docs/mcp.md`
+- Try commenting on the home page: select any words and leave a comment. It stays
+  in the browser, and a refresh clears it
 
 ### Changed
 
