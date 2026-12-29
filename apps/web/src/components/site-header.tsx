@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { Shell } from '@docscn/ui';
+import { Button, Shell } from '@docscn/ui';
 import { GITHUB_REPO_URL } from '../lib/constants';
+import { GitHubIcon } from './github-icon';
 import { SiteHeaderAuth } from './site-header-auth';
 import { ThemeToggle } from './theme-toggle';
 import { Wordmark } from './wordmark';
@@ -24,16 +25,24 @@ export function SiteHeader() {
           <Link className={linkClass} href="/publish">
             Guide
           </Link>
-          <a
-            className={linkClass}
-            href={GITHUB_REPO_URL}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            GitHub
-          </a>
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <Button
+            asChild
+            className="hidden gap-2 md:inline-flex"
+            size="sm"
+            variant="outline"
+          >
+            <a
+              aria-label="Star docscn on GitHub"
+              href={GITHUB_REPO_URL}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <GitHubIcon />
+              Star
+            </a>
+          </Button>
           <ThemeToggle variant="ghost" />
           <SiteHeaderAuth />
         </div>
