@@ -57,7 +57,7 @@ Choose by what the page is for, copy its variables, and stay inside it. Each
 
 ### Plain
 
-For plans, specs, reviews, and anything you're unsure about. White, black, one
+For plans, specs, explainers, reviews, and anything you're unsure about. White, black, one
 red accent, square corners, strong headings.
 
 ```css
@@ -127,7 +127,7 @@ view with `position: sticky`. Use the full width. Color only what needs action.
 
 ### Poster
 
-For launches, talks, and explainers that make one point at a time. Big type on a
+For launches, talks, and decks that make one point at a time. Big type on a
 flat color, with little on screen at once.
 
 ```css
