@@ -139,6 +139,14 @@ iframe {
   -webkit-box-decoration-break: clone;
 }
 
+/* Comments that visitors try out on the home page. The underline shows where
+   the words already sit on yellow. */
+::highlight(home-comment) {
+  background-color: var(--mark);
+  color: var(--mark-foreground);
+  text-decoration: underline 2px;
+}
+
 .app-page {
   min-height: calc(100svh - 4rem);
 }
