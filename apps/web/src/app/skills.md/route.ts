@@ -21,6 +21,8 @@ Host, share, and revise **self-contained HTML artifacts** at stable URLs. Use th
 
 **Loop:** publish → get feedback → revise (optionally resolving threads).
 
+**Before you write a page, read the [style guide](${origin}/style-guide.md):** how it should read, four looks to choose from, looks to avoid, and what works inside docscn.
+
 **References:** [OpenAPI](${origin}/openapi.json) · [Templates](${origin}/templates) · [Template manifest](https://github.com/newyorkcompute/docscn/blob/main/examples/artifacts/templates.json)
 
 **Inspiration (HTML over markdown):** [Anthropic](https://claude.com/blog/using-claude-code-the-unreasonable-effectiveness-of-html) · [Thariq Shihipar — examples](https://thariqs.github.io/html-effectiveness/)
@@ -37,6 +39,7 @@ Host, share, and revise **self-contained HTML artifacts** at stable URLs. Use th
 | Path | Use when |
 | --- | --- |
 | **CLI** (\`docscn\`) | Shell access; handles install, login, templates, publish, feedback, revise, share. |
+| **Claude Code plugin** | Claude Code users: \`/plugin marketplace add newyorkcompute/docscn\`, then \`/plugin install docscn@docscn\`. Adds \`/docscn:new\`, \`/docscn:revise\`, and \`/docscn:publish\`. |
 | **MCP** | Claude, Cursor, and other MCP clients — add \`${origin}/mcp\` and sign in. Same API as tools (see table below). |
 | **REST** | CI or custom clients — \`Authorization: Bearer\` + OpenAPI. |
 
@@ -59,7 +62,7 @@ Incident timelines, plans, dashboards, architecture explainers, prototypes, PR r
 
 **Rules:** self-contained HTML; inline CSS/small scripts OK; avoid external deps unless asked; semantic HTML; responsive; full-viewport layouts (no wasted hero margins). **Theme:** docscn sets \`html.light\` / \`html.dark\` and \`data-docscn-theme\` on the iframe—use CSS variables for both modes; do not rely on \`prefers-color-scheme\` alone. See templates under \`examples/artifacts/html-effectiveness/\` for patterns.
 
-**Taste:** clean typography, neutral surfaces, restrained color—polished product UI, not raw browser defaults. Tailwind/shadcn are **not** global inside the iframe unless you bundle them.
+**Style:** follow the [style guide](${origin}/style-guide.md). Tailwind/shadcn are **not** global inside the iframe unless you bundle them.
 
 Interactive artifacts should include export/copy (JSON, markdown, diff, settings) when users need to paste changes back into an agent.
 
@@ -160,7 +163,7 @@ Hosted: \`${origin}/mcp\` (sign in in the browser, or send \`Authorization: Bear
 - Default \`unlisted\` unless the user wants public or private.
 - Return the artifact URL and a short summary after publish/revise.
 - Use templates or \`html-effectiveness\` examples when the artifact type matches.
-- Prefer visual structure (cards, timelines, diagrams) over long prose.
+- Go through the checklist at the end of the style guide before publishing.
 - On failure, show HTTP status and response body once.
 `;
 }

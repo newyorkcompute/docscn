@@ -31,6 +31,24 @@ Browse templates in the browser at [docscn.ai/templates](https://docscn.ai/templ
 Agents can read [docscn.ai/skills.md](https://docscn.ai/skills.md) for the full
 workflow.
 
+## Claude Code plugin
+
+In Claude Code, two commands set it up:
+
+```text
+/plugin marketplace add newyorkcompute/docscn
+/plugin install docscn@docscn
+```
+
+Then ask for a page and get a link back:
+
+```text
+/docscn:new a plan for moving our auth to passkeys
+```
+
+`/docscn:revise` handles the comments you send back. See
+[docs/claude-code.md](./docs/claude-code.md).
+
 ## What it looks like
 
 **Review:** comments sit on the page itself, and one button sends them to your
