@@ -1,0 +1,15 @@
+{
+  "name": "docscn",
+  "description": "Make, publish, and revise web pages with docscn.",
+  "owner": {
+    "name": "docscn",
+    "url": "https://github.com/newyorkcompute/docscn"
+  },
+  "plugins": [
+    {
+      "name": "docscn",
+      "source": "./plugins/docscn",
+      "description": "Turn a prompt into a web page with a link, then revise it from comments."
+    }
+  ]
+}

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Claude Code plugin with `/docscn:new`, `/docscn:revise`, and
+  `/docscn:publish`. See `docs/claude-code.md`
+- Style guide for agents at `/style-guide.md`: how pages should read, four looks,
+  and looks to avoid. The plugin includes it, and `/skills.md` links to it
 - Hosted MCP server at `/mcp`. Add the address to Claude, Cursor, or another MCP
   client and sign in, with nothing to install. Settings lists connected apps and
   can disconnect them. This adds eight tables for OAuth. See `docs/mcp.md`

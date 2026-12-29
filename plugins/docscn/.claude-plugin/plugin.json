@@ -1,0 +1,12 @@
+{
+  "name": "docscn",
+  "description": "Turn a prompt into a web page with a link, then revise it from comments.",
+  "author": {
+    "name": "docscn",
+    "url": "https://github.com/newyorkcompute/docscn"
+  },
+  "homepage": "https://docscn.ai",
+  "repository": "https://github.com/newyorkcompute/docscn",
+  "license": "MIT",
+  "keywords": ["html", "publishing", "docs", "review"]
+}

@@ -30,6 +30,8 @@ docscn publish ./docs --title "Acme docs"
 
 - [Docs sites](./docs-sites.md): pages, navigation, links, limits, and publishing
   from GitHub
+- [Claude Code plugin](./claude-code.md): ask for a page, get a link, and revise it
+  from comments
 - [MCP server](./mcp.md): connect Cursor, Claude, and other agents
 - [Self-hosting](./self-hosting.md): run docscn with Docker, on Vercel, or on
   Cloudflare
