@@ -189,7 +189,7 @@ export default async function Index() {
             className="underline-offset-4 hover:underline"
             href={GITHUB_REPO_URL}
           >
-            GitHub
+            Star on GitHub
           </a>
           <a
             className="underline-offset-4 hover:underline sm:ml-auto"
